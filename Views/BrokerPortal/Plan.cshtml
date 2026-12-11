@@ -1,0 +1,12 @@
+@model HSquare.Web.ViewModels.PlanViewerVm
+@{ ViewData["Title"] = "Layout Plan"; }
+<h4 class="mb-3"><i class="bi bi-map"></i> Layout Plan @if (Model != null) { <small class="text-muted fs-6">– @Model.LayoutName</small> }</h4>
+@if (Model == null)
+{
+    <div class="alert alert-info">The layout plan has not been uploaded yet. Please check again later.</div>
+}
+else
+{
+    <p class="text-muted small">Green plots are available to sell. Details of booked plots are shown only for your own customers.</p>
+    @await Html.PartialAsync("_PlanViewer", Model)
+}

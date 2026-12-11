@@ -1,0 +1,2 @@
+@model IEnumerable<HSquare.Web.Models.Customer>
+@{ViewData["Title"]="My Customers";}<h3>My Customers</h3><div class="table-responsive"><table class="table table-striped"><thead><tr><th>Customer ID</th><th>Name</th><th>Mobile</th><th>Plot</th><th>Address</th></tr></thead><tbody>@foreach(var c in Model){<tr><td>@c.CustomerCode</td><td>@c.Name</td><td>@c.Mobile</td><td>@c.Plot?.PlotCode</td><td>@c.Address</td></tr>}</tbody></table></div>

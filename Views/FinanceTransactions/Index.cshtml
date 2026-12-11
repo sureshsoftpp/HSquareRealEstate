@@ -1,0 +1,24 @@
+@model IEnumerable<HSquare.Web.Models.FinanceTransaction>
+@{
+    ViewData["Title"] = "Land Finance – Transactions";
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="mb-0">Land Finance – Transactions</h4>
+    <a asp-action="Create" class="btn btn-primary">+ Add</a>
+</div>
+<div class="table-responsive">
+<table class="table table-sm table-striped table-hover align-middle">
+    <thead class="table-dark"><tr><th class="">Date</th><th class="">Source</th><th class="">Person</th><th class="text-end">Received (₹)</th><th class="text-end">Returned (₹)</th><th class="">Type</th><th class="">Mode</th><th class="">Remarks</th><th></th></tr></thead>
+    <tbody>
+    @foreach (var item in Model)
+    {
+        <tr><td class="">@(Fmt.Date(item.Date))</td><td class="">@(item.FundingSource)</td><td class="">@(item.FinancePerson?.PersonName)</td><td class="text-end">@(Fmt.Money(item.AmountReceived))</td><td class="text-end">@(Fmt.Money(item.AmountReturned))</td><td class="">@(item.TransactionType)</td><td class="">@(item.PaymentMode)</td><td class="">@(item.Remarks)</td><td class="text-nowrap">
+            <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-secondary">Edit</a>
+            <form asp-action="Delete" asp-route-id="@item.Id" method="post" class="d-inline" onsubmit="return confirm('Delete this record?');">
+                <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+            </form></td></tr>
+    }
+    </tbody>
+    <tfoot class="table-light fw-bold"><tr><td>Total</td><td></td><td></td><td class="text-end">@(Fmt.Money(Model.Sum(x => x.AmountReceived)))</td><td class="text-end">@(Fmt.Money(Model.Sum(x => x.AmountReturned)))</td><td></td><td></td><td></td><td></td></tr></tfoot>
+</table>
+</div>

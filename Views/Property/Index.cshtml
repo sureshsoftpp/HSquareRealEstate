@@ -1,0 +1,36 @@
+@model IEnumerable<HSquare.Web.Models.PropertyLayout>
+@{ ViewData["Title"] = "Layout Master"; }
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="mb-0"><i class="bi bi-map"></i> Layout Master</h4>
+    <a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Add Layout</a>
+</div>
+<div class="card shadow-sm"><div class="table-responsive">
+<table class="table table-hover align-middle mb-0">
+    <thead class="table-dark"><tr><th>ID</th><th>Layout</th><th>Location</th><th>Owner</th><th class="text-end">Plots</th><th>Available</th><th>Advance / Booked</th><th>In Progress</th><th>Sold</th><th>Status</th><th>Active</th><th></th></tr></thead>
+    <tbody>
+    @foreach (var x in Model)
+    {
+        var plots = x.Plots ?? new List<Plot>();
+        int C(string g) => plots.Count(p => Lists.PlotGroup(p.Status) == g);
+        <tr>
+            <td>@x.Id</td><td class="fw-semibold">@x.Name</td><td>@x.Location</td><td>@x.OwnerName</td>
+            <td class="text-end">@plots.Count</td>
+            <td><span class="badge" style="background:#16a34a">@C("Available")</span></td>
+            <td><span class="badge" style="background:#d97706">@C("Advance / Booked")</span></td>
+            <td><span class="badge" style="background:#2563eb">@C("In Progress")</span></td>
+            <td><span class="badge" style="background:#dc2626">@C("Sold")</span></td>
+            <td>@x.Status</td><td>@(x.IsActive ? "Yes" : "No")</td>
+            <td class="text-nowrap">
+                @if (x.IsActive)
+                {
+                    <form asp-controller="Layouts" asp-action="Select" method="post" class="d-inline"><input type="hidden" name="layoutId" value="@x.Id" /><button class="btn btn-sm btn-primary">Open Layout</button></form>
+                }
+                <a asp-controller="LayoutPlan" asp-action="Upload" asp-route-id="@x.Id" class="btn btn-sm btn-outline-primary" title="Upload / map the layout plan"><i class="bi bi-map"></i> Plan@(x.HasPlan ? "" : " (none)")</a>
+                <a asp-action="Edit" asp-route-id="@x.Id" class="btn btn-sm btn-outline-secondary">Edit</a>
+                <form asp-action="Delete" asp-route-id="@x.Id" method="post" class="d-inline" onsubmit="return confirm('Delete this layout?');"><button class="btn btn-sm btn-outline-danger">Delete</button></form>
+            </td>
+        </tr>
+    }
+    </tbody>
+</table>
+</div></div>

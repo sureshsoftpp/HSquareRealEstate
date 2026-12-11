@@ -1,0 +1,157 @@
+@model HSquare.Web.Models.PropertyLayout
+@{
+    ViewData["Title"] = "Layout Plan";
+    var mapped = (int)ViewBag.MappedCount;
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <div class="text-muted small text-uppercase fw-semibold">Layout Plan</div>
+        <h4 class="mb-0">@Model.Name</h4>
+    </div>
+    <div class="d-flex gap-2">
+        @if (Model.HasPlan)
+        {
+            <a asp-action="Map" asp-route-id="@Model.Id" class="btn btn-primary"><i class="bi bi-pencil-square"></i> Mark plots on plan</a>
+            <a asp-action="Original" asp-route-id="@Model.Id" class="btn btn-outline-secondary"><i class="bi bi-download"></i> Original file</a>
+        }
+        <a asp-controller="Property" asp-action="Index" class="btn btn-outline-secondary">Layout Master</a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h5 class="card-title">@(Model.HasPlan ? "Replace plan" : "Upload plan")</h5>
+                <p class="text-muted small">Upload the layout drawing as a <strong>PDF</strong> or an image (<strong>PNG / JPG / WEBP</strong>). For a PDF, choose the page that has the layout; it is converted to a sharp image here in your browser. Use the clearest copy you have (the original PDF is best).</p>
+                <form id="planForm">
+                    @Html.AntiForgeryToken()
+                    <div class="mb-3"><input type="file" id="planFile" class="form-control" accept=".pdf,.png,.jpg,.jpeg,.webp,application/pdf,image/png,image/jpeg,image/webp" required /></div>
+                    <div class="mb-3 d-none" id="pdfOptions">
+                        <label class="form-label">PDF page</label>
+                        <div class="input-group" style="max-width:240px"><input type="number" id="pdfPage" class="form-control" min="1" value="1" /><span class="input-group-text" id="pdfPages">of ?</span></div>
+                    </div>
+                    @if (Model.HasPlan)
+                    {
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" id="clearShapes" @(mapped > 0 ? "" : "checked") />
+                            <label class="form-check-label" for="clearShapes">Clear the existing plot marks (@mapped marked)</label>
+                            <div class="form-text">Keep them only if the new file is the same drawing at the same size and position.</div>
+                        </div>
+                    }
+                    <div class="alert alert-danger d-none py-2" id="planError"></div>
+                    <button type="submit" class="btn btn-success" id="planSubmit" disabled><i class="bi bi-upload"></i> Upload &amp; continue</button>
+                    <span class="ms-2 text-muted small" id="planStatus"></span>
+                </form>
+            </div>
+        </div>
+        @if (Model.HasPlan)
+        {
+            <form asp-action="Remove" asp-route-id="@Model.Id" method="post" class="mt-3" onsubmit="return confirm('Remove the plan and all plot marks for this layout? Plot records are kept.');">
+                <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i> Remove plan</button>
+                <span class="small text-muted ms-2">Plot records, customers and sales are not affected.</span>
+            </form>
+        }
+    </div>
+    <div class="col-lg-7">
+        <div class="card shadow-sm"><div class="card-body">
+            <h6 class="card-title" id="previewTitle">@(Model.HasPlan ? $"Current plan ({Model.PlanWidth} × {Model.PlanHeight} px, {mapped} plots marked)" : "Preview")</h6>
+            <div class="text-center bg-light rounded p-2" style="min-height:300px">
+                <canvas id="preview" class="img-fluid d-none" style="max-height:70vh"></canvas>
+                @if (Model.HasPlan) { <img id="currentPlan" src="@Url.Action("Image", new { id = Model.Id, v = Model.PlanUpdatedOn?.Ticks })" class="img-fluid" style="max-height:70vh" alt="Current plan" /> }
+                else { <div id="noPreview" class="text-muted py-5">Choose a file to see it here.</div> }
+            </div>
+        </div></div>
+    </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+(function () {
+    var MAX_SIDE = 4000, TARGET_PDF_WIDTH = 2600;
+    var fileInput = document.getElementById('planFile'), canvas = document.getElementById('preview');
+    var pdfOptions = document.getElementById('pdfOptions'), pdfPage = document.getElementById('pdfPage'), pdfPages = document.getElementById('pdfPages');
+    var submit = document.getElementById('planSubmit'), status = document.getElementById('planStatus'), errorBox = document.getElementById('planError');
+    var current = null, pdfDoc = null, ready = null;     // ready = { blob, width, height, original }
+    if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+    function showError(msg) { errorBox.textContent = msg; errorBox.classList.toggle('d-none', !msg); }
+    function showCanvas() {
+        canvas.classList.remove('d-none');
+        var cur = document.getElementById('currentPlan'), none = document.getElementById('noPreview');
+        if (cur) cur.classList.add('d-none'); if (none) none.classList.add('d-none');
+    }
+    function finish(blob, w, h) {
+        ready = { blob: blob, width: w, height: h, original: current };
+        document.getElementById('previewTitle').textContent = 'Preview (' + w + ' × ' + h + ' px)';
+        status.textContent = ''; submit.disabled = false;
+    }
+
+    async function renderPdfPage() {
+        submit.disabled = true; status.textContent = 'Rendering PDF page…'; showError('');
+        try {
+            var n = Math.min(Math.max(1, parseInt(pdfPage.value, 10) || 1), pdfDoc.numPages); pdfPage.value = n;
+            var page = await pdfDoc.getPage(n), vp1 = page.getViewport({ scale: 1 });
+            var scale = Math.min(TARGET_PDF_WIDTH / vp1.width, MAX_SIDE / Math.max(vp1.width, vp1.height));
+            scale = Math.max(scale, 1);
+            var vp = page.getViewport({ scale: Math.min(scale, MAX_SIDE / Math.max(vp1.width, vp1.height)) });
+            canvas.width = Math.round(vp.width); canvas.height = Math.round(vp.height);
+            var ctx = canvas.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+            await page.render({ canvasContext: ctx, viewport: vp }).promise;
+            showCanvas();
+            canvas.toBlob(function (b) { finish(b, canvas.width, canvas.height); }, 'image/png');
+        } catch (e) { showError('Could not read this PDF page: ' + e.message); status.textContent = ''; }
+    }
+
+    function loadImage(file) {
+        submit.disabled = true; status.textContent = 'Reading image…'; showError('');
+        var url = URL.createObjectURL(file), img = new Image();
+        img.onload = function () {
+            var w = img.naturalWidth, h = img.naturalHeight, k = Math.min(1, MAX_SIDE / Math.max(w, h));
+            canvas.width = Math.round(w * k); canvas.height = Math.round(h * k);
+            var ctx = canvas.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            showCanvas(); URL.revokeObjectURL(url);
+            if (k === 1) finish(file, w, h);                                  // upload as is
+            else canvas.toBlob(function (b) { finish(b, canvas.width, canvas.height); }, 'image/png');   // very large photo: scale down
+        };
+        img.onerror = function () { showError('This image could not be opened.'); status.textContent = ''; };
+        img.src = url;
+    }
+
+    fileInput.addEventListener('change', async function () {
+        ready = null; submit.disabled = true; pdfOptions.classList.add('d-none');
+        current = fileInput.files[0]; if (!current) return;
+        var isPdf = current.type === 'application/pdf' || /\.pdf$/i.test(current.name);
+        if (!isPdf && !/^image\/(png|jpeg|webp)$/.test(current.type) && !/\.(png|jpe?g|webp)$/i.test(current.name)) { showError('Choose a PDF, PNG, JPG or WEBP file.'); return; }
+        if (current.size > 60 * 1024 * 1024) { showError('The file is too large (max 60 MB).'); return; }
+        if (isPdf) {
+            if (!window.pdfjsLib) { showError('The PDF reader could not be loaded (no internet?). Upload an image instead.'); return; }
+            status.textContent = 'Opening PDF…';
+            try {
+                pdfDoc = await pdfjsLib.getDocument({ data: await current.arrayBuffer() }).promise;
+                pdfPages.textContent = 'of ' + pdfDoc.numPages; pdfPage.max = pdfDoc.numPages; pdfPage.value = 1;
+                pdfOptions.classList.toggle('d-none', pdfDoc.numPages < 2);
+                await renderPdfPage();
+            } catch (e) { showError('Could not open this PDF: ' + e.message); status.textContent = ''; }
+        } else loadImage(current);
+    });
+    pdfPage.addEventListener('change', function () { if (pdfDoc) renderPdfPage(); });
+
+    document.getElementById('planForm').addEventListener('submit', async function (e) {
+        e.preventDefault(); if (!ready) return;
+        var fd = new FormData();
+        fd.append('__RequestVerificationToken', document.querySelector('input[name="__RequestVerificationToken"]').value);
+        fd.append('image', ready.blob, 'plan.png');
+        if (ready.original && ready.original !== ready.blob) fd.append('original', ready.original, ready.original.name);
+        fd.append('width', ready.width); fd.append('height', ready.height);
+        var clear = document.getElementById('clearShapes'); fd.append('clearShapes', clear ? clear.checked : false);
+        submit.disabled = true; status.textContent = 'Uploading…'; showError('');
+        try {
+            var res = await fetch('@Url.Action("Upload", new { id = Model.Id })', { method: 'POST', body: fd, credentials: 'same-origin' });
+            var body = await res.json().catch(function () { return {}; });
+            if (!res.ok || !body.ok) throw new Error(body.error || ('Upload failed (' + res.status + ').'));
+            location.href = body.redirect;
+        } catch (err) { showError(err.message); submit.disabled = false; status.textContent = ''; }
+    });
+})();
+</script>

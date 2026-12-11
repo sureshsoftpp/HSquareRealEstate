@@ -1,0 +1,146 @@
+@model HSquare.Web.ViewModels.DashboardVm
+@{
+    ViewData["Title"] = "Dashboard";
+    string Cls(string g) => g switch { "Available" => "st-available", "Advance / Booked" => "st-booked", "In Progress" => "st-progress", "Sold" => "st-sold", _ => "st-hold" };
+}
+<div class="d-flex flex-wrap justify-content-between align-items-end mb-3 gap-2">
+    <div>
+        <div class="text-muted small text-uppercase fw-semibold">Layout Dashboard</div>
+        <h3 class="mb-0">@Model.LayoutName</h3>
+        @if (!string.IsNullOrEmpty(Model.LayoutLocation)) { <div class="text-muted"><i class="bi bi-geo-alt"></i> @Model.LayoutLocation</div> }
+    </div>
+    <div class="d-flex gap-2 no-print">
+        <a asp-controller="Plots" asp-action="Create" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg"></i> Add Plot</a>
+        <a asp-controller="Layouts" asp-action="Select" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left-right"></i> Switch Layout</a>
+    </div>
+</div>
+
+<!-- Money summary -->
+<div class="row g-3 mb-3">
+    <div class="col-6 col-lg-3"><div class="kpi kpi-income"><i class="bi bi-graph-up-arrow"></i><div class="label">Total Income</div><div class="value">₹ @Fmt.Money(Model.CustomerCollections)</div><div class="sub">Customer receipts (refunds deducted)</div></div></div>
+    <div class="col-6 col-lg-3"><div class="kpi kpi-expense"><i class="bi bi-receipt"></i><div class="label">Total Expenses</div><div class="value">₹ @Fmt.Money(Model.TotalExpenses)</div><div class="sub">Net after expenses ₹ @Fmt.Money(Model.NetCollectionsAfterExpenses)</div></div></div>
+    <div class="col-6 col-lg-3"><div class="kpi kpi-owner"><i class="bi bi-bank"></i><div class="label">Owner Payments</div><div class="value">₹ @Fmt.Money(Model.OwnerPayments)</div><div class="sub">Balance to owner ₹ @Fmt.Money(Model.OwnerPaymentBalance)</div></div></div>
+    <div class="col-6 col-lg-3"><div class="kpi kpi-sale"><i class="bi bi-cash-stack"></i><div class="label">Plot Sale Value</div><div class="value">₹ @Fmt.Money(Model.TotalPlotSaleValue)</div><div class="sub">Outstanding ₹ @Fmt.Money(Model.OutstandingFromCustomers)</div></div></div>
+</div>
+
+<!-- Plot status summary (click to filter the grid) -->
+<div class="row g-3 mb-3">
+    <div class="col-6 col-md"><button type="button" class="status-card st-all w-100 active" data-filter="all"><div class="label">Total Plots</div><div class="value">@Model.TotalPlots</div><div class="sub">@Model.SoldPercent% sold</div></button></div>
+    <div class="col-6 col-md"><button type="button" class="status-card st-available w-100" data-filter="Available"><div class="label">Available</div><div class="value">@Model.AvailablePlots</div><div class="sub">Ready to sell</div></button></div>
+    <div class="col-6 col-md"><button type="button" class="status-card st-booked w-100" data-filter="Advance / Booked"><div class="label">Advance / Booked</div><div class="value">@Model.AdvanceBookedPlots</div><div class="sub">Reserved, advance paid or booked</div></button></div>
+    <div class="col-6 col-md"><button type="button" class="status-card st-progress w-100" data-filter="In Progress"><div class="label">In Progress</div><div class="value">@Model.InProgressPlots</div><div class="sub">Registration in progress</div></button></div>
+    <div class="col-6 col-md"><button type="button" class="status-card st-sold w-100" data-filter="Sold"><div class="label">Sold</div><div class="value">@Model.SoldPlots</div><div class="sub">Sale completed</div></button></div>
+</div>
+@if (Model.TotalPlots > 0)
+{
+    <div class="progress mb-4" style="height:10px" title="Plot status mix">
+        <div class="progress-bar st-bar-available" style="width:@(Model.AvailablePlots * 100.0 / Model.TotalPlots)%"></div>
+        <div class="progress-bar st-bar-booked" style="width:@(Model.AdvanceBookedPlots * 100.0 / Model.TotalPlots)%"></div>
+        <div class="progress-bar st-bar-progress" style="width:@(Model.InProgressPlots * 100.0 / Model.TotalPlots)%"></div>
+        <div class="progress-bar st-bar-sold" style="width:@(Model.SoldPlots * 100.0 / Model.TotalPlots)%"></div>
+        <div class="progress-bar st-bar-hold" style="width:@(Model.OnHoldPlots * 100.0 / Model.TotalPlots)%"></div>
+    </div>
+}
+
+<!-- Layout plan / visual plot grid -->
+@if (Model.Plan != null)
+{
+    <ul class="nav nav-tabs mb-0 no-print" role="tablist">
+        <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabPlan" type="button"><i class="bi bi-map"></i> Plan view</button></li>
+        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabGrid" type="button"><i class="bi bi-grid-3x3-gap"></i> Grid view</button></li>
+    </ul>
+}
+else if (User.IsInRole(Roles.Admin))
+{
+    <div class="alert alert-info d-flex flex-wrap align-items-center justify-content-between gap-2 no-print">
+        <span><i class="bi bi-map"></i> Upload this layout's plan (PDF or image) to see every plot coloured by status on the actual drawing.</span>
+        <a asp-controller="LayoutPlan" asp-action="Upload" class="btn btn-sm btn-primary">Upload layout plan</a>
+    </div>
+}
+<div class="tab-content">
+@if (Model.Plan != null)
+{
+    <div class="tab-pane fade show active" id="tabPlan">@await Html.PartialAsync("_PlanViewer", Model.Plan)</div>
+}
+<div class="@(Model.Plan != null ? "tab-pane fade" : "")" id="tabGrid">
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h5 class="mb-0"><i class="bi bi-grid-3x3-gap"></i> Plot Layout</h5>
+        <div class="d-flex align-items-center gap-3 flex-wrap small">
+            <span><span class="legend st-available"></span>Available</span>
+            <span><span class="legend st-booked"></span>Advance / Booked</span>
+            <span><span class="legend st-progress"></span>In Progress</span>
+            <span><span class="legend st-sold"></span>Sold</span>
+            <span><span class="legend st-hold"></span>On Hold / Cancelled</span>
+            <input id="plotSearch" type="search" class="form-control form-control-sm no-print" style="width:200px" placeholder="Search plot / customer" />
+        </div>
+    </div>
+    <div class="card-body">
+        @if (!Model.Plots.Any())
+        {
+            <div class="text-center text-muted py-5">
+                <i class="bi bi-grid fs-1 d-block mb-2"></i>No plots in this layout yet.
+                <div class="mt-2"><a asp-controller="Plots" asp-action="Create" class="btn btn-primary btn-sm">Add the first plot</a></div>
+            </div>
+        }
+        else
+        {
+            foreach (var block in Model.Plots.GroupBy(p => string.IsNullOrWhiteSpace(p.Block) ? "" : p.Block))
+            {
+                if (block.Key != "") { <div class="block-title">Block @block.Key</div> }
+                <div class="plot-grid mb-3">
+                    @foreach (var p in block)
+                    {
+                        <a asp-controller="Plots" asp-action="Edit" asp-route-id="@p.Id" class="plot-tile @Cls(p.Group)" data-group="@p.Group"
+                           data-search="@($"{p.PlotCode} {p.PlotNo} {p.CustomerName} {p.BrokerName}".ToLowerInvariant())"
+                           title="@p.PlotCode · @p.Status@(p.CustomerName != null ? " · " + p.CustomerName : "")">
+                            <div class="d-flex justify-content-between"><span class="code">@(string.IsNullOrEmpty(p.PlotNo) ? p.PlotCode : p.PlotNo)</span><span class="badge-status">@p.Status</span></div>
+                            <div class="meta">@Fmt.Num(p.AreaSqFt) sq.ft @(string.IsNullOrEmpty(p.Facing) ? "" : "· " + p.Facing)</div>
+                            @if (p.CustomerName != null)
+                            {
+                                <div class="cust text-truncate"><i class="bi bi-person"></i> @p.CustomerName</div>
+                                <div class="meta text-truncate"><i class="bi bi-person-badge"></i> @p.BrokerName</div>
+                            }
+                            @if (p.SalePrice.HasValue)
+                            {
+                                var pct = p.SalePrice > 0 ? Math.Min(100, p.Collected * 100 / p.SalePrice.Value) : 0;
+                                <div class="mini-progress mt-1" title="Collected ₹ @Fmt.Money(p.Collected) of ₹ @Fmt.Money(p.SalePrice)"><div style="width:@pct.ToString("0")%"></div></div>
+                            }
+                        </a>
+                    }
+                </div>
+            }
+        }
+    </div>
+</div>
+</div><!-- /tabGrid -->
+</div><!-- /tab-content -->
+
+<!-- Other figures -->
+<div class="row g-3">
+    <div class="col-6 col-lg-3"><div class="mini-card"><div class="label">Project Funding – Received</div><div class="value">₹ @Fmt.Money(Model.FinanceReceived)</div></div></div>
+    <div class="col-6 col-lg-3"><div class="mini-card"><div class="label">Project Funding – Returned</div><div class="value">₹ @Fmt.Money(Model.FinanceReturned)</div></div></div>
+    <div class="col-6 col-lg-3"><div class="mini-card"><div class="label">Project Funding – Net Held</div><div class="value">₹ @Fmt.Money(Model.FinanceNetHeld)</div></div></div>
+    <div class="col-6 col-lg-3"><div class="mini-card"><div class="label">Broker Commission – Paid / Total</div><div class="value">₹ @Fmt.Money(Model.CommissionPaid) / @Fmt.Money(Model.CommissionTotal)</div></div></div>
+</div>
+<p class="text-muted small mt-3">Total Income = all customer receipts for this layout (refunds negative). Sale value uses the negotiated price of active (non-cancelled) sales. Click a status card to filter the plan and the grid; click a plot to open it.</p>
+
+<script>
+(function () {
+    var cards = document.querySelectorAll('.status-card'), tiles = document.querySelectorAll('.plot-tile'), search = document.getElementById('plotSearch'), filter = 'all';
+    function apply() {
+        var q = (search && search.value || '').trim().toLowerCase();
+        tiles.forEach(function (t) {
+            var ok = (filter === 'all' || t.dataset.group === filter) && (!q || t.dataset.search.indexOf(q) >= 0);
+            t.style.display = ok ? '' : 'none';
+        });
+        document.querySelectorAll('.plot-grid').forEach(function (g) {
+            var any = Array.prototype.some.call(g.children, function (c) { return c.style.display !== 'none'; });
+            g.style.display = any ? '' : 'none';
+            var title = g.previousElementSibling; if (title && title.classList.contains('block-title')) title.style.display = any ? '' : 'none';
+        });
+    }
+    cards.forEach(function (c) { c.addEventListener('click', function () { cards.forEach(function (x) { x.classList.remove('active'); }); c.classList.add('active'); filter = c.dataset.filter; apply(); if (window.planViewer) window.planViewer.setFilter(filter); }); });
+    if (search) search.addEventListener('input', apply);
+})();
+</script>

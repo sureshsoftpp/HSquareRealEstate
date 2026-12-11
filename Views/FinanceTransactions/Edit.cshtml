@@ -1,0 +1,23 @@
+@model HSquare.Web.Models.FinanceTransaction
+@{
+    ViewData["Title"] = "Land Finance – Transactions";
+}
+<h4 class="mb-3">@(Model.Id == 0 ? "Add" : "Edit") – Land Finance – Transactions</h4>
+<form method="post" asp-action="@(Model.Id == 0 ? "Create" : "Edit")" asp-route-id="@Model.Id">
+    <div asp-validation-summary="All" class="text-danger"></div>
+    <input type="hidden" asp-for="Id" />
+    <div class="row g-3">
+      <div class="col-md-4"><label asp-for="Date" class="form-label">Date</label><input asp-for="Date" type="date" class="form-control" /><span asp-validation-for="Date" class="text-danger small"></span></div>
+      <div class="col-md-4"><label asp-for="FundingSource" class="form-label">Funding Source</label><select asp-for="FundingSource" asp-items="@(new SelectList(Lists.FundingSources))" class="form-select"><option value="">-- select --</option></select><span asp-validation-for="FundingSource" class="text-danger small"></span></div>
+      <div class="col-md-4"><label asp-for="FinancePersonId" class="form-label">Investor / Financier</label><select asp-for="FinancePersonId" asp-items="@((SelectList)ViewBag.People)" class="form-select"><option value="">-- select --</option></select><span asp-validation-for="FinancePersonId" class="text-danger small"></span></div>
+      <div class="col-md-4"><label asp-for="AmountReceived" class="form-label">Amount Received (₹)</label><input asp-for="AmountReceived" type="number" step="0.01" class="form-control" /><span asp-validation-for="AmountReceived" class="text-danger small"></span></div>
+      <div class="col-md-4"><label asp-for="AmountReturned" class="form-label">Amount Returned (₹)</label><input asp-for="AmountReturned" type="number" step="0.01" class="form-control" /><span asp-validation-for="AmountReturned" class="text-danger small"></span></div>
+      <div class="col-md-4"><label asp-for="TransactionType" class="form-label">Transaction Type</label><select asp-for="TransactionType" asp-items="@(new SelectList(Lists.FinanceTxnTypes))" class="form-select"><option value="">-- select --</option></select><span asp-validation-for="TransactionType" class="text-danger small"></span></div>
+      <div class="col-md-4"><label asp-for="PaymentMode" class="form-label">Payment Mode</label><select asp-for="PaymentMode" asp-items="@(new SelectList(Lists.PaymentModes))" class="form-select"><option value="">-- select --</option></select><span asp-validation-for="PaymentMode" class="text-danger small"></span></div>
+      <div class="col-md-8"><label asp-for="Remarks" class="form-label">Remarks / Reference</label><textarea asp-for="Remarks" class="form-control" rows="2"></textarea><span asp-validation-for="Remarks" class="text-danger small"></span></div>
+    </div>
+    <div class="mt-4">
+        <button type="submit" class="btn btn-success">Save</button>
+        <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+    </div>
+</form>

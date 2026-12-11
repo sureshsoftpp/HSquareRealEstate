@@ -1,0 +1,2 @@
+@model IEnumerable<HSquare.Web.Models.BrokerCommissionPayment>
+@{ViewData["Title"]="Commission Payment History";}<h3>Commission Payment History</h3><div class="table-responsive"><table class="table table-striped"><thead><tr><th>Date</th><th>Plot</th><th>Amount</th><th>Mode</th><th>Reference</th><th>Remarks</th></tr></thead><tbody>@foreach(var p in Model){<tr><td>@p.Date.ToString("dd-MMM-yyyy")</td><td>@p.BrokerCommission?.Plot?.PlotCode</td><td>₹@p.Amount.ToString("N2")</td><td>@p.PaymentMode</td><td>@p.Reference</td><td>@p.Remarks</td></tr>}</tbody></table></div>

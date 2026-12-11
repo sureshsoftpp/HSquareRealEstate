@@ -1,0 +1,24 @@
+@model IEnumerable<HSquare.Web.Models.PlotSale>
+@{
+    ViewData["Title"] = "Plot Sales (negotiated price)";
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="mb-0">Plot Sales (negotiated price)</h4>
+    <a asp-action="Create" class="btn btn-primary">+ Add</a>
+</div>
+<div class="table-responsive">
+<table class="table table-sm table-striped table-hover align-middle">
+    <thead class="table-dark"><tr><th class="">Date</th><th class="">Plot</th><th class="">Customer</th><th class="text-end">Price (₹)</th><th class="">Status</th><th class="">Remarks</th><th></th></tr></thead>
+    <tbody>
+    @foreach (var item in Model)
+    {
+        <tr><td class="">@(Fmt.Date(item.SaleDate))</td><td class="">@(item.Plot?.PlotCode)</td><td class="">@(item.Customer?.Name)</td><td class="text-end">@(Fmt.Money(item.NegotiatedPrice))</td><td class="">@(item.Status)</td><td class="">@(item.Remarks)</td><td class="text-nowrap">
+            <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-secondary">Edit</a>
+            <form asp-action="Delete" asp-route-id="@item.Id" method="post" class="d-inline" onsubmit="return confirm('Delete this record?');">
+                <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+            </form></td></tr>
+    }
+    </tbody>
+    <tfoot class="table-light fw-bold"><tr><td>Total</td><td></td><td></td><td class="text-end">@(Fmt.Money(Model.Where(x => x.Status != "Cancelled").Sum(x => x.NegotiatedPrice)))</td><td></td><td></td><td></td></tr></tfoot>
+</table>
+</div>

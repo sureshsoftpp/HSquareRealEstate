@@ -1,0 +1,26 @@
+@model HSquare.Web.Models.Customer
+@{
+    ViewData["Title"] = "Customer Master";
+}
+<h4 class="mb-3">@(Model.Id == 0 ? "Add" : "Edit") – Customer Master</h4>
+<form method="post" asp-action="@(Model.Id == 0 ? "Create" : "Edit")" asp-route-id="@Model.Id">
+    <div asp-validation-summary="All" class="text-danger"></div>
+    <input type="hidden" asp-for="Id" />
+    <div class="alert alert-info py-2 small">Only plots that are not already assigned to another customer are listed. A plot can belong to one customer only.</div>
+    <div class="row g-3">
+      <div class="col-md-4"><label asp-for="CustomerCode" class="form-label">Customer ID (auto if blank)</label><input asp-for="CustomerCode" class="form-control" /><span asp-validation-for="CustomerCode" class="text-danger small"></span></div>
+      <div class="col-md-4"><label asp-for="PlotId" class="form-label">Plot</label><select asp-for="PlotId" asp-items="@((SelectList)ViewBag.Plots)" class="form-select"><option value="">-- select --</option></select><span asp-validation-for="PlotId" class="text-danger small"></span></div>
+      @if (!User.IsInRole(Roles.Broker)) { <div class="col-md-4"><label asp-for="BrokerId" class="form-label">Broker (leave blank for Direct Customer)</label><select asp-for="BrokerId" asp-items="@((SelectList)ViewBag.Brokers)" class="form-select"><option value="">Direct Customer</option></select></div> }
+      <div class="col-md-4"><label asp-for="Name" class="form-label">Customer Name <span class="text-danger">*</span></label><input asp-for="Name" class="form-control" /><span asp-validation-for="Name" class="text-danger small"></span></div>
+      <div class="col-md-4"><label asp-for="Mobile" class="form-label">Mobile No.</label><input asp-for="Mobile" class="form-control" /><span asp-validation-for="Mobile" class="text-danger small"></span></div>
+      <div class="col-md-8"><label asp-for="Address" class="form-label">Address</label><textarea asp-for="Address" class="form-control" rows="2"></textarea><span asp-validation-for="Address" class="text-danger small"></span></div>
+      <div class="col-md-4"><label asp-for="IdProofType" class="form-label">ID Proof Type</label><select asp-for="IdProofType" asp-items="@(new SelectList(Lists.IdProofTypes))" class="form-select"><option value="">-- select --</option></select><span asp-validation-for="IdProofType" class="text-danger small"></span></div>
+      <div class="col-md-4"><label asp-for="IdProof" class="form-label">ID Proof</label><input asp-for="IdProof" class="form-control" /><span asp-validation-for="IdProof" class="text-danger small"></span></div>
+      <div class="col-md-4"><label asp-for="LeadSource" class="form-label">Lead Source</label><input asp-for="LeadSource" class="form-control" /><span asp-validation-for="LeadSource" class="text-danger small"></span></div>
+      <div class="col-md-8"><label asp-for="Notes" class="form-label">Notes</label><textarea asp-for="Notes" class="form-control" rows="2"></textarea><span asp-validation-for="Notes" class="text-danger small"></span></div>
+    </div>
+    <div class="mt-4">
+        <button type="submit" class="btn btn-success">Save</button>
+        <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+    </div>
+</form>

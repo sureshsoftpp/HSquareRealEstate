@@ -1,0 +1,34 @@
+@model IEnumerable<HSquare.Web.Models.AppUser>
+@{
+    ViewData["Title"] = "Users";
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="mb-0">Users &amp; Credentials</h4>
+    <a asp-action="Create" class="btn btn-primary">+ Add User</a>
+</div>
+<div class="table-responsive">
+<table class="table table-sm table-striped align-middle">
+    <thead class="table-dark"><tr><th>User Name</th><th>Full Name</th><th>Role</th><th>Active</th><th>Created</th><th></th></tr></thead>
+    <tbody>
+    @foreach (var u in Model)
+    {
+        <tr>
+            <td>@u.UserName</td><td>@u.FullName</td>
+            <td><span class="badge @(u.Role == "Admin" ? "bg-danger" : u.Role == "Accountant" ? "bg-primary" : "bg-secondary")">@u.Role</span></td>
+            <td>@(u.IsActive ? "Yes" : "No")</td>
+            <td>@Fmt.Date(u.CreatedOn)</td>
+            <td class="text-nowrap">
+                <a asp-action="Edit" asp-route-id="@u.Id" class="btn btn-sm btn-outline-secondary">Edit / Reset password</a>
+                <form asp-action="Delete" asp-route-id="@u.Id" method="post" class="d-inline" onsubmit="return confirm('Delete this user?');">
+                    <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                </form>
+            </td>
+        </tr>
+    }
+    </tbody>
+</table>
+</div>
+<div class="small text-muted">
+    <b>Admin</b>: everything incl. users &nbsp;|&nbsp; <b>Accountant</b>: all finance screens and reports &nbsp;|&nbsp;
+    <b>Broker</b>: can add/edit only the customers they entered (no financial data).
+</div>

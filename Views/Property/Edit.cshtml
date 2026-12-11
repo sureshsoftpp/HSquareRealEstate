@@ -1,0 +1,28 @@
+@model HSquare.Web.Models.PropertyLayout
+@{
+    ViewData["Title"] = "Layout Master";
+}
+<h4 class="mb-3">@(Model.Id == 0 ? "Add" : "Edit") – Layout Master</h4>
+<form method="post" asp-action="@(Model.Id == 0 ? "Create" : "Edit")" asp-route-id="@Model.Id">
+    <div asp-validation-summary="All" class="text-danger"></div>
+    <input type="hidden" asp-for="Id" />
+    <div class="row g-3">
+      <div class="col-md-4"><label asp-for="Name" class="form-label">Layout / Property Name <span class="text-danger">*</span></label><input asp-for="Name" class="form-control" /><span asp-validation-for="Name" class="text-danger small"></span></div>
+      <div class="col-md-4"><label asp-for="Location" class="form-label">Location</label><input asp-for="Location" class="form-control" /><span asp-validation-for="Location" class="text-danger small"></span></div>
+      <div class="col-md-4"><label asp-for="OwnerName" class="form-label">Owner Name</label><input asp-for="OwnerName" class="form-control" /><span asp-validation-for="OwnerName" class="text-danger small"></span></div>
+      <div class="col-md-4"><label asp-for="OwnerContact" class="form-label">Owner Contact</label><input asp-for="OwnerContact" class="form-control" /><span asp-validation-for="OwnerContact" class="text-danger small"></span></div>
+      <div class="col-md-4"><label asp-for="TotalLandArea" class="form-label">Total Land Area</label><input asp-for="TotalLandArea" type="number" step="0.01" class="form-control" /><span asp-validation-for="TotalLandArea" class="text-danger small"></span></div>
+      <div class="col-md-4"><label asp-for="LandPurchaseCost" class="form-label">Land Purchase Cost (₹)</label><input asp-for="LandPurchaseCost" type="number" step="0.01" class="form-control" /><span asp-validation-for="LandPurchaseCost" class="text-danger small"></span></div>
+      <div class="col-md-4"><label asp-for="OtherCosts" class="form-label">Other Costs (₹)</label><input asp-for="OtherCosts" type="number" step="0.01" class="form-control" /><span asp-validation-for="OtherCosts" class="text-danger small"></span></div>
+      <div class="col-md-4"><label asp-for="AgreementValue" class="form-label">Owner Agreement Value (₹)</label><input asp-for="AgreementValue" type="number" step="0.01" class="form-control" /><span asp-validation-for="AgreementValue" class="text-danger small"></span></div>
+      <div class="col-md-4"><label asp-for="AgreementDate" class="form-label">Agreement Date</label><input asp-for="AgreementDate" type="date" class="form-control" /><span asp-validation-for="AgreementDate" class="text-danger small"></span></div>
+      <div class="col-md-4"><label asp-for="AgreementEndDate" class="form-label">Agreement End Date</label><input asp-for="AgreementEndDate" type="date" class="form-control" /><span asp-validation-for="AgreementEndDate" class="text-danger small"></span></div>
+      <div class="col-md-4"><label asp-for="Status" class="form-label">Status</label><select asp-for="Status" asp-items="@(new SelectList(Lists.LayoutStatuses))" class="form-select"><option value="">-- select --</option></select><span asp-validation-for="Status" class="text-danger small"></span></div>
+      <div class="col-md-4 form-check mt-4"><input asp-for="IsActive" class="form-check-input" /><label asp-for="IsActive" class="form-check-label">Active Layout</label></div>
+      <div class="col-md-8"><label asp-for="Remarks" class="form-label">Remarks</label><textarea asp-for="Remarks" class="form-control" rows="2"></textarea><span asp-validation-for="Remarks" class="text-danger small"></span></div>
+    </div>
+    <div class="mt-4">
+        <button type="submit" class="btn btn-success">Save</button>
+
+    </div>
+</form>

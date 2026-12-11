@@ -1,0 +1,77 @@
+@model HSquare.Web.ViewModels.PlanViewerVm
+@inject Microsoft.Extensions.Configuration.IConfiguration Config
+@{
+    var json = System.Text.Json.JsonSerializer.Serialize(new
+    {
+        width = Model.Width,
+        height = Model.Height,
+        imageUrl = Model.ImageUrl,
+        layoutName = Model.LayoutName,
+        companyName = Config["Company:Name"] ?? "H Square Real Estate",
+        logoUrl = (Config["Company:LogoUrl"] ?? "/images/logo.svg") is var lu && lu.StartsWith("/") ? Url.Content("~" + lu) : lu,
+        baseUrl = Url.Content("~/"),
+        canManage = Model.CanManage,
+        isBroker = Model.IsBroker,
+        zones = System.Text.Json.JsonSerializer.Deserialize<System.Text.Json.JsonElement>(Model.ZonesJson),
+        plots = Model.Plots
+    }, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web));
+    var counts = Model.Plots.GroupBy(p => p.Group).ToDictionary(g => g.Key, g => g.Count());
+    int C(string g) => counts.TryGetValue(g, out var n) ? n : 0;
+    var unmapped = Model.Plots.Count - Model.MappedCount;
+}
+<div class="card shadow-sm plan-card mb-4">
+    <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h5 class="mb-0"><i class="bi bi-map"></i> Layout Plan</h5>
+        <div class="d-flex align-items-center gap-3 flex-wrap small plan-legend">
+            <span><span class="legend st-available"></span>Available (@C("Available"))</span>
+            <span><span class="legend st-booked"></span>Advance / Booked (@C("Advance / Booked"))</span>
+            <span><span class="legend st-progress"></span>In Progress (@C("In Progress"))</span>
+            <span><span class="legend st-sold"></span>Sold (@C("Sold"))</span>
+            @if (C("On Hold / Cancelled") > 0) { <span><span class="legend st-hold"></span>On Hold (@C("On Hold / Cancelled"))</span> }
+        </div>
+        <div class="d-flex gap-2 flex-wrap no-print">
+            <form class="d-flex" onsubmit="return false"><input id="planSearch" type="search" class="form-control form-control-sm" style="width:190px" placeholder="Find plot / customer…" /></form>
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="planDownload" title="Download as image (for WhatsApp)"><i class="bi bi-download"></i> Image</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="planPrint" title="Print or save as PDF"><i class="bi bi-printer"></i> Print / PDF</button>
+            @if (Model.CanMap) { <a asp-controller="LayoutPlan" asp-action="Map" asp-route-id="@Model.LayoutId" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil-square"></i> Edit plan</a> }
+        </div>
+    </div>
+    <div class="card-body p-2">
+        <div id="planHost"></div>
+        <div class="small text-muted mt-2 px-1">
+            Hover a plot for details, click it for more@(Model.CanManage ? " and actions" : ""). Scroll / pinch to zoom, drag to move.
+            @if (Model.MappedCount == 0) { <span class="text-danger">No plots are marked on this plan yet.</span> }
+            else if (unmapped > 0 && Model.CanMap) { <span class="text-warning-emphasis">@unmapped plot record(s) are not marked on the plan.</span> }
+        </div>
+    </div>
+</div>
+
+<div class="offcanvas offcanvas-end" tabindex="-1" id="plotPanel" aria-labelledby="plotPanelTitle">
+    <div class="offcanvas-header border-bottom"><h6 class="offcanvas-title" id="plotPanelTitle">Plot details</h6><button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button></div>
+    <div class="offcanvas-body" id="plotPanelBody"></div>
+</div>
+
+<script src="~/js/plan-zoom.js" asp-append-version="true"></script>
+<script src="~/js/plan-viewer.js" asp-append-version="true"></script>
+<script>
+(function () {
+    var data = @Html.Raw(json);
+    var panelEl = document.getElementById('plotPanel'), panel = null;
+    data.onSelect = function (plot, html) {
+        document.getElementById('plotPanelBody').innerHTML = html;
+        panel = panel || new bootstrap.Offcanvas(panelEl);
+        panel.show();
+    };
+    var start = function () {
+        var viewer = window.planViewer = PlanViewer(document.getElementById('planHost'), data);
+        var search = document.getElementById('planSearch'), t;
+        search.addEventListener('input', function () { clearTimeout(t); t = setTimeout(function () { viewer.setSearch(search.value, false); }, 150); });
+        search.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); if (!viewer.setSearch(search.value, true)) search.classList.add('is-invalid'); else search.classList.remove('is-invalid'); } });
+        document.getElementById('planDownload').addEventListener('click', function () {
+            viewer.download((data.layoutName || 'layout').replace(/[^a-z0-9]+/gi, '-') + '-availability-' + new Date().toISOString().slice(0, 10) + '.png');
+        });
+        document.getElementById('planPrint').addEventListener('click', function () { viewer.print(); });
+    };
+    if (window.bootstrap) start(); else window.addEventListener('load', start);
+})();
+</script>

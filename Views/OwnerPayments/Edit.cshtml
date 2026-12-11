@@ -1,0 +1,23 @@
+@model HSquare.Web.Models.OwnerPayment
+@{
+    ViewData["Title"] = "Owner Payments";
+}
+<h4 class="mb-3">@(Model.Id == 0 ? "Add" : "Edit") – Owner Payments</h4>
+<form method="post" asp-action="@(Model.Id == 0 ? "Create" : "Edit")" asp-route-id="@Model.Id">
+    <div asp-validation-summary="All" class="text-danger"></div>
+    <input type="hidden" asp-for="Id" />
+    <div class="row g-3">
+      <div class="col-md-4"><label asp-for="Date" class="form-label">Date</label><input asp-for="Date" type="date" class="form-control" /><span asp-validation-for="Date" class="text-danger small"></span></div>
+      <div class="col-md-4"><label asp-for="PaymentType" class="form-label">Payment Type</label><select asp-for="PaymentType" asp-items="@(new SelectList(Lists.OwnerPaymentTypes))" class="form-select"><option value="">-- select --</option></select><span asp-validation-for="PaymentType" class="text-danger small"></span></div>
+      <div class="col-md-4"><label asp-for="PaymentMode" class="form-label">Payment Mode</label><select asp-for="PaymentMode" asp-items="@(new SelectList(Lists.PaymentModes))" class="form-select"><option value="">-- select --</option></select><span asp-validation-for="PaymentMode" class="text-danger small"></span></div>
+      <div class="col-md-4"><label asp-for="ReferenceUtr" class="form-label">Reference / UTR</label><input asp-for="ReferenceUtr" class="form-control" /><span asp-validation-for="ReferenceUtr" class="text-danger small"></span></div>
+      <div class="col-md-4"><label asp-for="Amount" class="form-label">Amount (₹)</label><input asp-for="Amount" type="number" step="0.01" class="form-control" /><span asp-validation-for="Amount" class="text-danger small"></span></div>
+      <div class="col-md-4"><label asp-for="PaidTo" class="form-label">Paid To</label><input asp-for="PaidTo" class="form-control" /><span asp-validation-for="PaidTo" class="text-danger small"></span></div>
+      <div class="col-md-4"><label asp-for="PaidBy" class="form-label">Paid By</label><input asp-for="PaidBy" class="form-control" /><span asp-validation-for="PaidBy" class="text-danger small"></span></div>
+      <div class="col-md-8"><label asp-for="Remarks" class="form-label">Remarks</label><textarea asp-for="Remarks" class="form-control" rows="2"></textarea><span asp-validation-for="Remarks" class="text-danger small"></span></div>
+    </div>
+    <div class="mt-4">
+        <button type="submit" class="btn btn-success">Save</button>
+        <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+    </div>
+</form>

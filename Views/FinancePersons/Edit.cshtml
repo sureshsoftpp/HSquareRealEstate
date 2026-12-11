@@ -1,0 +1,18 @@
+@model HSquare.Web.Models.FinancePerson
+@{
+    ViewData["Title"] = "Land Finance – Master";
+}
+<h4 class="mb-3">@(Model.Id == 0 ? "Add" : "Edit") – Land Finance – Master</h4>
+<form method="post" asp-action="@(Model.Id == 0 ? "Create" : "Edit")" asp-route-id="@Model.Id">
+    <div asp-validation-summary="All" class="text-danger"></div>
+    <input type="hidden" asp-for="Id" />
+    <div class="row g-3">
+      <div class="col-md-4"><label asp-for="PersonName" class="form-label">Person Name <span class="text-danger">*</span></label><input asp-for="PersonName" class="form-control" /><span asp-validation-for="PersonName" class="text-danger small"></span></div>
+      <div class="col-md-4"><label asp-for="ExtraAmountAgreed" class="form-label">Extra Amount Agreed (₹)</label><input asp-for="ExtraAmountAgreed" type="number" step="0.01" class="form-control" /><span asp-validation-for="ExtraAmountAgreed" class="text-danger small"></span></div>
+      <div class="col-md-8"><label asp-for="Remarks" class="form-label">Remarks</label><textarea asp-for="Remarks" class="form-control" rows="2"></textarea><span asp-validation-for="Remarks" class="text-danger small"></span></div>
+    </div>
+    <div class="mt-4">
+        <button type="submit" class="btn btn-success">Save</button>
+        <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+    </div>
+</form>

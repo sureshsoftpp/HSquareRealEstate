@@ -1,0 +1,128 @@
+@model HSquare.Web.Models.PropertyLayout
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
+@{
+    ViewData["Title"] = "Plan Mapper";
+    var token = Antiforgery.GetAndStoreTokens(Context).RequestToken;
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
+    <div>
+        <div class="text-muted small text-uppercase fw-semibold">Plan Mapper</div>
+        <h4 class="mb-0">@Model.Name</h4>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Upload" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-secondary"><i class="bi bi-upload"></i> Replace plan</a>
+        <a asp-controller="Home" asp-action="Index" class="btn btn-sm btn-outline-secondary"><i class="bi bi-speedometer2"></i> Dashboard</a>
+    </div>
+</div>
+
+<div class="mapper" id="mapper" data-tool="select">
+    <div class="flex-grow-1 position-relative" style="min-width:0">
+        <div class="plan-stage" id="mapStage">
+            <div class="busy-overlay" id="mapBusy"></div>
+            <div class="plan-toolbar">
+                <button type="button" class="btn btn-light btn-sm" data-zoom="in" title="Zoom in"><i class="bi bi-zoom-in"></i></button>
+                <button type="button" class="btn btn-light btn-sm" data-zoom="out" title="Zoom out"><i class="bi bi-zoom-out"></i></button>
+                <button type="button" class="btn btn-light btn-sm" data-zoom="reset" title="Fit"><i class="bi bi-arrows-fullscreen"></i></button>
+            </div>
+        </div>
+        <div class="alert alert-info py-2 px-3 mt-2 mb-0 small d-none" id="mapToast"></div>
+    </div>
+
+    <div class="mapper-side">
+        <div class="card shadow-sm mb-3"><div class="card-body p-3">
+            <div class="d-flex gap-2 mb-2">
+                <button type="button" class="btn btn-success flex-grow-1" id="mapSave"><i class="bi bi-check2"></i> Saved</button>
+                <button type="button" class="btn btn-outline-secondary" id="mapUndo" title="Undo (Ctrl+Z)"><i class="bi bi-arrow-counterclockwise"></i></button>
+            </div>
+            <div class="small" id="mapStats"></div>
+        </div></div>
+
+        <div class="card shadow-sm mb-3"><div class="card-body p-3">
+            <h6 class="mb-2"><i class="bi bi-magic"></i> 1. Detect plots automatically</h6>
+            <div class="row g-2 align-items-center mb-2">
+                <div class="col-6"><label class="form-label small mb-0">Start number</label><input type="number" id="detectStart" class="form-control form-control-sm" value="1" min="1" /></div>
+                <div class="col-6"><label class="form-label small mb-0">Line sensitivity <span id="sensVal">170</span></label><input type="range" id="sens" class="form-range" min="110" max="230" step="10" value="170" /></div>
+            </div>
+            <div class="form-check small mb-2"><input class="form-check-input" type="checkbox" id="detectReplace" checked /><label class="form-check-label" for="detectReplace">Replace existing plot marks</label></div>
+            <button type="button" class="btn btn-primary btn-sm w-100" id="detectBtn"><i class="bi bi-grid-3x3-gap"></i> Detect all plot boxes</button>
+            <div class="form-text">Finds every closed box and numbers them row by row, left to right. Then delete anything that is not a plot and fix numbers.</div>
+        </div></div>
+
+        <div class="card shadow-sm mb-3"><div class="card-body p-3">
+            <h6 class="mb-2"><i class="bi bi-tools"></i> 2. Mark / fix by hand</h6>
+            <div class="btn-group btn-group-sm d-flex flex-wrap mb-2" role="group">
+                <button type="button" class="btn btn-outline-secondary tool-btn" data-tool="select" title="Select / move (V)"><i class="bi bi-cursor"></i></button>
+                <button type="button" class="btn btn-outline-secondary tool-btn" data-tool="pan" title="Move around (H, or hold Space)"><i class="bi bi-arrows-move"></i></button>
+                <button type="button" class="btn btn-outline-secondary tool-btn" data-tool="wand" title="Click a box (W)"><i class="bi bi-hand-index"></i></button>
+                <button type="button" class="btn btn-outline-secondary tool-btn" data-tool="rect" title="Rectangle (R)"><i class="bi bi-square"></i></button>
+                <button type="button" class="btn btn-outline-secondary tool-btn" data-tool="poly" title="Polygon – slanted plots (P)"><i class="bi bi-pentagon"></i></button>
+                <button type="button" class="btn btn-outline-secondary tool-btn" data-tool="zone" title="Area: park / road (Z)"><i class="bi bi-tree"></i></button>
+            </div>
+            <div class="small text-muted mb-2" id="mapHint"></div>
+            <label class="form-label small mb-0">Next plot number</label>
+            <input type="text" id="nextNo" class="form-control form-control-sm mb-2" />
+            <button type="button" class="btn btn-outline-secondary btn-sm w-100" id="renumberBtn"><i class="bi bi-sort-numeric-down"></i> Renumber all (rows, left → right)</button>
+        </div></div>
+
+        <div class="card shadow-sm mb-3 border-primary d-none" id="selBox"><div class="card-body p-3">
+            <div class="d-flex justify-content-between"><h6 class="mb-2">Selected <span class="badge text-bg-light" id="selKind"></span></h6></div>
+            <label class="form-label small mb-0" id="selLabelText">Plot number</label>
+            <input type="text" id="selLabel" class="form-control form-control-sm mb-1" />
+            <div class="small mb-2" id="selInfo"></div>
+            <div class="d-flex gap-2">
+                <button type="button" class="btn btn-outline-danger btn-sm" id="selDelete"><i class="bi bi-trash"></i> Delete</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm" id="selToggle"></button>
+            </div>
+            <div class="form-text">Arrow keys nudge (Shift = faster). Drag the corner dots to reshape.</div>
+        </div></div>
+
+        <div class="card shadow-sm mb-3"><div class="card-body p-3" id="mapUnmarked"></div></div>
+
+        <div class="small text-muted">
+            <div class="mb-1"><span class="legend st-available"></span>Available <span class="legend st-booked ms-2"></span>Booked <span class="legend st-progress ms-2"></span>In Progress <span class="legend st-sold ms-2"></span>Sold <span class="legend ms-2" style="background:#7c3aed"></span>New</div>
+            Keys: <kbd>V</kbd> select <kbd>W</kbd> click box <kbd>R</kbd> rectangle <kbd>P</kbd> polygon <kbd>Z</kbd> area <kbd>Space</kbd>+drag move <kbd>Del</kbd> delete <kbd>Ctrl+Z</kbd> undo <kbd>Ctrl+S</kbd> save. Mouse wheel zooms.
+        </div>
+    </div>
+</div>
+
+<script src="~/js/plan-zoom.js" asp-append-version="true"></script>
+<script src="~/js/plan-detect.js" asp-append-version="true"></script>
+<script src="~/js/plan-mapper.js" asp-append-version="true"></script>
+<script>
+PlanMapper({
+    width: @Model.PlanWidth,
+    height: @Model.PlanHeight,
+    imageUrl: @Html.Raw(System.Text.Json.JsonSerializer.Serialize((string)ViewBag.ImageUrl)),
+    saveUrl: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("Save", new { id = Model.Id }))),
+    token: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(token)),
+    plots: @Html.Raw((string)ViewBag.PlotsJson),
+    zones: @Html.Raw(string.IsNullOrWhiteSpace(Model.PlanZones) ? "[]" : Model.PlanZones),
+    ui: {
+        root: document.getElementById('mapper'),
+        stage: document.getElementById('mapStage'),
+        busy: document.getElementById('mapBusy'),
+        toast: document.getElementById('mapToast'),
+        save: document.getElementById('mapSave'),
+        undo: document.getElementById('mapUndo'),
+        stats: document.getElementById('mapStats'),
+        detect: document.getElementById('detectBtn'),
+        detectStart: document.getElementById('detectStart'),
+        detectReplace: document.getElementById('detectReplace'),
+        sens: document.getElementById('sens'),
+        sensVal: document.getElementById('sensVal'),
+        tools: Array.from(document.querySelectorAll('.tool-btn')),
+        hint: document.getElementById('mapHint'),
+        next: document.getElementById('nextNo'),
+        renumber: document.getElementById('renumberBtn'),
+        selBox: document.getElementById('selBox'),
+        selKind: document.getElementById('selKind'),
+        selLabel: document.getElementById('selLabel'),
+        selLabelText: document.getElementById('selLabelText'),
+        selInfo: document.getElementById('selInfo'),
+        del: document.getElementById('selDelete'),
+        toggleKind: document.getElementById('selToggle'),
+        unmarked: document.getElementById('mapUnmarked'),
+        zoomBtns: Array.from(document.querySelectorAll('[data-zoom]'))
+    }
+});
+</script>

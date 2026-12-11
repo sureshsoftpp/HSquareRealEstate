@@ -1,0 +1,27 @@
+@model HSquare.Web.ViewModels.UserFormVm
+@{
+    ViewData["Title"] = "User";
+}
+<h4 class="mb-3">@(Model.Id == 0 ? "Add" : "Edit") user</h4>
+<form method="post" asp-action="@(Model.Id == 0 ? "Create" : "Edit")" asp-route-id="@Model.Id">
+    <div asp-validation-summary="All" class="text-danger"></div>
+    <div class="row g-3" style="max-width:720px">
+        <div class="col-md-6"><label class="form-label">User name <span class="text-danger">*</span></label>
+            <input asp-for="UserName" class="form-control" readonly="@(Model.Id != 0)" autocomplete="off" />
+            <span asp-validation-for="UserName" class="text-danger small"></span></div>
+        <div class="col-md-6"><label class="form-label">Full name</label>
+            <input asp-for="FullName" class="form-control" /></div>
+        <div class="col-md-6"><label class="form-label">Role <span class="text-danger">*</span></label>
+            <select asp-for="Role" asp-items="@(new SelectList(Roles.All))" class="form-select"></select>
+            <span asp-validation-for="Role" class="text-danger small"></span></div>
+        <div class="col-md-6"><label class="form-label">@(Model.Id == 0 ? "Password (min 8 characters)" : "New password (leave blank to keep current)")</label>
+            <input asp-for="Password" type="password" class="form-control" autocomplete="new-password" />
+            <span asp-validation-for="Password" class="text-danger small"></span></div>
+        <div class="col-12"><div class="form-check">
+            <input asp-for="IsActive" class="form-check-input" /><label asp-for="IsActive" class="form-check-label">Active (can log in)</label></div></div>
+    </div>
+    <div class="mt-4">
+        <button type="submit" class="btn btn-success">Save</button>
+        <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+    </div>
+</form>

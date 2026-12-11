@@ -1,0 +1,25 @@
+@model HSquare.Web.Models.Plot
+@{
+    ViewData["Title"] = "Plot Master";
+}
+<h4 class="mb-3">@(Model.Id == 0 ? "Add" : "Edit") – Plot Master</h4>
+<form method="post" asp-action="@(Model.Id == 0 ? "Create" : "Edit")" asp-route-id="@Model.Id">
+    <div asp-validation-summary="All" class="text-danger"></div>
+    <input type="hidden" asp-for="Id" />
+    <div class="row g-3">
+      <div class="col-md-4"><label asp-for="PlotCode" class="form-label">Plot ID <span class="text-danger">*</span></label><input asp-for="PlotCode" class="form-control" /><span asp-validation-for="PlotCode" class="text-danger small"></span></div>
+      <div class="col-md-4"><label asp-for="PlotNo" class="form-label">Plot No.</label><input asp-for="PlotNo" class="form-control" /><span asp-validation-for="PlotNo" class="text-danger small"></span></div>
+      <div class="col-md-4"><label asp-for="Block" class="form-label">Block / Phase</label><input asp-for="Block" class="form-control" /><span asp-validation-for="Block" class="text-danger small"></span></div>
+      <div class="col-md-4"><label asp-for="PlotType" class="form-label">Plot Type</label><select asp-for="PlotType" asp-items="@(new SelectList(Lists.PlotTypes))" class="form-select"><option value="">-- select --</option></select><span asp-validation-for="PlotType" class="text-danger small"></span></div>
+      <div class="col-md-4"><label asp-for="AreaSqFt" class="form-label">Plot Area (Sq.Ft.)</label><input asp-for="AreaSqFt" type="number" step="0.01" class="form-control" /><span asp-validation-for="AreaSqFt" class="text-danger small"></span></div>
+      <div class="col-md-4"><label asp-for="Facing" class="form-label">Facing</label><select asp-for="Facing" asp-items="@(new SelectList(Lists.Facings))" class="form-select"><option value="">-- select --</option></select><span asp-validation-for="Facing" class="text-danger small"></span></div>
+      <div class="col-md-4"><label asp-for="RoadWidthFt" class="form-label">Road Width (Ft.)</label><input asp-for="RoadWidthFt" type="number" step="0.01" class="form-control" /><span asp-validation-for="RoadWidthFt" class="text-danger small"></span></div>
+      <div class="col-md-4"><label asp-for="RatePerSqFt" class="form-label">Reference Rate per Sq.Ft. (₹)</label><input asp-for="RatePerSqFt" type="number" step="0.01" class="form-control" /><span asp-validation-for="RatePerSqFt" class="text-danger small"></span></div>
+      <div class="col-md-4"><label asp-for="Status" class="form-label">Plot Status</label><select asp-for="Status" asp-items="@(new SelectList(Lists.PlotStatuses))" class="form-select"><option value="">-- select --</option></select><span asp-validation-for="Status" class="text-danger small"></span></div>
+      <div class="col-md-8"><label asp-for="Notes" class="form-label">Notes</label><textarea asp-for="Notes" class="form-control" rows="2"></textarea><span asp-validation-for="Notes" class="text-danger small"></span></div>
+    </div>
+    <div class="mt-4">
+        <button type="submit" class="btn btn-success">Save</button>
+        <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+    </div>
+</form>

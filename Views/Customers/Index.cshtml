@@ -1,0 +1,53 @@
+@model IEnumerable<HSquare.Web.Models.Customer>
+@{
+    ViewData["Title"] = "Customer Master";
+    var broker = User.IsInRole(Roles.Broker);
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="mb-0">Customer Master</h4>
+    <a asp-action="Create" class="btn btn-primary">+ Add Customer</a>
+</div>
+<div class="table-responsive">
+<table class="table table-sm table-striped table-hover align-middle">
+    <thead class="table-dark">
+        <tr>
+            <th>Customer ID</th><th>Name</th><th>Mobile</th><th>Plot</th>
+            @if (!broker) { <th class="text-end">Sale Price (₹)</th><th class="text-end">Collected (₹)</th><th class="text-end">Outstanding (₹)</th> }
+            <th>Broker / Customer Type</th><th>Lead Source</th><th>Added By</th><th></th>
+        </tr>
+    </thead>
+    <tbody>
+    @foreach (var item in Model)
+    {
+        <tr>
+            <td>@item.CustomerCode</td><td>@item.Name</td><td>@item.Mobile</td><td>@item.Plot?.PlotCode</td>
+            @if (!broker)
+            {
+                <td class="text-end">@Fmt.Money(item.SaleValue)</td>
+                <td class="text-end">@Fmt.Money(item.Collected)</td>
+                <td class="text-end">@Fmt.Money(item.Outstanding)</td>
+            }
+            <td>@(item.Broker?.Name ?? "Direct Customer")</td><td>@item.LeadSource</td><td>@item.CreatedBy</td>
+            <td class="text-nowrap">
+                <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-secondary">Edit</a>
+                @if (!broker)
+                {
+                    <form asp-action="Delete" asp-route-id="@item.Id" method="post" class="d-inline" onsubmit="return confirm('Delete this record?');">
+                        <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                    </form>
+                }
+            </td>
+        </tr>
+    }
+    </tbody>
+    @if (!broker)
+    {
+        <tfoot class="table-light fw-bold"><tr>
+            <td>Total</td><td></td><td></td><td></td>
+            <td class="text-end">@Fmt.Money(Model.Sum(x => x.SaleValue))</td>
+            <td class="text-end">@Fmt.Money(Model.Sum(x => x.Collected))</td>
+            <td class="text-end">@Fmt.Money(Model.Sum(x => x.Outstanding))</td>
+            <td></td><td></td><td></td><td></td></tr></tfoot>
+    }
+</table>
+</div>
