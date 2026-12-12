@@ -1,7 +1,6 @@
 using HSquare.Web.Models;
 
 namespace HSquare.Web.ViewModels;
-
 public class ReportFilter
 {
     public DateTime? From { get; set; }
