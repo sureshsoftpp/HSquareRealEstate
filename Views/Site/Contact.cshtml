@@ -1,0 +1,57 @@
+@using HSquare.Web.ViewModels
+@model EnquiryForm
+@inject SiteInfo Site
+@{
+    ViewData["Title"] = "Contact Us";
+    var layouts = (List<PublicLayout>)ViewBag.Layouts;
+    var plot = (PublicPlot)ViewBag.Plot;
+    var sent = TempData["EnquirySent"] != null;
+    var chat = Site.WhatsApp(plot != null ? $"Hello {Site.Name}, I am interested in plot {plot.Label} in {plot.LayoutName}." : $"Hello {Site.Name}, I would like to know more about your plots.");
+    var hasContact = Site.Phone != null || Site.Email != null || Site.Address != null || chat != null;
+}
+<section class="container pub-section">
+    <h1>Contact us</h1>
+    <div class="row g-4 g-lg-5">
+        <div class="@(hasContact ? "col-lg-7" : "col-lg-8")">
+            @if (sent)
+            {
+                <div class="alert alert-success" role="status"><strong>Thank you. Your enquiry has been sent.</strong><br />We will contact you on the number you gave. <a asp-action="Plots" class="alert-link">See more plots</a></div>
+            }
+            else
+            {
+                <form method="post" asp-action="Contact" class="pub-form" id="enquiry">
+                    <p>Fill in your name and mobile number and we will call you back.</p>
+                    @if (plot != null)
+                    {
+                        <div class="picked"><div>Your plot: <strong>Plot @plot.Label</strong>, @plot.LayoutName <span class="ms-2">@(plot.Price != null ? Fmt.Price(plot.Price) : "")</span></div><a asp-action="Contact" asp-route-layout="@plot.LayoutId">Remove</a></div>
+                        <input type="hidden" name="PlotId" value="@plot.Id" />
+                    }
+                    <div class="row g-3">
+                        <div class="col-sm-6"><label asp-for="Name" class="form-label">Name</label><input asp-for="Name" class="form-control" autocomplete="name" maxlength="150" required /><span asp-validation-for="Name" class="text-danger small"></span></div>
+                        <div class="col-sm-6"><label asp-for="Mobile" class="form-label">Mobile number</label><input asp-for="Mobile" type="tel" class="form-control" autocomplete="tel" maxlength="17" required /><span asp-validation-for="Mobile" class="text-danger small"></span></div>
+                        <div class="col-sm-6"><label asp-for="Email" class="form-label">Email <span class="text-muted">(optional)</span></label><input asp-for="Email" type="email" class="form-control" autocomplete="email" maxlength="150" /><span asp-validation-for="Email" class="text-danger small"></span></div>
+                        @if (plot == null && layouts.Any())
+                        {
+                            <div class="col-sm-6"><label asp-for="LayoutId" class="form-label">Layout <span class="text-muted">(optional)</span></label>
+                                <select name="LayoutId" id="LayoutId" class="form-select"><option value="">Any layout</option>@foreach (var l in layouts) { <option value="@l.Id" selected="@(l.Id == Model.LayoutId)">@l.Name</option> }</select></div>
+                        }
+                        <div class="col-12"><label asp-for="Message" class="form-label">Message <span class="text-muted">(optional)</span></label><textarea asp-for="Message" class="form-control" rows="4" maxlength="1000"></textarea><span asp-validation-for="Message" class="text-danger small"></span></div>
+                        <div class="hp" aria-hidden="true"><label for="Website">Leave this empty</label><input name="Website" id="Website" tabindex="-1" autocomplete="off" /></div>
+                    </div>
+                    <button type="submit" class="btn btn-brand btn-lg mt-3">Send enquiry</button>
+                </form>
+            }
+        </div>
+        @if (hasContact)
+        {
+            <div class="col-lg-5">
+                <div class="contact-box">
+                    @if (chat != null) { <a href="@chat" target="_blank" rel="noopener" class="btn btn-wa btn-lg w-100 mb-3"><i class="bi bi-whatsapp"></i> Chat on WhatsApp</a> }
+                    @if (Site.Phone != null) { <div><span>Phone</span><a href="tel:@Site.Phone.Replace(" ", "")">@Site.Phone</a></div> }
+                    @if (Site.Email != null) { <div><span>Email</span><a href="mailto:@Site.Email">@Site.Email</a></div> }
+                    @if (Site.Address != null) { <div><span>Office</span>@Site.Address</div> }
+                </div>
+            </div>
+        }
+    </div>
+</section>

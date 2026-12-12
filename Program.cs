@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Security.Claims;
+using System.Threading.RateLimiting;
 using HSquare.Web.Data;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -13,8 +14,8 @@ CultureInfo.DefaultThreadCurrentUICulture = culture;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Every page requires login unless marked [AllowAnonymous].
-builder.Services.AddControllersWithViews(o => o.Filters.Add(new AuthorizeFilter()));
+// Every page requires login unless marked [AllowAnonymous] (the public website and the login page).
+builder.Services.AddControllersWithViews(o => { o.Filters.Add(new AuthorizeFilter()); o.Filters.Add(new HSquare.Web.Controllers.LayoutRequiredFilter()); });
 // Database:Provider = "SqlServer" (default) or "MySql" (MySQL / MariaDB, e.g. XAMPP + phpMyAdmin).
 var dbProvider = builder.Configuration["Database:Provider"] ?? "SqlServer";
 builder.Services.AddDbContext<AppDbContext>(o =>
@@ -64,6 +65,20 @@ builder.Services.AddAuthorization();
 builder.Services.AddDistributedMemoryCache();
 builder.Services.AddSession(o => { o.Cookie.HttpOnly = true; o.Cookie.IsEssential = true; o.IdleTimeout = TimeSpan.FromHours(8); });
 
+builder.Services.AddSingleton<HSquare.Web.Models.SiteInfo>();
+
+// The public enquiry form accepts at most 10 posts in 10 minutes from one address.
+builder.Services.AddRateLimiter(o =>
+{
+    o.AddPolicy("enquiry", ctx => RateLimitPartition.GetFixedWindowLimiter(ctx.Connection.RemoteIpAddress?.ToString() ?? "",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(10) }));
+    o.OnRejected = async (ctx, ct) =>
+    {
+        ctx.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+        await ctx.HttpContext.Response.WriteAsync("Too many enquiries were sent from this connection. Please try again in 10 minutes.", ct);
+    };
+});
+
 var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())
@@ -103,5 +118,7 @@ app.UseRouting();
 app.UseAuthentication();
 app.UseSession();
 app.UseAuthorization();
-app.MapControllerRoute(name: "default", pattern: "{controller=Home}/{action=Index}/{id?}");
+app.UseRateLimiter();
+// "/" is the public website (SiteController, own routes). The staff dashboard is /Home.
+app.MapControllerRoute(name: "default", pattern: "{controller}/{action=Index}/{id?}");
 app.Run();

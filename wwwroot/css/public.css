@@ -1,0 +1,64 @@
+/* Public website. Uses the brand and plot status colours of site.css. */
+.pub { background: #fff; color: #1f2d3a; }
+.pub h1 { font-weight: 700; font-size: clamp(1.7rem, 1.2rem + 2vw, 2.4rem); color: var(--brand-dark); text-wrap: balance; }
+.pub h2 { font-weight: 700; font-size: 1.5rem; color: var(--brand-dark); margin-bottom: 1rem; }
+.pub a:focus-visible, .pub button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.pub-section { padding-top: 2.5rem; padding-bottom: 3.5rem; }
+.pub-text { max-width: 68ch; white-space: pre-line; }
+
+.pub-nav { background: #fff; border-bottom: 3px solid var(--brand); }
+.pub-nav .navbar-brand { font-weight: 700; color: var(--brand-dark); }
+.pub-nav .navbar-brand img { height: 42px; width: auto; }
+.pub-nav .nav-link { color: #33475b; font-weight: 500; padding: .6rem .9rem; }
+.pub-nav .nav-link:hover { color: var(--brand); }
+.pub-nav .nav-link.active { color: var(--brand); box-shadow: inset 0 -3px 0 var(--accent); }
+
+.btn-brand { background: var(--brand); color: #fff; } .btn-brand:hover { background: var(--brand-dark); color: #fff; }
+.btn-accent { background: var(--accent); color: #231a00; font-weight: 600; } .btn-accent:hover { background: #d99800; color: #231a00; }
+.btn-wa { background: #107a41; color: #fff; } .btn-wa:hover { background: #0b5f32; color: #fff; }
+
+.hero { background: var(--brand-dark); color: #e8f0f8; padding: 3rem 0; }
+.hero h1 { color: #fff; font-size: clamp(2rem, 1.3rem + 3vw, 3.2rem); line-height: 1.15; }
+.hero-plan { display: block; background: #fff; border-radius: 10px; overflow: hidden; color: #1f2d3a; text-decoration: none; }
+.hero-plan .plan-thumb { height: clamp(260px, 52vh, 460px); }
+.hero-cap { display: flex; flex-wrap: wrap; gap: .25rem 1rem; padding: .6rem 1rem; border-top: 1px solid #dde4ec; font-size: .9rem; }
+.hero-cap strong { margin-right: auto; }
+
+.plan-thumb { display: block; width: 100%; height: 230px; background: #fff; }
+.plan-thumb polygon { fill-opacity: .55; }
+.pl-available { fill: #16a34a; } .pl-booked { fill: #d97706; } .pl-sold { fill: #dc2626; } .pl-not-available { fill: #6b7280; }
+.plan-none { display: flex; align-items: center; justify-content: center; background: #eef3f8; color: #9fb2c5; font-size: 3rem; }
+
+.pub-card { display: block; height: 100%; border: 1px solid #dde4ec; border-radius: 10px; overflow: hidden; color: inherit; text-decoration: none; }
+.pub-card > div { border-top: 1px solid #dde4ec; }
+.pub-card:hover { border-color: var(--brand); }
+.pub-card:hover .pub-link { text-decoration: underline; }
+.pub-link { color: var(--brand); font-weight: 600; }
+.counts { display: flex; flex-wrap: wrap; gap: .4rem; }
+.counts span, .pill { background: var(--bg); color: color-mix(in srgb, var(--c) 72%, #000); border-radius: 6px; padding: .1rem .5rem; font-size: .82rem; font-weight: 600; white-space: nowrap; }
+.pub-band { background: #eef3f8; padding: 2.25rem 0; }
+
+.status-tabs { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
+.status-tabs button { background: #fff; border: 1px solid #c9d4df; border-radius: 8px; padding: .45rem .9rem; min-height: 44px; color: #1f2d3a; }
+.status-tabs button.active { border-color: var(--c); background: var(--bg); box-shadow: inset 0 0 0 1px var(--c); }
+.pub-plan .plan-stage { border: 1px solid #dde4ec; }
+.plot-list { max-height: 520px; overflow: auto; border: 1px solid #dde4ec; border-radius: 10px; margin-top: 1.5rem; }
+.plot-list thead th { position: sticky; top: 0; background: #eef3f8; z-index: 1; }
+.pub-map { display: block; width: 100%; height: 360px; border: 1px solid #dde4ec; border-radius: 10px; }
+
+.plot-card { display: flex; flex-direction: column; height: 100%; border: 1px solid #dde4ec; border-radius: 10px; padding: 1rem; }
+.plot-card .price { font-size: 1.15rem; font-weight: 700; margin: .5rem 0 .9rem; }
+
+.fact-box, .contact-box { background: #eef3f8; border-radius: 10px; padding: 1.5rem; }
+.fact-box strong { font-size: 1.8rem; color: var(--brand); margin-right: .35rem; }
+.contact-box > div { padding: .6rem 0; border-top: 1px solid #d3deea; overflow-wrap: anywhere; } .contact-box span { display: block; font-size: .85rem; color: #5a6b7c; }
+.steps li { margin-bottom: .75rem; max-width: 62ch; }
+.pub-form .form-control, .pub-form .form-select { min-height: 46px; }
+.picked { display: flex; justify-content: space-between; gap: 1rem; background: #e8f7ee; border-radius: 8px; padding: .7rem 1rem; margin-bottom: 1rem; }
+.hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+
+.pub-footer { background: var(--brand-dark); color: #d3e0ec; padding: 2.5rem 0 5rem; }
+.pub-footer a { display: block; color: #fff; text-decoration: none; padding: .25rem 0; } .pub-footer a:hover { text-decoration: underline; }
+.pub-footnote { border-top: 1px solid rgba(255,255,255,.2); padding-top: 1rem; }
+.wa-float { position: fixed; right: 18px; bottom: 18px; width: 56px; height: 56px; border-radius: 50%; background: #107a41; color: #fff; font-size: 1.8rem; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 14px rgba(0,0,0,.3); z-index: 1020; }
+.wa-float:hover { background: #0b5f32; color: #fff; }

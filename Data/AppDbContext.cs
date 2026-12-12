@@ -13,6 +13,7 @@ public class AppDbContext : DbContext
     public DbSet<OwnerPayment> OwnerPayments { get; set; }
     public DbSet<Plot> Plots { get; set; }
     public DbSet<Customer> Customers { get; set; }
+    public DbSet<CustomerPlotMapping> CustomerPlotMappings { get; set; }
     public DbSet<PlotSale> PlotSales { get; set; }
     public DbSet<CustomerTransaction> CustomerTransactions { get; set; }
     public DbSet<Expense> Expenses { get; set; }
@@ -21,6 +22,7 @@ public class AppDbContext : DbContext
     public DbSet<Broker> Brokers { get; set; }
     public DbSet<BrokerCommission> BrokerCommissions { get; set; }
     public DbSet<BrokerCommissionPayment> BrokerCommissionPayments { get; set; }
+    public DbSet<Enquiry> Enquiries { get; set; }
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -28,13 +30,16 @@ public class AppDbContext : DbContext
         b.Entity<Broker>().ToTable("Broker");
         b.Entity<BrokerCommission>().ToTable("BrokerCommission");
         b.Entity<BrokerCommissionPayment>().ToTable("BrokerCommissionPayment");
+        b.Entity<Enquiry>().ToTable("Enquiry");
         b.Entity<AppUser>().HasIndex(x => x.UserName).IsUnique().HasDatabaseName("UX_AppUser_UserName");
 
-        // One plot can be assigned to one customer only (enforced in the database too).
+        // One plot can have one active customer only (enforced in the database too).
         // (MySQL unique indexes already ignore NULLs; SQL Server needs an explicit filter.)
         var sqlServer = Database.IsSqlServer();
-        var plotIdx = b.Entity<Customer>().HasIndex(x => x.PlotId).IsUnique().HasDatabaseName("UX_Customer_PlotId");
-        if (sqlServer) plotIdx.HasFilter("[PlotId] IS NOT NULL");
+        var plotIdx = b.Entity<PlotSale>().HasIndex(x => x.ActivePlotId).IsUnique().HasDatabaseName("UX_PlotSale_ActivePlotId");
+        if (sqlServer) plotIdx.HasFilter("[ActivePlotId] IS NOT NULL");
+        b.Entity<CustomerPlotMapping>().ToTable("CustomerPlotMapping");
+        b.Entity<PlotSale>().HasOne(x => x.Mapping).WithMany(x => x.Sales).HasForeignKey(x => x.MappingId);
         b.Entity<PropertyLayout>().ToTable("PropertyLayout");
         b.Entity<FinancePerson>().ToTable("FinancePerson");
         b.Entity<FinanceTransaction>().ToTable("FinanceTransaction");
@@ -47,6 +52,9 @@ public class AppDbContext : DbContext
         var brokerUserIdx = b.Entity<Broker>().HasIndex(x => x.AppUserId).IsUnique().HasDatabaseName("UX_Broker_AppUserId");
         if (sqlServer) brokerUserIdx.HasFilter("[AppUserId] IS NOT NULL");
         b.Entity<Customer>().HasOne(x => x.Broker).WithMany().HasForeignKey(x => x.BrokerId).HasConstraintName("FK_Customer_BrokerId");
+        // Mobile is mandatory on the forms, but records saved before that rule may have none and must still load.
+        b.Entity<Customer>().Property(x => x.Mobile).IsRequired(false);
+        b.Entity<Broker>().Property(x => x.Mobile).IsRequired(false);
         b.Entity<BrokerCommission>().HasOne(x => x.PlotSale).WithMany().HasForeignKey(x => x.PlotSaleId);
         b.Entity<BrokerCommission>().HasOne(x => x.Broker).WithMany().HasForeignKey(x => x.BrokerId);
         b.Entity<BrokerCommissionPayment>().HasOne(x => x.BrokerCommission).WithMany(x => x.Payments).HasForeignKey(x => x.BrokerCommissionId);
@@ -56,8 +64,9 @@ public class AppDbContext : DbContext
 
         // Layout Master (parent) -> Plot Master and every other layout-owned table (children).
         b.Entity<Plot>().HasOne(x => x.Layout).WithMany(l => l.Plots).HasForeignKey(x => x.LayoutId);
-        b.Entity<Broker>().HasOne(x => x.Layout).WithMany().HasForeignKey(x => x.LayoutId);
-        foreach (var t in new[] { typeof(Customer), typeof(PlotSale), typeof(CustomerTransaction), typeof(OwnerPayment), typeof(Expense),
+        b.Entity<CustomerPlotMapping>().HasOne(x => x.Layout).WithMany().HasForeignKey(x => x.LayoutId);
+        // (Customer and Broker are common to all layouts and have no LayoutId.)
+        foreach (var t in new[] { typeof(PlotSale), typeof(CustomerTransaction), typeof(OwnerPayment), typeof(Expense),
                                   typeof(FinancePerson), typeof(FinanceTransaction), typeof(BrokerCommission), typeof(BrokerCommissionPayment) })
             b.Entity(t).HasOne(typeof(PropertyLayout)).WithMany().HasForeignKey("LayoutId");
 

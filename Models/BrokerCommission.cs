@@ -1,13 +1,45 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+
 namespace HSquare.Web.Models;
-public class BrokerCommission : IEntity {
- public int Id {get;set;} public int LayoutId {get;set;} public int PlotSaleId {get;set;} public int PlotId {get;set;} public int CustomerId {get;set;} public int BrokerId {get;set;}
- [Required, StringLength(20)] public string CommissionType {get;set;} = "Percentage";
- [Column(TypeName="decimal(18,2)")] public decimal Rate {get;set;}
- [Column(TypeName="decimal(18,2)")] public decimal CommissionAmount {get;set;}
- [Column(TypeName="decimal(18,2)")] public decimal PaidAmount {get;set;}
- [NotMapped] public decimal PendingAmount => CommissionAmount-PaidAmount;
- [StringLength(500)] public string Remarks {get;set;}
- public PlotSale PlotSale {get;set;} public Plot Plot {get;set;} public Customer Customer {get;set;} public Broker Broker {get;set;} public ICollection<BrokerCommissionPayment> Payments {get;set;}
+
+/// <summary>Commission due to a broker, for one plot or for all plots of a customer in a layout.</summary>
+public class BrokerCommission : IEntity
+{
+    public const string PerPlot = "Plot";
+    public const string PerCustomer = "Customer";
+    public const string Percentage = "Percentage";
+    public const string Fixed = "Fixed";
+
+    public int Id { get; set; }
+    public int LayoutId { get; set; }
+
+    /// <summary>"Plot" = this plot sale only; "Customer" = all active plots of the customer in the layout.</summary>
+    [StringLength(20)]
+    public string Basis { get; set; } = PerPlot;
+    /// <summary>Set for a per-plot commission only.</summary>
+    public int? PlotSaleId { get; set; }
+    public int? PlotId { get; set; }
+    public int CustomerId { get; set; }
+    public int BrokerId { get; set; }
+
+    [Required, StringLength(20)] public string CommissionType { get; set; } = Percentage;
+    /// <summary>Percent of the sale amount, or the fixed amount.</summary>
+    [Column(TypeName = "decimal(18,2)")] public decimal Rate { get; set; }
+    /// <summary>Actual commission. Kept in step with the sale amounts by CommissionLedger.</summary>
+    [Column(TypeName = "decimal(18,2)")] public decimal CommissionAmount { get; set; }
+    /// <summary>Sum of Payments. Kept in step by CommissionLedger.</summary>
+    [Column(TypeName = "decimal(18,2)")] public decimal PaidAmount { get; set; }
+    [StringLength(500)] public string Remarks { get; set; }
+
+    [NotMapped] public decimal PendingAmount => CommissionAmount - PaidAmount;
+    [NotMapped] public bool IsPerCustomer => Basis == PerCustomer;
+    [NotMapped] public string PaymentStatus =>
+        PendingAmount < 0 ? "Overpaid" : PendingAmount == 0 ? (PaidAmount > 0 ? "Paid" : "Nothing due") : PaidAmount > 0 ? "Part paid" : "Not paid";
+
+    public PlotSale PlotSale { get; set; }
+    public Plot Plot { get; set; }
+    public Customer Customer { get; set; }
+    public Broker Broker { get; set; }
+    public ICollection<BrokerCommissionPayment> Payments { get; set; }
 }

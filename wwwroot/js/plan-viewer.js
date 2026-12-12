@@ -6,7 +6,7 @@
 (function (root) {
     'use strict';
     var NS = 'http://www.w3.org/2000/svg';
-    var GROUPS = {
+    var DEFAULT_GROUPS = {
         'Available': { color: '#16a34a', text: 'Available' },
         'Advance / Booked': { color: '#f59e0b', text: 'Advance / Booked' },
         'In Progress': { color: '#2563eb', text: 'In Progress' },
@@ -19,7 +19,6 @@
     function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
     function rs(v) { return v == null ? '-' : '₹ ' + money.format(v); }
     function el(tag, attrs, parent) { var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
-    function groupOf(p) { return GROUPS[p.group] || GROUPS['On Hold / Cancelled']; }
     function fmtDate(d) { if (!d) return '-'; var x = new Date(d); return isNaN(x) ? d : x.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }); }
 
     function geometry(pts, W, H) {
@@ -35,7 +34,10 @@
         return { abs: abs, box: box, cx: centre[0], cy: centre[1] };
     }
 
+    // Optional in data (used by the public website): groups, tipHtml(plot), detailsHtml(plot), ctrlWheel.
     root.PlanViewer = function (host, data) {
+        var GROUPS = data.groups || DEFAULT_GROUPS;
+        function groupOf(p) { return GROUPS[p.group] || DEFAULT_GROUPS['On Hold / Cancelled']; }
         var W = data.width, H = data.height, base = data.baseUrl || '/';
         var plots = data.plots.filter(function (p) { return p.shape; });
         plots.forEach(function (p) { try { p.geo = geometry(JSON.parse(p.shape), W, H); } catch (e) { p.geo = null; } });
@@ -74,9 +76,9 @@
             '<button type="button" class="btn btn-light btn-sm" data-act="out" title="Zoom out"><i class="bi bi-zoom-out"></i></button>' +
             '<button type="button" class="btn btn-light btn-sm" data-act="reset" title="Fit to screen"><i class="bi bi-arrows-fullscreen"></i></button>';
         stage.appendChild(bar);
-        var tip = document.createElement('div'); tip.className = 'plan-tip'; document.body.appendChild(tip);
+        var tip = document.createElement('div'); tip.className = 'plan-tip'; stage.appendChild(tip);   // inside the stage so it also shows in full screen
 
-        var zoom = root.PlanZoom(svg, W, H, {});
+        var zoom = root.PlanZoom(svg, W, H, { ctrlWheel: data.ctrlWheel });
         bar.addEventListener('click', function (e) {
             var b = e.target.closest('button'); if (!b) return;
             ({ 'in': zoom.zoomIn, out: zoom.zoomOut, reset: zoom.reset })[b.dataset.act]();
@@ -85,9 +87,11 @@
         function find(node) { var g = node && node.closest ? node.closest('.plan-plot') : null; if (!g) return null; var id = +g.dataset.id; return plots.find(function (p) { return p.id === id; }); }
 
         function tipHtml(p) {
+            if (data.tipHtml) return data.tipHtml(p);
             var g = groupOf(p), h = '<div class="d-flex justify-content-between gap-3 align-items-center mb-1"><strong class="fs-6">Plot ' + esc(p.label) + '</strong>' +
                 '<span class="badge" style="background:' + g.color + '">' + esc(p.status) + '</span></div>' +
-                '<div class="small text-muted">' + num.format(p.areaSqFt) + ' sq.ft' + (p.facing ? ' · ' + esc(p.facing) + ' facing' : '') + (p.ratePerSqFt ? ' · ₹' + money.format(p.ratePerSqFt) + '/sq.ft' : '') + '</div>';
+                (p.plotName ? '<div class="small">' + esc(p.plotName) + '</div>' : '') +
+                '<div class="small text-muted">' + (p.cent ? num.format(p.cent) + ' cent · ' : '') + num.format(p.areaSqFt) + ' sq.ft' + (p.facing ? ' · ' + esc(p.facing) + ' facing' : '') + (p.ratePerCent ? ' · ₹' + money.format(p.ratePerCent) + '/cent' : '') + '</div>';
             if (p.refPrice) h += '<div class="small">Reference price: <strong>' + rs(p.refPrice) + '</strong></div>';
             if (p.customerName) {
                 h += '<hr class="my-1"><div><i class="bi bi-person"></i> <strong>' + esc(p.customerName) + '</strong></div>';
@@ -125,18 +129,19 @@
 
         function row(k, v) { return '<tr><th class="text-muted fw-normal">' + k + '</th><td>' + v + '</td></tr>'; }
         function detailsHtml(p) {
+            if (data.detailsHtml) return data.detailsHtml(p);
             var g = groupOf(p), h = '<div class="d-flex align-items-center gap-2 mb-3"><span class="plan-swatch" style="background:' + g.color + '"></span>' +
                 '<h5 class="mb-0">Plot ' + esc(p.label) + '</h5><span class="badge ms-auto" style="background:' + g.color + '">' + esc(p.status) + '</span></div>' +
                 '<table class="table table-sm mb-3"><tbody>' +
-                row('Plot ID', esc(p.plotCode)) + (p.block ? row('Block', esc(p.block)) : '') + (p.plotType ? row('Type', esc(p.plotType)) : '') +
-                row('Area', num.format(p.areaSqFt) + ' sq.ft') + row('Facing', esc(p.facing || '-')) +
-                row('Rate / sq.ft', p.ratePerSqFt ? '₹ ' + money.format(p.ratePerSqFt) : '-') + row('Reference price', rs(p.refPrice)) + '</tbody></table>';
+                row('Plot ID', esc(p.plotCode)) + (p.plotName ? row('Plot name', esc(p.plotName)) : '') + (p.block ? row('Block', esc(p.block)) : '') + (p.plotType ? row('Type', esc(p.plotType)) : '') +
+                row('Cent', p.cent ? num.format(p.cent) : '-') + row('Area', num.format(p.areaSqFt) + ' sq.ft') + row('Facing', esc(p.facing || '-')) +
+                (p.ratePerCent ? row('Guide rate / cent', rs(p.ratePerCent)) + row('Reference price', rs(p.refPrice)) : '') + '</tbody></table>';
             if (p.customerName) {
                 var pct = p.salePrice ? Math.min(100, Math.round(p.collected * 100 / p.salePrice)) : 0;
                 h += '<h6 class="text-uppercase small text-muted">Customer</h6><table class="table table-sm mb-2"><tbody>' +
                     row('Name', '<strong>' + esc(p.customerName) + '</strong>') +
                     row('Mobile', p.mobile ? '<a href="tel:' + esc(p.mobile) + '">' + esc(p.mobile) + '</a>' : '-') +
-                    row('Broker', esc(p.brokerName)) + row('Sale date', fmtDate(p.saleDate)) + row('Sale price', rs(p.salePrice)) +
+                    row('Agent', esc(p.brokerName)) + row('Sale date', fmtDate(p.saleDate)) + row('Sale price', rs(p.salePrice)) +
                     row('Collected', rs(p.collected)) + row('Balance', '<strong>' + rs(p.balance) + '</strong>') + '</tbody></table>';
                 if (p.salePrice) h += '<div class="progress mb-3" style="height:8px" title="' + pct + '% collected"><div class="progress-bar bg-success" style="width:' + pct + '%"></div></div>';
             } else if (data.isBroker && p.group !== 'Available') {
@@ -145,14 +150,14 @@
             if (data.canManage) {
                 var a = function (href, icon, text, cls) { return '<a class="btn btn-sm ' + (cls || 'btn-outline-primary') + '" href="' + base + href + '"><i class="bi bi-' + icon + '"></i> ' + text + '</a>'; };
                 h += '<div class="d-grid gap-2">';
-                if (p.group === 'Available' && !p.customerId) {
-                    h += a('PlotSales/Create?PlotId=' + p.id, 'house-check', 'Book this plot (record sale)', 'btn-success');
-                    h += a('Customers/Create?PlotId=' + p.id, 'person-plus', 'Add customer for this plot');
+                if (!p.customerId && (p.group === 'Available' || p.group === 'Advance / Booked')) {
+                    h += a('CustomerPlotMappings/Create?plotId=' + p.id, 'house-check', 'Allot this plot to a customer', 'btn-success');
+                    h += a('Customers/Create', 'person-plus', 'Add a new customer');
                 }
                 if (p.customerId) {
-                    if (p.salePrice == null) h += a('PlotSales/Create?PlotId=' + p.id + '&CustomerId=' + p.customerId, 'house-check', 'Record sale', 'btn-success');
-                    h += a('CustomerTransactions/Create?CustomerId=' + p.customerId + '&PlotId=' + p.id, 'cash-coin', 'Record receipt');
-                    h += a('Customers/Edit/' + p.customerId, 'person', 'Open customer');
+                    h += a('CustomerTransactions/Create?customerId=' + p.customerId + '&plotId=' + p.id, 'cash-coin', 'Record receipt', 'btn-success');
+                    if (p.mappingId) h += a('CustomerPlotMappings/Edit/' + p.mappingId, 'house-check', 'Open plot mapping');
+                    h += a('Customers/Details/' + p.customerId, 'person', 'Open customer');
                 }
                 h += a('Plots/Edit/' + p.id, 'pencil', 'Edit plot details', 'btn-outline-secondary') + '</div>';
             }
@@ -265,5 +270,5 @@
         };
         return api;
     };
-    root.PlanViewer.groups = GROUPS;
+    root.PlanViewer.groups = DEFAULT_GROUPS;
 })(this);

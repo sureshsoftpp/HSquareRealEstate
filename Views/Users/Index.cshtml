@@ -14,7 +14,7 @@
     {
         <tr>
             <td>@u.UserName</td><td>@u.FullName</td>
-            <td><span class="badge @(u.Role == "Admin" ? "bg-danger" : u.Role == "Accountant" ? "bg-primary" : "bg-secondary")">@u.Role</span></td>
+            <td><span class="badge @(u.Role == "Admin" ? "bg-danger" : u.Role == "Accountant" ? "bg-primary" : "bg-secondary")">@Roles.Label(u.Role)</span></td>
             <td>@(u.IsActive ? "Yes" : "No")</td>
             <td>@Fmt.Date(u.CreatedOn)</td>
             <td class="text-nowrap">
@@ -30,5 +30,5 @@
 </div>
 <div class="small text-muted">
     <b>Admin</b>: everything incl. users &nbsp;|&nbsp; <b>Accountant</b>: all finance screens and reports &nbsp;|&nbsp;
-    <b>Broker</b>: can add/edit only the customers they entered (no financial data).
+    <b>Agent</b>: can add/edit only the customers they entered (no financial data).
 </div>

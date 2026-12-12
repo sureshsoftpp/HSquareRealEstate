@@ -1,7 +1,6 @@
 using HSquare.Web.Data;
 using HSquare.Web.Models;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 
 namespace HSquare.Web.Controllers;
@@ -52,7 +51,7 @@ public abstract class CrudController<T> : Controller where T : class, IEntity, n
     {
         if (LayoutRequired && !SelectedLayoutId.HasValue) return LayoutRedirect();
         var model = new T();
-        // Prefill from the link, e.g. /PlotSales/Create?PlotId=5 (from the layout plan).
+        // Prefill from the link, e.g. /Plots/Create?Block=A.
         if (Request.Query.Count > 0) { await TryUpdateModelAsync(model, ""); ModelState.Clear(); model.Id = 0; }
         await LoadLookups(model);
         return View("Edit", model);
@@ -141,7 +140,7 @@ public abstract class CrudController<T> : Controller where T : class, IEntity, n
         catch (DbUpdateException)
         {
             Db.ChangeTracker.Clear();
-            ModelState.AddModelError("", "Could not save: a duplicate or conflicting record exists (for example, the plot is already assigned to another customer).");
+            ModelState.AddModelError("", "Could not save: a duplicate or conflicting record exists.");
             return false;
         }
     }
@@ -150,20 +149,5 @@ public abstract class CrudController<T> : Controller where T : class, IEntity, n
     {
         var next = (await Set.MaxAsync(x => (int?)x.Id) ?? 0) + 1;
         return $"{prefix}{next:000}";
-    }
-
-    protected static string PlotText(Plot p) =>
-        p.PlotCode + (string.IsNullOrEmpty(p.PlotNo) ? "" : " (" + p.PlotNo + ")");
-
-    protected async Task PlotLookup()
-    {
-        var plots = await Db.Plots.AsNoTracking().Where(p => !SelectedLayoutId.HasValue || p.LayoutId == SelectedLayoutId.Value).OrderBy(p => p.PlotCode).ToListAsync();
-        ViewBag.Plots = new SelectList(plots.Select(p => new { p.Id, Text = PlotText(p) }), "Id", "Text");
-    }
-
-    protected async Task CustomerLookup()
-    {
-        var c = await Db.Customers.AsNoTracking().Where(x => !SelectedLayoutId.HasValue || x.LayoutId == SelectedLayoutId.Value).OrderBy(x => x.Name).ToListAsync();
-        ViewBag.Customers = new SelectList(c.Select(x => new { x.Id, Text = (x.CustomerCode ?? "") + " - " + x.Name }), "Id", "Text");
     }
 }

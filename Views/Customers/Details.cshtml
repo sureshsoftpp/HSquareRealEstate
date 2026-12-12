@@ -1,0 +1,59 @@
+@model HSquare.Web.ViewModels.CustomerRow
+@{
+    var c = Model.Customer;
+    var t = Model.Totals;
+    ViewData["Title"] = c.Name;
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h4 class="mb-0"><i class="bi bi-person"></i> @c.Name <small class="text-muted fs-6">@c.CustomerCode</small></h4>
+        <div class="text-muted small">@(string.IsNullOrEmpty(c.Mobile) ? "No mobile number" : c.Mobile) · @(c.Broker != null ? "Agent: " + c.Broker.Name : "Direct Customer") @(string.IsNullOrEmpty(c.Address) ? "" : "· " + c.Address)</div>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-controller="CustomerPlotMappings" asp-action="Create" asp-route-customerId="@c.Id" class="btn btn-sm btn-success"><i class="bi bi-house-check"></i> Map plots</a>
+        @if (t.Lines.Any()) { <a asp-controller="CustomerTransactions" asp-action="Create" asp-route-customerId="@c.Id" class="btn btn-sm btn-primary"><i class="bi bi-cash-coin"></i> Record receipt</a> }
+        <a asp-action="Edit" asp-route-id="@c.Id" class="btn btn-sm btn-outline-secondary">Edit</a>
+        <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Back</a>
+    </div>
+</div>
+
+<div class="text-muted small mb-2">Amounts for layout <strong>@Context.Session.GetString("LayoutName")</strong></div>
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3"><div class="amount-box"><div class="label">Actual Amount</div><div class="value">₹ @Fmt.Money(t.Actual)</div></div></div>
+    <div class="col-6 col-lg-3"><div class="amount-box"><div class="label">Paid Amount</div><div class="value text-success">₹ @Fmt.Money(t.Paid)</div></div></div>
+    <div class="col-6 col-lg-3"><div class="amount-box"><div class="label">Pending Amount</div><div class="value text-danger">₹ @Fmt.Money(t.Pending)</div></div></div>
+    <div class="col-6 col-lg-3"><div class="amount-box"><div class="label">Sales Status</div><div class="value">@t.Status</div></div></div>
+</div>
+
+<h6>Plots</h6>
+<div class="table-responsive mb-4">
+<table class="table table-sm table-striped align-middle">
+    <thead class="table-dark"><tr><th>Date</th><th>Plot No.</th><th>Plot Name</th><th class="text-end">Cent</th><th>Calculation</th><th class="text-end">Actual (₹)</th><th class="text-end">Paid (₹)</th><th class="text-end">Pending (₹)</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    @foreach (var l in t.Lines)
+    {
+        <tr>
+            <td>@Fmt.Date(l.SaleDate)</td><td>@l.PlotLabel</td><td>@l.PlotName</td><td class="text-end">@Fmt.Cent(l.Cent)</td>
+            <td>@(l.CalculationType == PlotSale.CentBased ? $"₹ {Fmt.Money(l.RatePerCent)} per cent" : "Fixed amount")</td>
+            <td class="text-end">@Fmt.Money(l.Actual)</td><td class="text-end">@Fmt.Money(l.Paid)</td><td class="text-end">@Fmt.Money(l.Pending)</td><td>@l.Status</td>
+            <td><a asp-controller="CustomerPlotMappings" asp-action="Edit" asp-route-id="@l.MappingId">Open mapping</a></td>
+        </tr>
+    }
+    @if (!t.Lines.Any()) { <tr><td colspan="10" class="text-muted">No plots mapped in this layout.</td></tr> }
+    </tbody>
+</table>
+</div>
+
+<h6>Receipts</h6>
+<div class="table-responsive">
+<table class="table table-sm table-striped align-middle">
+    <thead class="table-dark"><tr><th>Receipt ID</th><th>Date</th><th>Plot</th><th>Type</th><th>Mode</th><th>Ref / UTR</th><th class="text-end">Amount (₹)</th></tr></thead>
+    <tbody>
+    @foreach (var r in Model.Receipts)
+    {
+        <tr><td>@r.ReceiptCode</td><td>@Fmt.Date(r.Date)</td><td>@r.Plot?.Label</td><td>@r.TransactionType</td><td>@r.PaymentMode</td><td>@r.ReferenceUtr</td><td class="text-end">@Fmt.Money(r.Amount)</td></tr>
+    }
+    @if (!Model.Receipts.Any()) { <tr><td colspan="7" class="text-muted">No receipts in this layout.</td></tr> }
+    </tbody>
+</table>
+</div>

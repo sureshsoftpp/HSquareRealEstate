@@ -1,25 +1,139 @@
-@model HSquare.Web.Models.CustomerTransaction
+@using HSquare.Web.Data
+@using HSquare.Web.ViewModels
+@using System.Text.Json
+@model ReceiptForm
 @{
     ViewData["Title"] = "Customer Transactions";
+    var isNew = Model.Id == 0;
+    var web = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+    var plots = ((List<SaleLine>)ViewBag.Plots).Select(l => new { l.CustomerId, l.PlotId, label = l.PlotLabel + (string.IsNullOrEmpty(l.PlotName) ? "" : " – " + l.PlotName) + (l.Active ? "" : " (cancelled)"), l.Actual, l.Paid });
+    var history = ((List<CustomerTransaction>)ViewBag.History).Select(t => new { t.CustomerId, t.PlotId, date = Fmt.Date(t.Date), t.ReceiptCode, t.TransactionType, t.PaymentMode, t.ReferenceUtr, t.Amount });
 }
-<h4 class="mb-3">@(Model.Id == 0 ? "Add" : "Edit") – Customer Transactions</h4>
-<form method="post" asp-action="@(Model.Id == 0 ? "Create" : "Edit")" asp-route-id="@Model.Id">
+<h4 class="mb-3">@(isNew ? "Add" : "Edit") – Customer Transactions <small class="text-muted fs-6">– Layout: @Context.Session.GetString("LayoutName")</small></h4>
+<form method="post" asp-action="@(isNew ? "Create" : "Edit")" asp-route-id="@(isNew ? null : Model.Id)">
     <div asp-validation-summary="All" class="text-danger"></div>
-    <input type="hidden" asp-for="Id" />
-    <div class="row g-3">
-      <div class="col-md-4"><label asp-for="ReceiptCode" class="form-label">Receipt ID (auto if blank)</label><input asp-for="ReceiptCode" class="form-control" /><span asp-validation-for="ReceiptCode" class="text-danger small"></span></div>
-      <div class="col-md-4"><label asp-for="Date" class="form-label">Date</label><input asp-for="Date" type="date" class="form-control" /><span asp-validation-for="Date" class="text-danger small"></span></div>
-      <div class="col-md-4"><label asp-for="CustomerId" class="form-label">Customer</label><select asp-for="CustomerId" asp-items="@((SelectList)ViewBag.Customers)" class="form-select"><option value="">-- select --</option></select><span asp-validation-for="CustomerId" class="text-danger small"></span></div>
-      <div class="col-md-4"><label asp-for="PlotId" class="form-label">Plot (auto from customer)</label><select asp-for="PlotId" asp-items="@((SelectList)ViewBag.Plots)" class="form-select"><option value="">-- select --</option></select><span asp-validation-for="PlotId" class="text-danger small"></span></div>
-      <div class="col-md-4"><label asp-for="TransactionType" class="form-label">Transaction Type</label><select asp-for="TransactionType" asp-items="@(new SelectList(Lists.CustomerTxnTypes))" class="form-select"><option value="">-- select --</option></select><span asp-validation-for="TransactionType" class="text-danger small"></span></div>
-      <div class="col-md-4"><label asp-for="PaymentMode" class="form-label">Payment Mode</label><select asp-for="PaymentMode" asp-items="@(new SelectList(Lists.PaymentModes))" class="form-select"><option value="">-- select --</option></select><span asp-validation-for="PaymentMode" class="text-danger small"></span></div>
-      <div class="col-md-4"><label asp-for="ReferenceUtr" class="form-label">Reference / UTR</label><input asp-for="ReferenceUtr" class="form-control" /><span asp-validation-for="ReferenceUtr" class="text-danger small"></span></div>
-      <div class="col-md-4"><label asp-for="Amount" class="form-label">Amount (₹) – refunds are stored negative</label><input asp-for="Amount" type="number" step="0.01" class="form-control" /><span asp-validation-for="Amount" class="text-danger small"></span></div>
-      <div class="col-md-4"><label asp-for="ReceivedBy" class="form-label">Received By</label><input asp-for="ReceivedBy" class="form-control" /><span asp-validation-for="ReceivedBy" class="text-danger small"></span></div>
-      <div class="col-md-8"><label asp-for="Remarks" class="form-label">Remarks</label><textarea asp-for="Remarks" class="form-control" rows="2"></textarea><span asp-validation-for="Remarks" class="text-danger small"></span></div>
-    </div>
-    <div class="mt-4">
+
+    <div class="card shadow-sm mb-3"><div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-3"><label asp-for="Date" class="form-label">Transaction Date</label><input asp-for="Date" type="date" class="form-control" required /></div>
+            <div class="col-md-5"><label asp-for="CustomerId" class="form-label">Customer <span class="text-danger">*</span></label>
+                <select asp-for="CustomerId" asp-items="@((SelectList)ViewBag.Customers)" class="form-select" required><option value="">-- select --</option></select>
+                <div class="form-text">Customers with plots in this layout. <a asp-controller="CustomerPlotMappings" asp-action="Create">Map a plot first</a> if a customer is missing.</div></div>
+            <div class="col-md-4"><label asp-for="PlotId" class="form-label">Plot <span class="text-danger">*</span></label><select name="PlotId" id="PlotId" class="form-select" required></select></div>
+            <div class="col-md-4"><div class="amount-box"><div class="label">Actual Amount</div><div class="value" id="hActual">-</div></div></div>
+            <div class="col-md-4"><div class="amount-box"><div class="label">Paid Amount@(isNew ? "" : " (without this receipt)")</div><div class="value text-success" id="hPaid">-</div></div></div>
+            <div class="col-md-4"><div class="amount-box"><div class="label">Pending Amount</div><div class="value text-danger" id="hPending">-</div></div></div>
+        </div>
+    </div></div>
+
+    <div class="card shadow-sm mb-3"><div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-2"><h6 class="mb-0">Payment details</h6>
+            @if (isNew) { <button type="button" class="btn btn-sm btn-outline-primary" id="lineAdd"><i class="bi bi-plus-lg"></i> Add payment</button> }</div>
+        <div class="table-responsive">
+        <table class="table table-sm align-middle detail-table mb-0">
+            <thead class="table-dark"><tr><th>Receipt ID (auto if blank)</th><th>Type</th><th>Payment Mode</th><th>Reference / UTR</th><th>Amount (₹)</th><th>Received By</th><th>Remarks</th><th></th></tr></thead>
+            <tbody id="lines"></tbody>
+            <tfoot class="table-light fw-bold">
+                <tr><td colspan="4" class="text-end">This entry (refunds deducted)</td><td class="text-end" id="sumEntry"></td><td colspan="3"></td></tr>
+                <tr><td colspan="4" class="text-end">Pending after this entry</td><td class="text-end" id="sumAfter"></td><td colspan="3" class="text-danger" id="over"></td></tr>
+            </tfoot>
+        </table>
+        </div>
+    </div></div>
+
+    <div class="mb-4">
         <button type="submit" class="btn btn-success">Save</button>
         <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
     </div>
 </form>
+
+<template id="lineTpl">
+    <tr>
+        <td><input data-f="ReceiptCode" maxlength="100" class="form-control form-control-sm" aria-label="Receipt ID" /></td>
+        <td><select data-f="TransactionType" class="form-select form-select-sm" aria-label="Type"><option value="">-- select --</option>@foreach (var x in Lists.CustomerTxnTypes) { <option>@x</option> }</select></td>
+        <td><select data-f="PaymentMode" class="form-select form-select-sm" aria-label="Payment mode"><option value="">-- select --</option>@foreach (var x in Lists.PaymentModes) { <option>@x</option> }</select></td>
+        <td><input data-f="ReferenceUtr" maxlength="100" class="form-control form-control-sm" aria-label="Reference / UTR" /></td>
+        <td><input data-f="Amount" type="number" step="0.01" min="0.01" required class="form-control form-control-sm text-end" aria-label="Amount" /></td>
+        <td><input data-f="ReceivedBy" maxlength="150" class="form-control form-control-sm" aria-label="Received by" /></td>
+        <td><input data-f="Remarks" maxlength="500" class="form-control form-control-sm" aria-label="Remarks" /></td>
+        <td>@if (isNew) { <button type="button" class="btn btn-sm btn-outline-danger" data-remove>Remove</button> }</td>
+    </tr>
+</template>
+
+<h6>Earlier receipts for this plot</h6>
+<div class="table-responsive">
+<table class="table table-sm table-striped align-middle">
+    <thead class="table-light"><tr><th>Date</th><th>Receipt ID</th><th>Type</th><th>Mode</th><th>Ref / UTR</th><th class="text-end">Amount (₹)</th></tr></thead>
+    <tbody id="history"></tbody>
+</table>
+</div>
+
+<script>
+(function () {
+    var plots = @Html.Raw(JsonSerializer.Serialize(plots, web));
+    var history = @Html.Raw(JsonSerializer.Serialize(history, web));
+    var posted = @Html.Raw(JsonSerializer.Serialize(Model.Lines, web));
+    var wanted = @Model.PlotId, n = 0;
+    var $ = function (id) { return document.getElementById(id); };
+    var cust = $('CustomerId'), plot = $('PlotId'), body = $('lines'), hist = $('history');
+    var money = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    function selected() { return plots.find(function (p) { return p.customerId === +cust.value && p.plotId === +plot.value; }); }
+
+    function fillPlots() {
+        var own = plots.filter(function (p) { return p.customerId === +cust.value; });
+        plot.innerHTML = ''; plot.add(new Option('-- select --', ''));
+        own.forEach(function (p) { plot.add(new Option('Plot ' + p.label, p.plotId)); });
+        if (own.some(function (p) { return p.plotId === wanted; })) plot.value = wanted;
+        else if (own.length === 1) plot.value = own[0].plotId;
+        showPlot();
+    }
+    function showPlot() {
+        var p = selected();
+        $('hActual').textContent = p ? '₹ ' + money.format(p.actual) : '-';
+        $('hPaid').textContent = p ? '₹ ' + money.format(p.paid) : '-';
+        $('hPending').textContent = p ? '₹ ' + money.format(p.actual - p.paid) : '-';
+        hist.innerHTML = '';
+        var rows = p ? history.filter(function (h) { return h.customerId === p.customerId && h.plotId === p.plotId; }) : [];
+        rows.forEach(function (h) {
+            var tr = hist.insertRow();
+            [h.date, h.receiptCode, h.transactionType, h.paymentMode, h.referenceUtr, money.format(h.amount)].forEach(function (v, i) { var td = tr.insertCell(); td.textContent = v || ''; if (i === 5) td.className = 'text-end'; });
+        });
+        if (!rows.length) { var td = hist.insertRow().insertCell(); td.colSpan = 6; td.className = 'text-muted'; td.textContent = p ? 'None yet.' : 'Select a customer and plot.'; }
+        totals();
+    }
+    function totals() {
+        var sum = 0, p = selected();
+        body.querySelectorAll('tr').forEach(function (tr) {
+            var a = +tr.querySelector('[data-f=Amount]').value || 0;
+            sum += tr.querySelector('[data-f=TransactionType]').value === 'Refund' ? -a : a;
+        });
+        var after = p ? p.actual - p.paid - sum : null;
+        $('sumEntry').textContent = money.format(sum);
+        $('sumAfter').textContent = p ? money.format(after) : '-';
+        $('over').textContent = p && after < -0.005 && sum > 0 ? 'More than the pending amount – please check.' : '';
+    }
+    function addLine(line) {
+        var tr = $('lineTpl').content.firstElementChild.cloneNode(true), i = n++;
+        tr.querySelectorAll('[data-f]').forEach(function (e) {
+            var f = e.dataset.f, v = line[f.charAt(0).toLowerCase() + f.slice(1)];
+            e.name = 'Lines[' + i + '].' + f;
+            if (v != null) {
+                if (e.tagName === 'SELECT' && v && !Array.from(e.options).some(function (o) { return o.value === v; })) e.add(new Option(v));
+                e.value = v;
+            }
+            e.addEventListener('input', totals);
+        });
+        var idx = document.createElement('input'); idx.type = 'hidden'; idx.name = 'Lines.Index'; idx.value = i; tr.cells[0].appendChild(idx);
+        var rm = tr.querySelector('[data-remove]');
+        if (rm) rm.addEventListener('click', function () { if (body.rows.length > 1) { tr.remove(); totals(); } });
+        body.appendChild(tr);
+    }
+
+    cust.addEventListener('change', function () { wanted = 0; fillPlots(); });
+    plot.addEventListener('change', showPlot);
+    if ($('lineAdd')) $('lineAdd').addEventListener('click', function () { addLine({}); totals(); });
+    (posted.length ? posted : [{}]).forEach(addLine);
+    fillPlots();
+})();
+</script>

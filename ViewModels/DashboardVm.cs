@@ -19,7 +19,7 @@ public class DashboardVm
     public decimal OwnerPayments { get; set; }
     public decimal TotalExpenses { get; set; }
     public decimal NetCollectionsAfterExpenses => CustomerCollections - TotalExpenses;
-    public decimal OutstandingFromCustomers => TotalPlotSaleValue - CustomerCollections;
+    public decimal OutstandingFromCustomers { get; set; } // pending amount of all active plots
     public decimal OwnerAgreementValue { get; set; }
     public decimal OwnerPaymentBalance => OwnerAgreementValue - OwnerPayments;
     public decimal FinanceReceived { get; set; }

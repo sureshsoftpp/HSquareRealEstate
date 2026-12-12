@@ -1,5 +1,7 @@
 @using Microsoft.AspNetCore.Http
+@using Microsoft.EntityFrameworkCore
 @inject Microsoft.Extensions.Configuration.IConfiguration Config
+@inject HSquare.Web.Data.AppDbContext Db
 @{
     var isAdmin = User.IsInRole(Roles.Admin);
     var isFinance = isAdmin || User.IsInRole(Roles.Accountant);
@@ -10,6 +12,10 @@
     var act = ViewContext.RouteData.Values["action"]?.ToString();
     string Active(string c, string a = null) => (string.Equals(c, ctrl, StringComparison.OrdinalIgnoreCase) && (a == null || string.Equals(a, act, StringComparison.OrdinalIgnoreCase))) ? "active" : "";
     var layoutName = Context.Session.GetString("LayoutName");
+    // Admin / Accountant: the menu appears only once a layout has been selected (and not on the selection page itself).
+    var selecting = string.Equals(ctrl, "Layouts", StringComparison.OrdinalIgnoreCase);
+    var showSidebar = isBroker || (isFinance && layoutName != null && !selecting);
+    var newEnquiries = showSidebar && isFinance ? await Db.Enquiries.CountAsync(e => e.Status == Enquiry.New) : 0;
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -25,44 +31,50 @@
 <body>
 <header class="app-header">
   <div class="container-fluid d-flex align-items-center justify-content-between py-2 gap-3">
-    <a class="brand d-flex align-items-center gap-2 text-decoration-none" href="/">
+    <a class="brand d-flex align-items-center gap-2 text-decoration-none" asp-controller="Home" asp-action="Index">
       <img src="@logoUrl" alt="@companyName logo" />
-      <div><div class="name">@companyName</div><div class="tag">@(isBroker ? "Broker Portal" : "Layout Sales Manager")</div></div>
+      <div><div class="name">@companyName</div><div class="tag">@(isBroker ? "Agent Portal" : "Layout Sales Manager")</div></div>
     </a>
     <div class="d-flex align-items-center gap-2">
       @if (layoutName != null && isFinance)
       {
-        <a asp-controller="Layouts" asp-action="Select" class="layout-pill text-decoration-none no-print d-none d-md-inline-block" title="Switch layout"><i class="bi bi-geo-alt-fill"></i> @layoutName <i class="bi bi-arrow-left-right ms-1"></i></a>
+        <a asp-controller="Layouts" asp-action="Select" class="layout-pill text-decoration-none no-print" title="Switch layout"><i class="bi bi-geo-alt-fill"></i> @layoutName <i class="bi bi-arrow-left-right ms-1"></i></a>
+      }
+      else if (isFinance && !selecting)
+      {
+        <a asp-controller="Layouts" asp-action="Select" class="layout-pill text-decoration-none no-print"><i class="bi bi-geo-alt-fill"></i> Select layout</a>
       }
       @if (User.Identity?.IsAuthenticated == true)
       {
         <div class="dropdown no-print">
-          <button class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown"><i class="bi bi-person-circle"></i> @(User.FindFirst("FullName")?.Value ?? User.Identity.Name) <span class="badge text-bg-light">@(User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value)</span></button>
+          <button class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown"><i class="bi bi-person-circle"></i> @(User.FindFirst("FullName")?.Value ?? User.Identity.Name) <span class="badge text-bg-light">@Roles.Label(User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value)</span></button>
           <ul class="dropdown-menu dropdown-menu-end">
+            <li><a class="dropdown-item" asp-controller="Site" asp-action="Index" target="_blank"><i class="bi bi-globe"></i> View website</a></li>
             <li><a class="dropdown-item" asp-controller="Account" asp-action="ChangePassword"><i class="bi bi-key"></i> Change password</a></li>
             <li><form asp-controller="Account" asp-action="Logout" method="post"><button type="submit" class="dropdown-item"><i class="bi bi-box-arrow-right"></i> Logout</button></form></li>
           </ul>
         </div>
-        <button class="btn btn-sm btn-outline-primary d-lg-none no-print" type="button" data-bs-toggle="collapse" data-bs-target="#sidebar"><i class="bi bi-list"></i></button>
+        @if (showSidebar) { <button class="btn btn-sm btn-outline-primary d-lg-none no-print" type="button" data-bs-toggle="collapse" data-bs-target="#sidebar"><i class="bi bi-list"></i></button> }
       }
     </div>
   </div>
 </header>
-<div class="d-lg-flex">
-  @if (User.Identity?.IsAuthenticated == true)
+<div class="app-shell d-lg-flex">
+  @if (showSidebar)
   {
   <nav id="sidebar" class="app-sidebar collapse d-lg-block no-print">
     @if (isFinance)
     {
       <div class="section">Administration</div>
       <a class="nav-link @Active("Home")" asp-controller="Home" asp-action="Index"><i class="bi bi-speedometer2"></i>Dashboard</a>
+      <a class="nav-link @Active("Enquiries")" asp-controller="Enquiries" asp-action="Index"><i class="bi bi-chat-left-text"></i>Website Enquiries @if (newEnquiries > 0) { <span class="badge bg-warning text-dark">@newEnquiries</span> }</a>
       @if (isAdmin) { <a class="nav-link @Active("Property")" asp-controller="Property" asp-action="Index"><i class="bi bi-map"></i>Layout Master</a><a class="nav-link @Active("LayoutPlan") ps-5 small" asp-controller="LayoutPlan" asp-action="Upload">Layout Plan</a> }
       <a class="nav-link @Active("Plots")" asp-controller="Plots" asp-action="Index"><i class="bi bi-grid-3x3-gap"></i>Plot Master</a>
       <a class="nav-link @Active("Customers")" asp-controller="Customers" asp-action="Index"><i class="bi bi-people"></i>Customer Master</a>
-      <a class="nav-link @Active("PlotSales")" asp-controller="PlotSales" asp-action="Index"><i class="bi bi-house-check"></i>Plot Sales</a>
+      <a class="nav-link @Active("CustomerPlotMappings")" asp-controller="CustomerPlotMappings" asp-action="Index"><i class="bi bi-house-check"></i>Customer and Plot Mapping</a>
       <a class="nav-link @Active("CustomerTransactions")" asp-controller="CustomerTransactions" asp-action="Index"><i class="bi bi-cash-coin"></i>Customer Transactions</a>
-      @if (isAdmin) { <a class="nav-link @Active("Brokers")" asp-controller="Brokers" asp-action="Index"><i class="bi bi-person-badge"></i>Broker Master</a> }
-      <a class="nav-link @Active("BrokerCommissions")" asp-controller="BrokerCommissions" asp-action="Index"><i class="bi bi-percent"></i>Broker Commission</a>
+      @if (isAdmin) { <a class="nav-link @Active("Brokers")" asp-controller="Brokers" asp-action="Index"><i class="bi bi-person-badge"></i>Agent Master</a> }
+      <a class="nav-link @Active("BrokerCommissions")" asp-controller="BrokerCommissions" asp-action="Index"><i class="bi bi-percent"></i>Agent Commission</a>
       <a class="nav-link @Active("OwnerPayments")" asp-controller="OwnerPayments" asp-action="Index"><i class="bi bi-bank"></i>Owner Payments</a>
       <a class="nav-link @Active("Expenses")" asp-controller="Expenses" asp-action="Index"><i class="bi bi-receipt"></i>Expenses</a>
       <a class="nav-link @Active("FinanceTransactions")" asp-controller="FinanceTransactions" asp-action="Index"><i class="bi bi-piggy-bank"></i>Project Funding</a>
@@ -73,8 +85,8 @@
     }
     @if (isBroker)
     {
-      <div class="section">Broker Portal</div>
-      <a class="nav-link @Active("BrokerPortal", "Index")" asp-controller="BrokerPortal" asp-action="Index"><i class="bi bi-speedometer2"></i>Broker Dashboard</a>
+      <div class="section">Agent Portal</div>
+      <a class="nav-link @Active("BrokerPortal", "Index")" asp-controller="BrokerPortal" asp-action="Index"><i class="bi bi-speedometer2"></i>Agent Dashboard</a>
       <a class="nav-link @Active("BrokerPortal", "Plan")" asp-controller="BrokerPortal" asp-action="Plan"><i class="bi bi-map"></i>Layout Plan</a>
       <a class="nav-link @Active("BrokerPortal", "Customers")" asp-controller="BrokerPortal" asp-action="Customers"><i class="bi bi-people"></i>My Customers</a>
       <a class="nav-link @Active("BrokerPortal", "Payments")" asp-controller="BrokerPortal" asp-action="Payments"><i class="bi bi-cash-coin"></i>Customer Payments</a>
@@ -83,7 +95,7 @@
     }
   </nav>
   }
-  <main class="app-main p-3 p-lg-4">
+  <main class="app-main @(ViewData["FullBleed"] != null ? "p-2 p-lg-3" : "p-3 p-lg-4")">
     @if (TempData["Message"] != null) { <div class="alert alert-success py-2 no-print">@TempData["Message"]</div> }
     @if (TempData["Error"] != null) { <div class="alert alert-danger py-2 no-print">@TempData["Error"]</div> }
     @RenderBody()

@@ -33,6 +33,7 @@ public class HomeController : Controller
             SoldPlots = plots.Count(t => t.Group == "Sold"),
             OnHoldPlots = plots.Count(t => t.Group == "On Hold / Cancelled"),
             TotalPlotSaleValue = await activeSales.SumAsync(s => (decimal?)s.NegotiatedPrice) ?? 0,
+            OutstandingFromCustomers = plots.Sum(p => p.Balance ?? 0),
             CustomerCollections = await _db.CustomerTransactions.Where(t => t.LayoutId == layoutId).SumAsync(t => (decimal?)t.Amount) ?? 0,
             OwnerPayments = await _db.OwnerPayments.Where(p => p.LayoutId == layoutId).SumAsync(p => (decimal?)p.Amount) ?? 0,
             TotalExpenses = await _db.Expenses.Where(x => x.LayoutId == layoutId).SumAsync(x => (decimal?)x.Amount) ?? 0,

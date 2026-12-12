@@ -1,0 +1,17 @@
+@using HSquare.Web.ViewModels
+@using System.Globalization
+@using System.Text.Json
+@model PublicLayout
+@* A still picture of the plan with today's plot colours. *@
+@{
+    string Points(string shape) => string.Join(" ", JsonSerializer.Deserialize<double[][]>(shape)
+        .Select(p => (p[0] * Model.Width).ToString("0.#", CultureInfo.InvariantCulture) + "," + (p[1] * Model.Height).ToString("0.#", CultureInfo.InvariantCulture)));
+}
+@if (Model.HasPlan)
+{
+    <svg class="plan-thumb" viewBox="0 0 @Model.Width @Model.Height" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Plot map of @Model.Name">
+        <image href="@Url.Action("Image", "LayoutPlan", new { id = Model.Id, v = Model.PlanUpdatedOn?.Ticks })" width="@Model.Width" height="@Model.Height" preserveAspectRatio="none"></image>
+        @foreach (var p in Model.Plots.Where(p => p.Shape != null)) { <polygon points="@Points(p.Shape)" class="pl-@p.Group.ToLowerInvariant().Replace(" ", "-")"></polygon> }
+    </svg>
+}
+else { <div class="plan-thumb plan-none"><i class="bi bi-map"></i></div> }

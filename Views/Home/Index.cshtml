@@ -1,39 +1,28 @@
 @model HSquare.Web.ViewModels.DashboardVm
 @{
     ViewData["Title"] = "Dashboard";
+    ViewData["FullBleed"] = true;
     string Cls(string g) => g switch { "Available" => "st-available", "Advance / Booked" => "st-booked", "In Progress" => "st-progress", "Sold" => "st-sold", _ => "st-hold" };
 }
-<div class="d-flex flex-wrap justify-content-between align-items-end mb-3 gap-2">
-    <div>
-        <div class="text-muted small text-uppercase fw-semibold">Layout Dashboard</div>
-        <h3 class="mb-0">@Model.LayoutName</h3>
-        @if (!string.IsNullOrEmpty(Model.LayoutLocation)) { <div class="text-muted"><i class="bi bi-geo-alt"></i> @Model.LayoutLocation</div> }
-    </div>
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
+    <h4 class="mb-0">@Model.LayoutName @if (!string.IsNullOrEmpty(Model.LayoutLocation)) { <small class="text-muted fs-6"><i class="bi bi-geo-alt"></i> @Model.LayoutLocation</small> }</h4>
     <div class="d-flex gap-2 no-print">
         <a asp-controller="Plots" asp-action="Create" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg"></i> Add Plot</a>
         <a asp-controller="Layouts" asp-action="Select" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left-right"></i> Switch Layout</a>
     </div>
 </div>
 
-<!-- Money summary -->
-<div class="row g-3 mb-3">
-    <div class="col-6 col-lg-3"><div class="kpi kpi-income"><i class="bi bi-graph-up-arrow"></i><div class="label">Total Income</div><div class="value">₹ @Fmt.Money(Model.CustomerCollections)</div><div class="sub">Customer receipts (refunds deducted)</div></div></div>
-    <div class="col-6 col-lg-3"><div class="kpi kpi-expense"><i class="bi bi-receipt"></i><div class="label">Total Expenses</div><div class="value">₹ @Fmt.Money(Model.TotalExpenses)</div><div class="sub">Net after expenses ₹ @Fmt.Money(Model.NetCollectionsAfterExpenses)</div></div></div>
-    <div class="col-6 col-lg-3"><div class="kpi kpi-owner"><i class="bi bi-bank"></i><div class="label">Owner Payments</div><div class="value">₹ @Fmt.Money(Model.OwnerPayments)</div><div class="sub">Balance to owner ₹ @Fmt.Money(Model.OwnerPaymentBalance)</div></div></div>
-    <div class="col-6 col-lg-3"><div class="kpi kpi-sale"><i class="bi bi-cash-stack"></i><div class="label">Plot Sale Value</div><div class="value">₹ @Fmt.Money(Model.TotalPlotSaleValue)</div><div class="sub">Outstanding ₹ @Fmt.Money(Model.OutstandingFromCustomers)</div></div></div>
-</div>
-
-<!-- Plot status summary (click to filter the grid) -->
-<div class="row g-3 mb-3">
+<!-- Plot status summary (click to filter the plan and the grid) -->
+<div class="row g-2 mb-2 status-row">
     <div class="col-6 col-md"><button type="button" class="status-card st-all w-100 active" data-filter="all"><div class="label">Total Plots</div><div class="value">@Model.TotalPlots</div><div class="sub">@Model.SoldPercent% sold</div></button></div>
     <div class="col-6 col-md"><button type="button" class="status-card st-available w-100" data-filter="Available"><div class="label">Available</div><div class="value">@Model.AvailablePlots</div><div class="sub">Ready to sell</div></button></div>
     <div class="col-6 col-md"><button type="button" class="status-card st-booked w-100" data-filter="Advance / Booked"><div class="label">Advance / Booked</div><div class="value">@Model.AdvanceBookedPlots</div><div class="sub">Reserved, advance paid or booked</div></button></div>
-    <div class="col-6 col-md"><button type="button" class="status-card st-progress w-100" data-filter="In Progress"><div class="label">In Progress</div><div class="value">@Model.InProgressPlots</div><div class="sub">Registration in progress</div></button></div>
+    <div class="col-6 col-md"><button type="button" class="status-card st-progress w-100" data-filter="In Progress"><div class="label">In Progress</div><div class="value">@Model.InProgressPlots</div><div class="sub">Allotted, payment pending</div></button></div>
     <div class="col-6 col-md"><button type="button" class="status-card st-sold w-100" data-filter="Sold"><div class="label">Sold</div><div class="value">@Model.SoldPlots</div><div class="sub">Sale completed</div></button></div>
 </div>
 @if (Model.TotalPlots > 0)
 {
-    <div class="progress mb-4" style="height:10px" title="Plot status mix">
+    <div class="progress mb-2" style="height:6px" title="Plot status mix">
         <div class="progress-bar st-bar-available" style="width:@(Model.AvailablePlots * 100.0 / Model.TotalPlots)%"></div>
         <div class="progress-bar st-bar-booked" style="width:@(Model.AdvanceBookedPlots * 100.0 / Model.TotalPlots)%"></div>
         <div class="progress-bar st-bar-progress" style="width:@(Model.InProgressPlots * 100.0 / Model.TotalPlots)%"></div>
@@ -60,9 +49,9 @@ else if (User.IsInRole(Roles.Admin))
 <div class="tab-content">
 @if (Model.Plan != null)
 {
-    <div class="tab-pane fade show active" id="tabPlan">@await Html.PartialAsync("_PlanViewer", Model.Plan)</div>
+    <div class="tab-pane fade show active layout-full" id="tabPlan">@await Html.PartialAsync("_PlanViewer", Model.Plan)</div>
 }
-<div class="@(Model.Plan != null ? "tab-pane fade" : "")" id="tabGrid">
+<div class="@(Model.Plan != null ? "tab-pane fade" : "") layout-full" id="tabGrid">
 <div class="card shadow-sm mb-4">
     <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
         <h5 class="mb-0"><i class="bi bi-grid-3x3-gap"></i> Plot Layout</h5>
@@ -92,10 +81,10 @@ else if (User.IsInRole(Roles.Admin))
                     @foreach (var p in block)
                     {
                         <a asp-controller="Plots" asp-action="Edit" asp-route-id="@p.Id" class="plot-tile @Cls(p.Group)" data-group="@p.Group"
-                           data-search="@($"{p.PlotCode} {p.PlotNo} {p.CustomerName} {p.BrokerName}".ToLowerInvariant())"
+                           data-search="@($"{p.PlotCode} {p.PlotNo} {p.PlotName} {p.CustomerName} {p.BrokerName}".ToLowerInvariant())"
                            title="@p.PlotCode · @p.Status@(p.CustomerName != null ? " · " + p.CustomerName : "")">
                             <div class="d-flex justify-content-between"><span class="code">@(string.IsNullOrEmpty(p.PlotNo) ? p.PlotCode : p.PlotNo)</span><span class="badge-status">@p.Status</span></div>
-                            <div class="meta">@Fmt.Num(p.AreaSqFt) sq.ft @(string.IsNullOrEmpty(p.Facing) ? "" : "· " + p.Facing)</div>
+                            <div class="meta">@(p.Cent > 0 ? Fmt.Cent(p.Cent) + " cent" : Fmt.Num(p.AreaSqFt) + " sq.ft") @(string.IsNullOrEmpty(p.Facing) ? "" : "· " + p.Facing)</div>
                             @if (p.CustomerName != null)
                             {
                                 <div class="cust text-truncate"><i class="bi bi-person"></i> @p.CustomerName</div>
@@ -116,14 +105,22 @@ else if (User.IsInRole(Roles.Admin))
 </div><!-- /tabGrid -->
 </div><!-- /tab-content -->
 
+<!-- Money summary -->
+<div class="row g-3 mb-3">
+    <div class="col-6 col-lg-3"><div class="kpi kpi-income"><i class="bi bi-graph-up-arrow"></i><div class="label">Total Income</div><div class="value">₹ @Fmt.Money(Model.CustomerCollections)</div><div class="sub">Customer receipts (refunds deducted)</div></div></div>
+    <div class="col-6 col-lg-3"><div class="kpi kpi-expense"><i class="bi bi-receipt"></i><div class="label">Total Expenses</div><div class="value">₹ @Fmt.Money(Model.TotalExpenses)</div><div class="sub">Net after expenses ₹ @Fmt.Money(Model.NetCollectionsAfterExpenses)</div></div></div>
+    <div class="col-6 col-lg-3"><div class="kpi kpi-owner"><i class="bi bi-bank"></i><div class="label">Owner Payments</div><div class="value">₹ @Fmt.Money(Model.OwnerPayments)</div><div class="sub">Balance to owner ₹ @Fmt.Money(Model.OwnerPaymentBalance)</div></div></div>
+    <div class="col-6 col-lg-3"><div class="kpi kpi-sale"><i class="bi bi-cash-stack"></i><div class="label">Plot Sale Value</div><div class="value">₹ @Fmt.Money(Model.TotalPlotSaleValue)</div><div class="sub">Outstanding ₹ @Fmt.Money(Model.OutstandingFromCustomers)</div></div></div>
+</div>
+
 <!-- Other figures -->
 <div class="row g-3">
     <div class="col-6 col-lg-3"><div class="mini-card"><div class="label">Project Funding – Received</div><div class="value">₹ @Fmt.Money(Model.FinanceReceived)</div></div></div>
     <div class="col-6 col-lg-3"><div class="mini-card"><div class="label">Project Funding – Returned</div><div class="value">₹ @Fmt.Money(Model.FinanceReturned)</div></div></div>
     <div class="col-6 col-lg-3"><div class="mini-card"><div class="label">Project Funding – Net Held</div><div class="value">₹ @Fmt.Money(Model.FinanceNetHeld)</div></div></div>
-    <div class="col-6 col-lg-3"><div class="mini-card"><div class="label">Broker Commission – Paid / Total</div><div class="value">₹ @Fmt.Money(Model.CommissionPaid) / @Fmt.Money(Model.CommissionTotal)</div></div></div>
+    <div class="col-6 col-lg-3"><div class="mini-card"><div class="label">Agent Commission – Paid / Total</div><div class="value">₹ @Fmt.Money(Model.CommissionPaid) / @Fmt.Money(Model.CommissionTotal)</div></div></div>
 </div>
-<p class="text-muted small mt-3">Total Income = all customer receipts for this layout (refunds negative). Sale value uses the negotiated price of active (non-cancelled) sales. Click a status card to filter the plan and the grid; click a plot to open it.</p>
+<p class="text-muted small mt-3">Total Income = all customer receipts for this layout (refunds negative). Sale value is the actual sale amount of all active plots in Customer and Plot Mapping; Outstanding is their pending amount. Click a status card to filter the plan and the grid; click a plot to open it.</p>
 
 <script>
 (function () {

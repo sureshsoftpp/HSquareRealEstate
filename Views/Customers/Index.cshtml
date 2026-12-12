@@ -1,38 +1,51 @@
-@model IEnumerable<HSquare.Web.Models.Customer>
+@model List<HSquare.Web.ViewModels.CustomerRow>
 @{
     ViewData["Title"] = "Customer Master";
     var broker = User.IsInRole(Roles.Broker);
+    string Badge(string s) => s switch { "Sold" => "text-bg-danger", "In Progress" => "text-bg-primary", _ => "text-bg-light" };
 }
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h4 class="mb-0">Customer Master</h4>
-    <a asp-action="Create" class="btn btn-primary">+ Add Customer</a>
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h4 class="mb-0"><i class="bi bi-people"></i> Customer Master</h4>
+        @if (!broker) { <div class="text-muted small">Customers are common to all layouts. Plots, amounts and sales status are for <strong>@Context.Session.GetString("LayoutName")</strong>.</div> }
+    </div>
+    <div class="d-flex gap-2">
+        <input id="custSearch" type="search" class="form-control" placeholder="Search name / mobile" aria-label="Search customers" />
+        @if (!broker) { <select id="custScope" class="form-select" aria-label="Show"><option value="">All customers</option><option value="1">Only this layout</option></select> }
+        <a asp-action="Create" class="btn btn-primary text-nowrap">+ Add Customer</a>
+    </div>
 </div>
 <div class="table-responsive">
-<table class="table table-sm table-striped table-hover align-middle">
+<table class="table table-sm table-striped table-hover align-middle" id="custTable">
     <thead class="table-dark">
         <tr>
-            <th>Customer ID</th><th>Name</th><th>Mobile</th><th>Plot</th>
-            @if (!broker) { <th class="text-end">Sale Price (₹)</th><th class="text-end">Collected (₹)</th><th class="text-end">Outstanding (₹)</th> }
-            <th>Broker / Customer Type</th><th>Lead Source</th><th>Added By</th><th></th>
+            <th>Customer ID</th><th>Name</th><th>Mobile</th>
+            @if (!broker) { <th>Plots</th><th class="text-end">Actual Amount (₹)</th><th class="text-end">Paid Amount (₹)</th><th class="text-end">Pending Amount (₹)</th><th>Sales Status</th> }
+            <th>Agent / Customer Type</th><th>Lead Source</th><th>Added By</th><th></th>
         </tr>
     </thead>
     <tbody>
     @foreach (var item in Model)
     {
-        <tr>
-            <td>@item.CustomerCode</td><td>@item.Name</td><td>@item.Mobile</td><td>@item.Plot?.PlotCode</td>
+        var c = item.Customer;
+        var t = item.Totals;
+        <tr data-here="@(t.Lines.Any() ? "1" : "")" data-search="@($"{c.CustomerCode} {c.Name} {c.Mobile}".ToLowerInvariant())">
+            <td>@c.CustomerCode</td><td>@c.Name</td><td>@c.Mobile</td>
             @if (!broker)
             {
-                <td class="text-end">@Fmt.Money(item.SaleValue)</td>
-                <td class="text-end">@Fmt.Money(item.Collected)</td>
-                <td class="text-end">@Fmt.Money(item.Outstanding)</td>
+                <td>@string.Join(", ", t.Lines.Where(l => l.Active).Select(l => l.PlotLabel))</td>
+                <td class="text-end">@Fmt.Money(t.Actual)</td>
+                <td class="text-end">@Fmt.Money(t.Paid)</td>
+                <td class="text-end">@Fmt.Money(t.Pending)</td>
+                <td><span class="badge @Badge(t.Status)">@t.Status</span></td>
             }
-            <td>@(item.Broker?.Name ?? "Direct Customer")</td><td>@item.LeadSource</td><td>@item.CreatedBy</td>
+            <td>@(c.Broker?.Name ?? "Direct Customer")</td><td>@c.LeadSource</td><td>@c.CreatedBy</td>
             <td class="text-nowrap">
-                <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-secondary">Edit</a>
+                @if (!broker) { <a asp-action="Details" asp-route-id="@c.Id" class="btn btn-sm btn-outline-primary">View</a> }
+                <a asp-action="Edit" asp-route-id="@c.Id" class="btn btn-sm btn-outline-secondary">Edit</a>
                 @if (!broker)
                 {
-                    <form asp-action="Delete" asp-route-id="@item.Id" method="post" class="d-inline" onsubmit="return confirm('Delete this record?');">
+                    <form asp-action="Delete" asp-route-id="@c.Id" method="post" class="d-inline" onsubmit="return confirm('Delete this customer from all layouts?');">
                         <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
                     </form>
                 }
@@ -43,11 +56,22 @@
     @if (!broker)
     {
         <tfoot class="table-light fw-bold"><tr>
-            <td>Total</td><td></td><td></td><td></td>
-            <td class="text-end">@Fmt.Money(Model.Sum(x => x.SaleValue))</td>
-            <td class="text-end">@Fmt.Money(Model.Sum(x => x.Collected))</td>
-            <td class="text-end">@Fmt.Money(Model.Sum(x => x.Outstanding))</td>
-            <td></td><td></td><td></td><td></td></tr></tfoot>
+            <td colspan="4">Total (this layout)</td>
+            <td class="text-end">@Fmt.Money(Model.Sum(x => x.Totals.Actual))</td>
+            <td class="text-end">@Fmt.Money(Model.Sum(x => x.Totals.Paid))</td>
+            <td class="text-end">@Fmt.Money(Model.Sum(x => x.Totals.Pending))</td>
+            <td colspan="5"></td></tr></tfoot>
     }
 </table>
 </div>
+<script>
+(function () {
+    var q = document.getElementById('custSearch'), scope = document.getElementById('custScope'), rows = document.querySelectorAll('#custTable tbody tr');
+    function apply() {
+        var s = q.value.trim().toLowerCase(), here = scope && scope.value;
+        rows.forEach(function (r) { r.style.display = (!s || r.dataset.search.indexOf(s) >= 0) && (!here || r.dataset.here) ? '' : 'none'; });
+    }
+    q.addEventListener('input', apply);
+    if (scope) scope.addEventListener('change', apply);
+})();
+</script>

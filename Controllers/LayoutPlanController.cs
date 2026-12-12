@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
 using HSquare.Web.Data;
@@ -12,7 +11,7 @@ namespace HSquare.Web.Controllers;
 
 /// <summary>
 /// Layout plan: upload the plan (image, or PDF rendered to PNG in the browser), mark each plot's outline on it
-/// (Plan Mapper) and serve the plan image to signed-in users. Files are kept in App_Data (not publicly served).
+/// (Plan Mapper) and serve the plan image. Files are kept in App_Data and only served through Image / Original.
 /// </summary>
 public class LayoutPlanController : Controller
 {
@@ -106,11 +105,11 @@ public class LayoutPlanController : Controller
 
     // ---------------------------------------------------------------- files
 
-    /// <summary>The plan image, for signed-in users only. Brokers can open only their own layout's plan.</summary>
-    [Authorize(Roles = Roles.FinanceAndBroker), HttpGet]
+    /// <summary>The plan image: for everyone when the layout is on the public website, otherwise for signed-in users only.</summary>
+    [AllowAnonymous, HttpGet]
     public async Task<IActionResult> Image(int id)
     {
-        if (!await CanView(id)) return Forbid();
+        if (!await CanView(id)) return NotFound();
         var path = await _db.PropertyLayouts.Where(l => l.Id == id).Select(l => l.PlanImagePath).FirstOrDefaultAsync();
         var full = SafeFullPath(path);
         if (full == null || !System.IO.File.Exists(full)) return NotFound();
@@ -209,8 +208,8 @@ public class LayoutPlanController : Controller
     private async Task<bool> CanView(int layoutId)
     {
         if (User.IsInRole(Roles.Admin) || User.IsInRole(Roles.Accountant)) return true;
-        if (!int.TryParse(User.FindFirstValue("BrokerId"), out var brokerId)) return false;
-        return await _db.Brokers.AnyAsync(b => b.Id == brokerId && b.LayoutId == layoutId && b.IsActive);
+        if (User.IsInRole(Roles.Broker)) return await _db.PropertyLayouts.AnyAsync(l => l.Id == layoutId && l.IsActive);   // brokers work across all active layouts
+        return await SiteData.Visible(_db).AnyAsync(l => l.Id == layoutId);
     }
 
     /// <summary>Validated outline as compact JSON with fractions rounded to 5 decimals, or null when invalid.</summary>

@@ -19,5 +19,6 @@ public static class MySqlUpgrade
             if (!hasFk)
                 db.Database.ExecuteSqlRaw($"ALTER TABLE `{table}` ADD CONSTRAINT `FK_{table}_PropertyLayout_LayoutId` FOREIGN KEY (`LayoutId`) REFERENCES `PropertyLayout` (`Id`)");
         }
+        MappingUpgrade.Run(db);
     }
 }

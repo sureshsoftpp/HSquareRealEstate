@@ -40,7 +40,7 @@ public class AccountController : Controller
         if (user.Role == "Broker")
         {
             var broker = await _db.Brokers.AsNoTracking().FirstOrDefaultAsync(b => b.AppUserId == user.Id && b.IsActive);
-            if (broker == null) { ViewBag.Error = "Broker profile is not active or linked to this login."; return View(); }
+            if (broker == null) { ViewBag.Error = "Agent profile is not active or linked to this login."; return View(); }
             brokerId = broker.Id;
         }
         var claims = new List<Claim>
@@ -54,13 +54,17 @@ public class AccountController : Controller
         var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme));
         await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal);
 
+        // Every login starts without a layout: Admin / Accountant always go to the Layout Selection page first.
+        HttpContext.Session.Clear();
+        if (user.Role != "Broker") return RedirectToAction("Select", "Layouts");
         if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl)) return LocalRedirect(returnUrl);
-        return user.Role == "Broker" ? RedirectToAction("Index", "BrokerPortal") : RedirectToAction("Select", "Layouts");
+        return RedirectToAction("Index", "BrokerPortal");
     }
 
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Logout()
     {
+        HttpContext.Session.Clear();
         await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
         return RedirectToAction(nameof(Login));
     }

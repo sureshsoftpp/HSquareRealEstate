@@ -1,2 +1,58 @@
-@model IEnumerable<HSquare.Web.Models.BrokerCommissionPayment>
-@{ViewData["Title"]="Commission Payment History";var c=(HSquare.Web.Models.BrokerCommission)ViewBag.Commission;}<h3>Commission Payment History</h3><p>Broker: @c.Broker?.Name | Plot: @c.Plot?.PlotCode | Customer: @c.Customer?.Name | Total: ₹@c.CommissionAmount.ToString("N2") | Paid: ₹@c.PaidAmount.ToString("N2") | Pending: ₹@c.PendingAmount.ToString("N2")</p><table class="table table-striped"><thead><tr><th>Date</th><th>Amount</th><th>Mode</th><th>Reference</th><th>Remarks</th></tr></thead><tbody>@foreach(var p in Model){<tr><td>@p.Date.ToString("dd-MMM-yyyy")</td><td>₹@p.Amount.ToString("N2")</td><td>@p.PaymentMode</td><td>@p.Reference</td><td>@p.Remarks</td></tr>}</tbody></table>
+@using HSquare.Web.Data
+@model CommissionRow
+@{
+    ViewData["Title"] = "Commission Details";
+    var c = Model.Commission;
+    var payments = (List<BrokerCommissionPayment>)ViewBag.Payments;
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h4 class="mb-0">Commission – @c.Broker.Name</h4>
+        <div class="text-muted small">Customer: @c.Customer.Name · @(c.IsPerCustomer ? "All plots of the customer" : "Plot " + Model.PlotText) · @(c.CommissionType == BrokerCommission.Percentage ? Fmt.Num(c.Rate) + "% of sale amount" : "Fixed amount") @(string.IsNullOrEmpty(c.Remarks) ? "" : "· " + c.Remarks)</div>
+    </div>
+    <div class="d-flex gap-2">
+        @if (c.PendingAmount > 0) { <a asp-action="Pay" asp-route-id="@c.Id" class="btn btn-sm btn-success">Record Payment</a> }
+        <a asp-action="Edit" asp-route-id="@c.Id" class="btn btn-sm btn-outline-secondary">Edit</a>
+        @if (payments.Count == 0)
+        {
+            <form asp-action="Delete" asp-route-id="@c.Id" method="post" onsubmit="return confirm('Delete this commission?')"><button class="btn btn-sm btn-outline-danger">Delete</button></form>
+        }
+        <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Back</a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3"><div class="amount-box"><div class="label">Actual Commission</div><div class="value">₹ @Fmt.Money(c.CommissionAmount)</div></div></div>
+    <div class="col-6 col-lg-3"><div class="amount-box"><div class="label">Paid to Agent</div><div class="value text-success">₹ @Fmt.Money(c.PaidAmount)</div></div></div>
+    <div class="col-6 col-lg-3"><div class="amount-box"><div class="label">Pending to Agent</div><div class="value text-danger">₹ @Fmt.Money(c.PendingAmount)</div></div></div>
+    <div class="col-6 col-lg-3"><div class="amount-box"><div class="label">Payment</div><div class="value">@c.PaymentStatus</div></div></div>
+</div>
+
+<h6>Plots @if (c.IsPerCustomer) { <small class="text-muted">(commission split by sale amount)</small> }</h6>
+<div class="table-responsive mb-4">
+<table class="table table-sm table-striped align-middle">
+    <thead class="table-dark"><tr><th>Plot</th><th class="text-end">Sale (₹)</th><th class="text-end">Received from customer (₹)</th><th class="text-end">Actual commission (₹)</th><th class="text-end">Paid (₹)</th><th class="text-end">Pending (₹)</th></tr></thead>
+    <tbody>
+    @foreach (var s in Model.Shares())
+    {
+        <tr><td>@s.Plot.PlotLabel @(s.Plot.Active ? "" : "(cancelled)")</td><td class="text-end">@Fmt.Money(s.Plot.Actual)</td><td class="text-end">@Fmt.Money(s.Plot.Paid)</td><td class="text-end">@Fmt.Money(s.Actual)</td><td class="text-end">@Fmt.Money(s.Paid)</td><td class="text-end">@Fmt.Money(s.Pending)</td></tr>
+    }
+    @if (Model.Plots.Count == 0) { <tr><td colspan="6" class="text-muted">The customer has no active plots in this layout.</td></tr> }
+    </tbody>
+</table>
+</div>
+
+<h6>Payments to the agent</h6>
+<div class="table-responsive">
+<table class="table table-sm table-striped align-middle">
+    <thead class="table-dark"><tr><th>Date</th><th>Mode</th><th>Reference / UTR</th><th>Remarks</th><th class="text-end">Amount (₹)</th><th></th></tr></thead>
+    <tbody>
+    @foreach (var p in payments)
+    {
+        <tr><td>@Fmt.Date(p.Date)</td><td>@p.PaymentMode</td><td>@p.Reference</td><td>@p.Remarks</td><td class="text-end">@Fmt.Money(p.Amount)</td>
+            <td class="text-end"><form asp-action="DeletePayment" asp-route-id="@p.Id" method="post" onsubmit="return confirm('Delete this payment?')"><button class="btn btn-sm btn-outline-danger">Delete</button></form></td></tr>
+    }
+    @if (payments.Count == 0) { <tr><td colspan="6" class="text-muted">No payment recorded yet.</td></tr> }
+    </tbody>
+</table>
+</div>

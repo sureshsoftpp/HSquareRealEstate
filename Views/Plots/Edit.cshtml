@@ -1,25 +1,47 @@
 @model HSquare.Web.Models.Plot
 @{
     ViewData["Title"] = "Plot Master";
+    var sale = (PlotSale)ViewBag.Sale;
 }
-<h4 class="mb-3">@(Model.Id == 0 ? "Add" : "Edit") – Plot Master</h4>
+<h4 class="mb-3">@(Model.Id == 0 ? "Add" : "Edit") – Plot Master <small class="text-muted fs-6">– Layout: @Context.Session.GetString("LayoutName")</small></h4>
 <form method="post" asp-action="@(Model.Id == 0 ? "Create" : "Edit")" asp-route-id="@Model.Id">
     <div asp-validation-summary="All" class="text-danger"></div>
     <input type="hidden" asp-for="Id" />
     <div class="row g-3">
-      <div class="col-md-4"><label asp-for="PlotCode" class="form-label">Plot ID <span class="text-danger">*</span></label><input asp-for="PlotCode" class="form-control" /><span asp-validation-for="PlotCode" class="text-danger small"></span></div>
-      <div class="col-md-4"><label asp-for="PlotNo" class="form-label">Plot No.</label><input asp-for="PlotNo" class="form-control" /><span asp-validation-for="PlotNo" class="text-danger small"></span></div>
-      <div class="col-md-4"><label asp-for="Block" class="form-label">Block / Phase</label><input asp-for="Block" class="form-control" /><span asp-validation-for="Block" class="text-danger small"></span></div>
-      <div class="col-md-4"><label asp-for="PlotType" class="form-label">Plot Type</label><select asp-for="PlotType" asp-items="@(new SelectList(Lists.PlotTypes))" class="form-select"><option value="">-- select --</option></select><span asp-validation-for="PlotType" class="text-danger small"></span></div>
-      <div class="col-md-4"><label asp-for="AreaSqFt" class="form-label">Plot Area (Sq.Ft.)</label><input asp-for="AreaSqFt" type="number" step="0.01" class="form-control" /><span asp-validation-for="AreaSqFt" class="text-danger small"></span></div>
-      <div class="col-md-4"><label asp-for="Facing" class="form-label">Facing</label><select asp-for="Facing" asp-items="@(new SelectList(Lists.Facings))" class="form-select"><option value="">-- select --</option></select><span asp-validation-for="Facing" class="text-danger small"></span></div>
-      <div class="col-md-4"><label asp-for="RoadWidthFt" class="form-label">Road Width (Ft.)</label><input asp-for="RoadWidthFt" type="number" step="0.01" class="form-control" /><span asp-validation-for="RoadWidthFt" class="text-danger small"></span></div>
-      <div class="col-md-4"><label asp-for="RatePerSqFt" class="form-label">Reference Rate per Sq.Ft. (₹)</label><input asp-for="RatePerSqFt" type="number" step="0.01" class="form-control" /><span asp-validation-for="RatePerSqFt" class="text-danger small"></span></div>
-      <div class="col-md-4"><label asp-for="Status" class="form-label">Plot Status</label><select asp-for="Status" asp-items="@(new SelectList(Lists.PlotStatuses))" class="form-select"><option value="">-- select --</option></select><span asp-validation-for="Status" class="text-danger small"></span></div>
-      <div class="col-md-8"><label asp-for="Notes" class="form-label">Notes</label><textarea asp-for="Notes" class="form-control" rows="2"></textarea><span asp-validation-for="Notes" class="text-danger small"></span></div>
+      <div class="col-md-4"><label asp-for="PlotCode" class="form-label">Plot ID <span class="text-danger">*</span></label><input asp-for="PlotCode" class="form-control" required /></div>
+      <div class="col-md-4"><label asp-for="PlotNo" class="form-label">Plot Number</label><input asp-for="PlotNo" class="form-control" /></div>
+      <div class="col-md-4"><label asp-for="PlotName" class="form-label">Plot Name</label><input asp-for="PlotName" class="form-control" /></div>
+      <div class="col-md-4"><label asp-for="Cent" class="form-label">Cent</label><input asp-for="Cent" type="number" step="0.001" min="0" class="form-control" /><div class="form-text">Needed for cent-based pricing. 1 cent = 435.6 sq.ft.</div></div>
+      <div class="col-md-4"><label asp-for="AreaSqFt" class="form-label">Plot Area (Sq.Ft.)</label><input asp-for="AreaSqFt" type="number" step="0.01" min="0" class="form-control" /><div class="form-text">Filled from Cent (or the other way round) when the other box is empty.</div></div>
+      <div class="col-md-4"><label asp-for="RatePerCent" class="form-label">Plot Rate per Cent (₹) – optional</label><input asp-for="RatePerCent" type="number" step="0.01" min="0" class="form-control" /><div class="form-text">The public website shows Cent × this rate as the price. The selling rate is entered in Customer and Plot Mapping.</div></div>
+      <div class="col-md-4"><label asp-for="Dimensions" class="form-label">Dimensions</label><input asp-for="Dimensions" class="form-control" placeholder="30 x 40 ft" /><div class="form-text">Shown on the public website.</div></div>
+      <div class="col-md-4"><label asp-for="Block" class="form-label">Block / Phase</label><input asp-for="Block" class="form-control" /></div>
+      <div class="col-md-4"><label asp-for="PlotType" class="form-label">Plot Type</label><select asp-for="PlotType" asp-items="@(new SelectList(Lists.PlotTypes))" class="form-select"><option value="">-- select --</option></select></div>
+      <div class="col-md-4"><label asp-for="Facing" class="form-label">Facing</label><select asp-for="Facing" asp-items="@(new SelectList(Lists.Facings))" class="form-select"><option value="">-- select --</option></select></div>
+      <div class="col-md-4"><label asp-for="RoadWidthFt" class="form-label">Road Width (Ft.)</label><input asp-for="RoadWidthFt" type="number" step="0.01" class="form-control" /></div>
+      <div class="col-md-4"><label asp-for="Status" class="form-label">Plot Status</label>
+        @if (sale != null)
+        {
+            <input class="form-control" value="@sale.Status" readonly />
+            <div class="form-text">Allotted to <a asp-controller="Customers" asp-action="Details" asp-route-id="@sale.CustomerId">@sale.Customer.Name</a>. The status follows the mapping and receipts.</div>
+        }
+        else
+        {
+            <select asp-for="Status" asp-items="@((SelectList)ViewBag.Statuses)" class="form-select"></select>
+            <div class="form-text">Changes to In Progress / Sold by itself when the plot is mapped to a customer.</div>
+        }
+      </div>
+      <div class="col-md-8"><label asp-for="Notes" class="form-label">Notes</label><textarea asp-for="Notes" class="form-control" rows="2"></textarea></div>
     </div>
     <div class="mt-4">
         <button type="submit" class="btn btn-success">Save</button>
         <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
     </div>
 </form>
+<script>
+(function () {
+    var cent = document.getElementById('Cent'), area = document.getElementById('AreaSqFt');
+    cent.addEventListener('change', function () { if (+cent.value > 0 && !(+area.value > 0)) area.value = (cent.value * 435.6).toFixed(2); });
+    area.addEventListener('change', function () { if (+area.value > 0 && !(+cent.value > 0)) cent.value = (area.value / 435.6).toFixed(3); });
+})();
+</script>

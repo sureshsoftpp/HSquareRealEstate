@@ -25,7 +25,7 @@
     <div class="card"><div class="card-body p-4">
         <div class="text-center mb-3"><img src="@logoUrl" alt="@companyName logo" class="logo" /></div>
         <h4 class="text-center mb-1">@companyName</h4>
-        <div class="text-center text-muted mb-4">Administration &amp; Broker Portal – sign in to continue</div>
+        <div class="text-center text-muted mb-4">Administration &amp; Agent Portal – sign in to continue</div>
         @if (ViewBag.Error != null) { <div class="alert alert-danger py-2">@ViewBag.Error</div> }
         <form method="post" asp-action="Login" asp-route-returnUrl="@(ViewBag.ReturnUrl as string)">
             <div class="mb-3"><label class="form-label">User name</label>
@@ -34,6 +34,7 @@
                 <input name="password" type="password" class="form-control" autocomplete="current-password" required /></div>
             <button type="submit" class="btn btn-brand w-100">Login</button>
         </form>
+        <div class="text-center mt-3"><a asp-controller="Site" asp-action="Index" class="small">Back to the website</a></div>
     </div></div>
 </div>
 </body>

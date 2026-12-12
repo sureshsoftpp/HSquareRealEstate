@@ -20,9 +20,13 @@
       <div class="col-md-4"><label asp-for="Status" class="form-label">Status</label><select asp-for="Status" asp-items="@(new SelectList(Lists.LayoutStatuses))" class="form-select"><option value="">-- select --</option></select><span asp-validation-for="Status" class="text-danger small"></span></div>
       <div class="col-md-4 form-check mt-4"><input asp-for="IsActive" class="form-check-input" /><label asp-for="IsActive" class="form-check-label">Active Layout</label></div>
       <div class="col-md-8"><label asp-for="Remarks" class="form-label">Remarks</label><textarea asp-for="Remarks" class="form-control" rows="2"></textarea><span asp-validation-for="Remarks" class="text-danger small"></span></div>
+      <div class="col-12"><h6 class="mt-3 mb-0">Public website</h6><div class="text-muted small">Visitors see the name, location, plan, and each plot's size, price and status. Owner, cost, customer and remarks details are never shown.</div></div>
+      <div class="col-12"><div class="form-check"><input asp-for="ShowOnWebsite" class="form-check-input" /><label asp-for="ShowOnWebsite" class="form-check-label">Show this layout on the website (active layouts only)</label></div></div>
+      <div class="col-md-6"><label asp-for="MapLocation" class="form-label">Map location</label><input asp-for="MapLocation" class="form-control" /><div class="form-text">Latitude, longitude copied from Google Maps, or a full address. If empty, Location is used.</div></div>
+      <div class="col-md-6"><label asp-for="WebsiteText" class="form-label">Website description</label><textarea asp-for="WebsiteText" class="form-control" rows="3" maxlength="1000"></textarea></div>
     </div>
     <div class="mt-4">
         <button type="submit" class="btn btn-success">Save</button>
-
+        <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
     </div>
 </form>

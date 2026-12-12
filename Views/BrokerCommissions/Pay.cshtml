@@ -1,2 +1,26 @@
-@model HSquare.Web.Models.BrokerCommissionPayment
-@{ViewData["Title"]="Commission Payment";}<h3>Record Commission Payment</h3><form method="post"><div asp-validation-summary="All" class="text-danger"></div><input type="hidden" asp-for="BrokerCommissionId"/><div class="mb-3"><label asp-for="Date" class="form-label"></label><input asp-for="Date" type="date" class="form-control"/></div><div class="mb-3"><label asp-for="Amount" class="form-label">Payment Amount (₹)</label><input asp-for="Amount" type="number" step="0.01" class="form-control"/></div><div class="mb-3"><label asp-for="PaymentMode" class="form-label"></label><input asp-for="PaymentMode" class="form-control"/></div><div class="mb-3"><label asp-for="Reference" class="form-label">Reference / UTR</label><input asp-for="Reference" class="form-control"/></div><div class="mb-3"><label asp-for="Remarks" class="form-label"></label><textarea asp-for="Remarks" class="form-control"></textarea></div><button class="btn btn-success">Save Payment</button></form>
+@using HSquare.Web.Data
+@model BrokerCommissionPayment
+@{
+    ViewData["Title"] = "Commission Payment";
+    var row = (CommissionRow)ViewBag.Row;
+    var c = row.Commission;
+}
+<h4 class="mb-1">Record Commission Payment</h4>
+<p class="text-muted">Agent: <strong>@c.Broker.Name</strong> · Customer: <strong>@c.Customer.Name</strong> · @(c.IsPerCustomer ? "All plots" : "Plot"): <strong>@row.PlotText</strong></p>
+<div class="row g-3 mb-3">
+    <div class="col-md-4"><div class="amount-box"><div class="label">Actual Commission</div><div class="value">₹ @Fmt.Money(c.CommissionAmount)</div></div></div>
+    <div class="col-md-4"><div class="amount-box"><div class="label">Already Paid</div><div class="value text-success">₹ @Fmt.Money(c.PaidAmount)</div></div></div>
+    <div class="col-md-4"><div class="amount-box"><div class="label">Pending</div><div class="value text-danger">₹ @Fmt.Money(c.PendingAmount)</div></div></div>
+</div>
+<form method="post" asp-action="Pay" asp-route-id="@c.Id">
+    <div asp-validation-summary="All" class="text-danger"></div>
+    <div class="card shadow-sm mb-3"><div class="card-body"><div class="row g-3">
+        <div class="col-md-4"><label asp-for="Date" class="form-label">Payment Date</label><input asp-for="Date" type="date" class="form-control" required /></div>
+        <div class="col-md-4"><label asp-for="Amount" class="form-label">Payment Amount (₹)</label><input asp-for="Amount" type="number" step="0.01" min="0.01" class="form-control" required /><div class="form-text">Reduce it for a part payment.</div></div>
+        <div class="col-md-4"><label asp-for="PaymentMode" class="form-label">Payment Mode</label><select asp-for="PaymentMode" asp-items="new SelectList(Lists.PaymentModes)" class="form-select"><option value="">-- select --</option></select></div>
+        <div class="col-md-4"><label asp-for="Reference" class="form-label">Reference / UTR</label><input asp-for="Reference" maxlength="100" class="form-control" /></div>
+        <div class="col-md-8"><label asp-for="Remarks" class="form-label">Remarks</label><input asp-for="Remarks" maxlength="500" class="form-control" /></div>
+    </div></div></div>
+    <button type="submit" class="btn btn-success">Save Payment</button>
+    <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+</form>

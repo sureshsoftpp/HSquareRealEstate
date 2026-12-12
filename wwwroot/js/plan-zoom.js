@@ -28,6 +28,7 @@
         function zoomCenter(factor) { zoomAt(factor, vb.x + vb.w / 2, vb.y + vb.h / 2); }
 
         svg.addEventListener('wheel', function (e) {
+            if (opts.ctrlWheel && !e.ctrlKey && !e.metaKey) return;      // let the page scroll
             e.preventDefault();
             var p = toSvg(e.clientX, e.clientY);
             zoomAt(Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.0015)), p.x, p.y);

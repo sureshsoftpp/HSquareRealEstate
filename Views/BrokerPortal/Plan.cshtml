@@ -7,6 +7,7 @@
 }
 else
 {
+    <form method="get" class="mb-2 no-print" style="max-width:320px"><select name="id" asp-items="@((SelectList)ViewBag.Layouts)" class="form-select form-select-sm" aria-label="Layout" onchange="this.form.submit()"></select></form>
     <p class="text-muted small">Green plots are available to sell. Details of booked plots are shown only for your own customers.</p>
-    @await Html.PartialAsync("_PlanViewer", Model)
+    <div class="layout-full">@await Html.PartialAsync("_PlanViewer", Model)</div>
 }

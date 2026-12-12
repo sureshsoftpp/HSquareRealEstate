@@ -1,0 +1,160 @@
+@using HSquare.Web.Data
+@using HSquare.Web.ViewModels
+@using System.Text.Json
+@model MappingForm
+@{
+    ViewData["Title"] = "Customer and Plot Mapping";
+    var isNew = Model.Id == 0;
+    var layoutName = (string)ViewBag.LayoutName;
+    var cancelled = (List<SaleLine>)ViewBag.Cancelled;
+    var web = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+}
+<h4 class="mb-3">@(isNew ? "Add" : "Edit") – Customer and Plot Mapping <small class="text-muted fs-6">– Layout: @layoutName</small></h4>
+<form method="post" asp-action="@(isNew ? "Create" : "Edit")" asp-route-id="@(isNew ? null : Model.Id)" id="mapForm">
+    <div asp-validation-summary="All" class="text-danger"></div>
+
+    <div class="card shadow-sm mb-3"><div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-5">
+                <label asp-for="CustomerId" class="form-label">Customer <span class="text-danger">*</span></label>
+                @if (isNew)
+                {
+                    <div class="input-group">
+                        <select asp-for="CustomerId" asp-items="@((SelectList)ViewBag.Customers)" class="form-select" required autofocus><option value="">-- select --</option></select>
+                        <a asp-controller="Customers" asp-action="Create" class="btn btn-outline-secondary" title="Add a new customer"><i class="bi bi-person-plus"></i></a>
+                    </div>
+                }
+                else
+                {
+                    <input id="CustomerId" class="form-control" value="@(((SelectList)ViewBag.Customers).FirstOrDefault(x => x.Value == Model.CustomerId.ToString())?.Text)" readonly />
+                }
+            </div>
+            <div class="col-md-3"><label asp-for="MappingDate" class="form-label">Mapping Date</label><input asp-for="MappingDate" type="date" class="form-control" required /></div>
+            <div class="col-md-4"><label asp-for="Remarks" class="form-label">Remarks</label><input asp-for="Remarks" class="form-control" maxlength="500" /></div>
+        </div>
+    </div></div>
+
+    <div class="card shadow-sm"><div class="card-body">
+        <div class="row g-2 align-items-end mb-3">
+            <div class="col-md-5">
+                <label for="plotPick" class="form-label">Available plots in @layoutName <span class="text-muted small">(hold Ctrl to select several)</span></label>
+                <select id="plotPick" class="form-select" multiple size="5"></select>
+            </div>
+            <div class="col-md-3"><button type="button" class="btn btn-outline-primary" id="plotAdd"><i class="bi bi-plus-lg"></i> Add selected plots</button></div>
+        </div>
+        <div class="table-responsive">
+        <table class="table table-sm align-middle detail-table mb-0">
+            <thead class="table-dark"><tr><th>Plot No.</th><th>Layout</th><th class="text-end">Cent</th><th>Calculation</th><th>Rate per Cent (₹)</th><th>Actual Sale Amount (₹)</th><th class="text-end">Paid (₹)</th><th class="text-end">Pending (₹)</th><th>Status</th><th></th></tr></thead>
+            <tbody id="lines"></tbody>
+            @if (cancelled.Any())
+            {
+                <tbody class="text-muted">
+                @foreach (var l in cancelled)
+                {
+                    <tr><td>@l.PlotLabel</td><td>@l.LayoutName</td><td class="text-end">@Fmt.Cent(l.Cent)</td><td colspan="3">Allotment cancelled</td><td class="text-end">@Fmt.Money(l.Paid)</td><td></td><td>@l.Status</td><td></td></tr>
+                }
+                </tbody>
+            }
+            <tfoot class="table-light fw-bold"><tr><td colspan="2">Total</td><td class="text-end" id="sumCent"></td><td colspan="2"></td><td class="text-end" id="sumActual"></td><td class="text-end" id="sumPaid"></td><td class="text-end" id="sumPending"></td><td colspan="2"></td></tr></tfoot>
+        </table>
+        </div>
+    </div></div>
+
+    <div class="mt-4">
+        <button type="submit" class="btn btn-success">Save</button>
+        <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+    </div>
+</form>
+@if (!isNew) { <form id="cancelForm" asp-action="CancelPlot" asp-route-id="" method="post"></form> }
+
+<script>
+(function () {
+    var plots = @Html.Raw(JsonSerializer.Serialize((List<MappingPlot>)ViewBag.Plots, web));
+    var posted = @Html.Raw(JsonSerializer.Serialize(Model.Lines, web));
+    var layoutName = @Html.Raw(JsonSerializer.Serialize(layoutName));
+    var byId = {}; plots.forEach(function (p) { byId[p.id] = p; });
+    var body = document.getElementById('lines'), pick = document.getElementById('plotPick'), n = 0;
+    var money = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    var num = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 3 });
+
+    function cell(tr, text, cls) { var td = tr.insertCell(); if (cls) td.className = cls; if (text != null) td.textContent = text; return td; }
+    function input(td, name, value, attrs) {
+        var i = document.createElement('input'); i.name = name; i.value = value == null ? '' : value;
+        for (var k in attrs) i.setAttribute(k, attrs[k]);
+        td.appendChild(i); return i;
+    }
+    function title(p) { return 'Plot ' + p.label + (p.name ? ' – ' + p.name : ''); }
+
+    function refreshPick() {
+        var used = {}; body.querySelectorAll('tr').forEach(function (tr) { used[tr.dataset.plot] = true; });
+        pick.innerHTML = '';
+        plots.filter(function (p) { return !used[p.id]; }).forEach(function (p) {
+            pick.add(new Option(title(p) + (p.cent ? ' (' + num.format(p.cent) + ' cent)' : ' (cent not set)'), p.id));
+        });
+    }
+
+    function addLine(line) {
+        var p = byId[line.plotId]; if (!p) return;                       // no longer available
+        var key = 'Lines[' + (n++) + '].', tr = body.insertRow(); tr.dataset.plot = p.id;
+        var first = cell(tr, title(p).replace('Plot ', ''), 'fw-semibold');
+        input(first, 'Lines.Index', n - 1, { type: 'hidden' });
+        input(first, key + 'PlotId', p.id, { type: 'hidden' });
+        cell(tr, layoutName); cell(tr, p.cent ? num.format(p.cent) : '-', 'text-end');
+
+        var type = document.createElement('select'); type.name = key + 'CalculationType'; type.className = 'form-select form-select-sm'; type.setAttribute('aria-label', 'Calculation');
+        type.add(new Option('Cent-Based', 'Cent')); type.add(new Option('Fixed Amount', 'Fixed'));
+        type.value = line.calculationType === 'Fixed' || !p.cent ? 'Fixed' : 'Cent';
+        if (!p.cent) { type.options[0].disabled = true; type.title = 'Enter Cent in Plot Master to use cent-based pricing'; }
+        cell(tr).appendChild(type);
+        var rate = input(cell(tr), key + 'RatePerCent', line.ratePerCent, { type: 'number', step: '0.01', min: '0.01', 'class': 'form-control form-control-sm text-end', 'aria-label': 'Rate per cent' });
+        var amount = input(cell(tr), key + 'Amount', line.amount || null, { type: 'number', step: '0.01', min: '0.01', 'class': 'form-control form-control-sm text-end', 'aria-label': 'Actual sale amount' });
+        cell(tr, money.format(p.paid), 'text-end'); var pending = cell(tr, '', 'text-end'); cell(tr, p.status || 'New');
+
+        function update() {
+            var cent = type.value === 'Cent';
+            rate.disabled = !cent; rate.required = cent; amount.readOnly = cent; amount.required = !cent;
+            if (cent) amount.value = +rate.value > 0 ? (Math.round(p.cent * rate.value * 100 + 1e-6) / 100).toFixed(2) : '';
+            tr.money = { cent: p.cent || 0, actual: +amount.value || 0, paid: p.paid };
+            pending.textContent = money.format(tr.money.actual - p.paid);
+            totals();
+        }
+        type.addEventListener('change', update); rate.addEventListener('input', update); amount.addEventListener('input', update);
+
+        var act = cell(tr, null, 'text-nowrap'), b;
+        if (p.saleId) {
+            b = document.createElement('button'); b.type = 'submit'; b.className = 'btn btn-sm btn-outline-secondary me-1'; b.textContent = 'Cancel allotment';
+            b.setAttribute('form', 'cancelForm'); b.name = 'saleId'; b.value = p.saleId;
+            b.addEventListener('click', function (e) { if (!confirm('Cancel the allotment of plot ' + p.label + ' and release it? Receipts are kept.')) e.preventDefault(); });
+            act.appendChild(b);
+        }
+        if (!p.paid) {
+            b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-sm btn-outline-danger'; b.textContent = 'Remove';
+            b.addEventListener('click', function () { tr.remove(); refreshPick(); totals(); });
+            act.appendChild(b);
+        }
+        update();
+    }
+
+    function totals() {
+        var s = { cent: 0, actual: 0, paid: 0 };
+        body.querySelectorAll('tr').forEach(function (tr) { if (tr.money) for (var k in s) s[k] += tr.money[k]; });
+        document.getElementById('sumCent').textContent = num.format(s.cent);
+        document.getElementById('sumActual').textContent = money.format(s.actual);
+        document.getElementById('sumPaid').textContent = money.format(s.paid);
+        document.getElementById('sumPending').textContent = money.format(s.actual - s.paid);
+    }
+
+    function addPicked() {
+        Array.from(pick.selectedOptions).map(function (o) { return byId[o.value]; }).forEach(function (p) { addLine({ plotId: p.id, calculationType: 'Cent', ratePerCent: p.rate }); });
+        refreshPick(); totals();
+    }
+    document.getElementById('plotAdd').addEventListener('click', addPicked);
+    pick.addEventListener('dblclick', addPicked);
+    document.getElementById('mapForm').addEventListener('submit', function (e) {
+        if (!body.rows.length) { e.preventDefault(); alert('Add at least one plot.'); }
+    });
+
+    posted.forEach(function (l) { if (l.ratePerCent == null && l.amount == null && byId[l.plotId]) l.ratePerCent = byId[l.plotId].rate; addLine(l); });
+    refreshPick(); totals();
+})();
+</script>

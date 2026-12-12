@@ -1,0 +1,68 @@
+@inject SiteInfo Site
+@{
+    var act = ViewContext.RouteData.Values["action"]?.ToString();
+    string Active(params string[] a) => a.Contains(act) ? "active" : "";
+    var chat = Site.WhatsApp($"Hello {Site.Name}, I would like to know more about your plots.");
+    var signedIn = User.Identity?.IsAuthenticated == true;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] - @Site.Name</title>
+    <meta name="description" content="@(ViewData["Description"] ?? $"{Site.Name}: layouts, plot maps, prices and availability.")" />
+    <link rel="icon" href="@Site.LogoUrl" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+    <link href="~/css/site.css" rel="stylesheet" asp-append-version="true" />
+    <link href="~/css/public.css" rel="stylesheet" asp-append-version="true" />
+</head>
+<body class="pub">
+<nav class="navbar navbar-expand-lg pub-nav sticky-top">
+    <div class="container">
+        <a class="navbar-brand d-flex align-items-center gap-2" asp-controller="Site" asp-action="Index"><img src="@Site.LogoUrl" alt="" /> <span>@Site.Name</span></a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#pubMenu" aria-controls="pubMenu" aria-expanded="false" aria-label="Menu"><span class="navbar-toggler-icon"></span></button>
+        <div class="collapse navbar-collapse" id="pubMenu">
+            <ul class="navbar-nav ms-auto">
+                <li class="nav-item"><a class="nav-link @Active("Index")" asp-controller="Site" asp-action="Index">Home</a></li>
+                <li class="nav-item"><a class="nav-link @Active("Layouts", "Details")" asp-controller="Site" asp-action="Layouts">Our Layouts</a></li>
+                <li class="nav-item"><a class="nav-link @Active("Plots")" asp-controller="Site" asp-action="Plots">Available Plots</a></li>
+                <li class="nav-item"><a class="nav-link @Active("About")" asp-controller="Site" asp-action="About">About Us</a></li>
+                <li class="nav-item"><a class="nav-link @Active("Contact")" asp-controller="Site" asp-action="Contact">Contact Us</a></li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<main>@RenderBody()</main>
+
+<footer class="pub-footer">
+    <div class="container">
+        <div class="row gy-4">
+            <div class="col-md-5">
+                <div class="fw-bold fs-5">@Site.Name</div>
+                @if (Site.Address != null) { <div class="mt-2">@Site.Address</div> }
+            </div>
+            <div class="col-6 col-md-3">
+                <a asp-controller="Site" asp-action="Layouts">Our Layouts</a>
+                <a asp-controller="Site" asp-action="Plots">Available Plots</a>
+                <a asp-controller="Site" asp-action="About">About Us</a>
+                <a asp-controller="Site" asp-action="Contact">Contact Us</a>
+            </div>
+            <div class="col-6 col-md-4">
+                @if (Site.Phone != null) { <a href="tel:@Site.Phone.Replace(" ", "")"><i class="bi bi-telephone"></i> @Site.Phone</a> }
+                @if (Site.Email != null) { <a href="mailto:@Site.Email"><i class="bi bi-envelope"></i> @Site.Email</a> }
+                @if (chat != null) { <a href="@chat" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i> WhatsApp</a> }
+                @if (signedIn) { <a asp-controller="Home" asp-action="Index"><i class="bi bi-speedometer2"></i> Open dashboard</a> }
+                else { <a asp-controller="Account" asp-action="Login"><i class="bi bi-lock"></i> Staff / agent login</a> }
+            </div>
+        </div>
+        <div class="small mt-4 pub-footnote">Prices and availability can change. Please confirm with us before you book.</div>
+    </div>
+</footer>
+@if (chat != null) { <a class="wa-float" href="@chat" target="_blank" rel="noopener" aria-label="Chat on WhatsApp"><i class="bi bi-whatsapp"></i></a> }
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

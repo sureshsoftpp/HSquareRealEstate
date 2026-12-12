@@ -2,11 +2,15 @@
 @{
     ViewData["Title"] = "Select Layout";
     var stats = (Dictionary<int, Dictionary<string, int>>)ViewBag.Stats;
+    var current = Context.Session.GetString("LayoutId");
     int N(int id, string g) => stats.TryGetValue(id, out var s) && s.TryGetValue(g, out var n) ? n : 0;
 }
 <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
     <div><h3 class="mb-0">Select a Layout</h3><div class="text-muted">Choose the project you want to manage. All screens will show data for the selected layout only.</div></div>
-    @if (User.IsInRole(Roles.Admin)) { <a asp-controller="Property" asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Add Layout</a> }
+    <div class="d-flex gap-2">
+        @if (current != null) { <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> Back to @Context.Session.GetString("LayoutName")</a> }
+        @if (User.IsInRole(Roles.Admin)) { <a asp-controller="Property" asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Add Layout</a> }
+    </div>
 </div>
 <div class="row g-4">
 @foreach (var item in Model)
@@ -15,7 +19,7 @@
     <div class="col-md-6 col-xl-4">
         <div class="card layout-card h-100">
             <div class="card-top">
-                <div class="d-flex justify-content-between"><h5 class="mb-0">@item.Name</h5>@if (!string.IsNullOrEmpty(item.Status)) { <span class="badge text-bg-light align-self-start">@item.Status</span> }</div>
+                <div class="d-flex justify-content-between"><h5 class="mb-0">@item.Name @if (current == item.Id.ToString()) { <span class="badge text-bg-warning">Current</span> }</h5>@if (!string.IsNullOrEmpty(item.Status)) { <span class="badge text-bg-light align-self-start">@item.Status</span> }</div>
                 <div class="small opacity-75"><i class="bi bi-geo-alt"></i> @(string.IsNullOrEmpty(item.Location) ? "Location not set" : item.Location)</div>
             </div>
             <div class="card-body">

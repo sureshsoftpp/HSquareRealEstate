@@ -126,7 +126,7 @@ public class ReportsController : Controller
             .Select(g => new MonthTotal { Month = g.Key, Income = g.Sum(x => x.Income), Expense = g.Sum(x => x.Expense) })
             .OrderBy(x => x.Month).ToList();
 
-        vm.Customers = await _db.Customers.AsNoTracking().Where(c => c.LayoutId == layoutId).OrderBy(c => c.Name).ToListAsync();
+        vm.Customers = await _db.Customers.AsNoTracking().Where(c => c.Sales.Any(s => s.LayoutId == layoutId) || c.Transactions.Any(t => t.LayoutId == layoutId)).OrderBy(c => c.Name).ToListAsync();
         vm.Categories = Lists.CustomerTxnTypes.Concat(Lists.ExpenseCategories).Append(OwnerCategory).Distinct().OrderBy(x => x).ToList();
         return vm;
     }

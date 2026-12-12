@@ -8,17 +8,23 @@
 </div>
 <div class="table-responsive">
 <table class="table table-sm table-striped table-hover align-middle">
-    <thead class="table-dark"><tr><th class="">Plot ID</th><th class="">Plot No.</th><th class="">Block</th><th class="">Type</th><th class="text-end">Area (Sq.Ft.)</th><th class="">Facing</th><th class="text-end">Road (Ft.)</th><th class="text-end">Rate/Sq.Ft. (₹)</th><th class="text-end">Ref. Price (₹)</th><th class="">Status</th><th class="">Notes</th><th></th></tr></thead>
+    <thead class="table-dark"><tr><th>Plot ID</th><th>Plot No.</th><th>Plot Name</th><th>Block</th><th>Type</th><th>Dimensions</th><th class="text-end">Cent</th><th class="text-end">Area (Sq.Ft.)</th><th>Facing</th><th class="text-end">Road (Ft.)</th><th class="text-end">Rate/Cent (₹)</th><th>Status</th><th>Notes</th><th></th></tr></thead>
     <tbody>
     @foreach (var item in Model)
     {
-        <tr><td class="">@(item.PlotCode)</td><td class="">@(item.PlotNo)</td><td class="">@(item.Block)</td><td class="">@(item.PlotType)</td><td class="text-end">@(Fmt.Num(item.AreaSqFt))</td><td class="">@(item.Facing)</td><td class="text-end">@(Fmt.Num(item.RoadWidthFt))</td><td class="text-end">@(Fmt.Money(item.RatePerSqFt))</td><td class="text-end">@(Fmt.Money(item.ReferencePrice))</td><td class="">@(item.Status)</td><td class="">@(item.Notes)</td><td class="text-nowrap">
-            <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-secondary">Edit</a>
-            <form asp-action="Delete" asp-route-id="@item.Id" method="post" class="d-inline" onsubmit="return confirm('Delete this record?');">
-                <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
-            </form></td></tr>
+        <tr>
+            <td>@item.PlotCode</td><td>@item.PlotNo</td><td>@item.PlotName</td><td>@item.Block</td><td>@item.PlotType</td><td>@item.Dimensions</td>
+            <td class="text-end">@Fmt.Cent(item.Cent)</td><td class="text-end">@Fmt.Num(item.AreaSqFt)</td><td>@item.Facing</td><td class="text-end">@Fmt.Num(item.RoadWidthFt)</td>
+            <td class="text-end">@Fmt.Money(item.RatePerCent)</td><td>@item.Status</td><td>@item.Notes</td>
+            <td class="text-nowrap">
+                <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-secondary">Edit</a>
+                <form asp-action="Delete" asp-route-id="@item.Id" method="post" class="d-inline" onsubmit="return confirm('Delete this record?');">
+                    <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                </form>
+            </td>
+        </tr>
     }
     </tbody>
-    <tfoot class="table-light fw-bold"><tr><td>Total</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td class="text-end">@(Fmt.Money(Model.Sum(x => x.ReferencePrice ?? 0)))</td><td></td><td></td><td></td></tr></tfoot>
+    <tfoot class="table-light fw-bold"><tr><td colspan="6">Total</td><td class="text-end">@Fmt.Cent(Model.Sum(x => x.Cent ?? 0))</td><td class="text-end">@Fmt.Num(Model.Sum(x => x.AreaSqFt))</td><td colspan="6"></td></tr></tfoot>
 </table>
 </div>

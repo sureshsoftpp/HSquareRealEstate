@@ -15,6 +15,7 @@ body { background: #f4f6fa; }
 .app-sidebar .nav-link i { width: 1.4rem; display: inline-block; }
 .app-sidebar .nav-link:hover { background: rgba(255,255,255,.07); color: #fff; }
 .app-sidebar .nav-link.active { background: rgba(255,255,255,.12); color: #fff; border-left-color: var(--accent); font-weight: 600; }
+.app-shell { width: 100%; min-height: calc(100vh - 70px); }
 .app-main { flex-grow: 1; min-width: 0; }
 @media (max-width: 991.98px) { .app-sidebar { width: 100%; min-height: auto; } }
 
@@ -84,6 +85,25 @@ body { background: #f4f6fa; }
 .plan-swatch { display: inline-block; width: 16px; height: 16px; border-radius: 4px; }
 .plan-legend span.legend { width: 14px; height: 14px; }
 @media (max-width: 767.98px) { .plan-svg { height: 62vh; min-height: 320px; } }
+
+/* Open layout: the layout container takes the full width and the full height below the header. */
+.layout-full > .card { min-height: calc(100vh - 100px); margin-bottom: 1rem !important; }
+.layout-full .plan-card { display: flex; flex-direction: column; height: calc(100vh - 100px); min-height: 480px; }
+.layout-full .plan-card .card-body { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.layout-full .plan-viewer { flex: 1; min-height: 0; }
+.layout-full .plan-stage, .layout-full .plan-svg { height: 100%; min-height: 0; }
+.plan-card:fullscreen { height: 100vh; border-radius: 0; background: #fff; }
+/* Compact status cards above the layout */
+.status-row .status-card { padding: .4rem .9rem; border-radius: 10px; }
+.status-row .status-card .value { font-size: 1.35rem; }
+.status-row .status-card .sub { display: none; }
+
+/* Header-detail entry pages */
+.amount-box { background: #fff; border: 1px solid #dde4ec; border-radius: 10px; padding: .5rem .9rem; height: 100%; }
+.amount-box .label { font-size: .78rem; color: #6c757d; }
+.amount-box .value { font-weight: 700; font-size: 1.15rem; }
+.detail-table input, .detail-table select { min-width: 7rem; }
+.detail-table td { vertical-align: middle; }
 
 /* Mapper */
 .mapper { display: flex; gap: 1rem; align-items: flex-start; }

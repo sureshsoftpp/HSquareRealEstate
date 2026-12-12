@@ -1,0 +1,90 @@
+@using HSquare.Web.Controllers
+@using System.Text.Json
+@model BrokerCommission
+@{
+    ViewData["Title"] = "Agent Commission";
+    var isNew = Model.Id == 0;
+    var web = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+    var customers = (List<Customer>)ViewBag.Customers;
+}
+<h4 class="mb-3">@(isNew ? "Add" : "Edit") – Agent Commission <small class="text-muted fs-6">– Layout: @Context.Session.GetString("LayoutName")</small></h4>
+<form method="post" asp-action="@(isNew ? "Create" : "Edit")" asp-route-id="@(isNew ? null : Model.Id)">
+    <div asp-validation-summary="All" class="text-danger"></div>
+
+    <div class="card shadow-sm mb-3"><div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-5">
+                <label for="CustomerId" class="form-label">Customer <span class="text-danger">*</span></label>
+                <select name="CustomerId" id="CustomerId" class="form-select" required disabled="@(!isNew)">
+                    <option value="">-- select --</option>
+                    @foreach (var c in customers) { <option value="@c.Id" data-broker="@c.Broker?.Name" selected="@(c.Id == Model.CustomerId)">@c.Name</option> }
+                </select>
+                <div class="form-text">Customers with an agent and a plot in this layout. Agent: <strong id="broker">-</strong></div>
+            </div>
+            <div class="col-md-7">
+                <div class="form-label">Commission based on</div>
+                <div class="form-check"><input class="form-check-input" type="radio" name="Basis" id="basisPlot" value="@BrokerCommission.PerPlot" checked="@(!Model.IsPerCustomer)" /><label class="form-check-label" for="basisPlot"><strong>Plot</strong> – one plot of the customer</label></div>
+                <div class="form-check"><input class="form-check-input" type="radio" name="Basis" id="basisCustomer" value="@BrokerCommission.PerCustomer" checked="@Model.IsPerCustomer" /><label class="form-check-label" for="basisCustomer"><strong>Customer</strong> – all plots of the customer in this layout, including plots mapped later</label></div>
+            </div>
+            <div class="col-md-5" id="plotBox"><label for="PlotSaleId" class="form-label">Plot <span class="text-danger">*</span></label><select name="PlotSaleId" id="PlotSaleId" class="form-select" required></select></div>
+            <div class="col-md-3"><label asp-for="CommissionType" class="form-label">Commission Type</label>
+                <select asp-for="CommissionType" class="form-select"><option value="@BrokerCommission.Percentage">Percentage of sale amount</option><option value="@BrokerCommission.Fixed">Fixed amount</option></select></div>
+            <div class="col-md-4"><label asp-for="Rate" class="form-label" id="rateLabel"></label><input asp-for="Rate" value="@(Model.Rate > 0 ? Model.Rate.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) : "")" type="number" step="0.01" min="0.01" class="form-control" required /></div>
+            <div class="col-12"><label asp-for="Remarks" class="form-label">Remarks</label><input asp-for="Remarks" maxlength="500" class="form-control" /></div>
+        </div>
+    </div></div>
+
+    <div class="card shadow-sm mb-3"><div class="card-body">
+        <div class="table-responsive">
+        <table class="table table-sm mb-0">
+            <thead class="table-light"><tr><th>Plot covered</th><th class="text-end">Sale Amount (₹)</th></tr></thead>
+            <tbody id="covered"></tbody>
+            <tfoot class="fw-bold"><tr><td>Total sale amount</td><td class="text-end" id="sumSale"></td></tr><tr class="table-light"><td>Actual commission</td><td class="text-end" id="sumCommission"></td></tr></tfoot>
+        </table>
+        </div>
+    </div></div>
+
+    <button type="submit" class="btn btn-success">Save Commission</button>
+    <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+</form>
+
+<script>
+(function () {
+    var plots = @Html.Raw(JsonSerializer.Serialize((List<CommissionPlot>)ViewBag.Plots, web));
+    var wanted = @(Model.PlotSaleId ?? 0);
+    var $ = function (id) { return document.getElementById(id); };
+    var cust = $('CustomerId'), plot = $('PlotSaleId'), type = $('CommissionType'), rate = $('Rate'), perCustomer = $('basisCustomer');
+    var money = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    function own() { return plots.filter(function (p) { return p.customerId === +cust.value; }); }
+    function fillPlots() {
+        plot.innerHTML = ''; plot.add(new Option('-- select --', ''));
+        own().forEach(function (p) {
+            var o = new Option('Plot ' + p.label + (p.taken ? ' (has commission)' : p.active ? '' : ' (cancelled)'), p.saleId); o.disabled = p.taken; plot.add(o);
+        });
+        var free = own().filter(function (p) { return !p.taken; });
+        if (free.some(function (p) { return p.saleId === wanted; })) plot.value = wanted;
+        else if (free.length === 1) plot.value = free[0].saleId;
+        $('broker').textContent = (cust.selectedOptions[0] && cust.selectedOptions[0].dataset.broker) || '-';
+        show();
+    }
+    function show() {
+        var all = perCustomer.checked, fixed = type.value === 'Fixed';
+        $('plotBox').hidden = all; plot.disabled = all;
+        $('rateLabel').textContent = fixed ? (all ? 'Total amount for all plots (₹)' : 'Amount for this plot (₹)') : 'Percentage (%)';
+        if (fixed) rate.removeAttribute('max'); else rate.max = 100;
+        var covered = own().filter(function (p) { return all ? p.active : p.saleId === +plot.value; }), body = $('covered'), sum = 0;
+        body.innerHTML = '';
+        covered.forEach(function (p) {
+            var tr = body.insertRow(); tr.insertCell().textContent = p.label;
+            var td = tr.insertCell(); td.className = 'text-end'; td.textContent = money.format(p.actual); sum += p.actual;
+        });
+        $('sumSale').textContent = money.format(sum);
+        $('sumCommission').textContent = money.format(!covered.length ? 0 : fixed ? +rate.value || 0 : sum * (+rate.value || 0) / 100);
+    }
+    cust.addEventListener('change', function () { wanted = 0; fillPlots(); });
+    [plot, type, perCustomer, $('basisPlot')].forEach(function (e) { e.addEventListener('change', show); });
+    rate.addEventListener('input', show);
+    fillPlots();
+})();
+</script>

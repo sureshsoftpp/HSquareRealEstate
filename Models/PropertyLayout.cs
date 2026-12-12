@@ -38,6 +38,12 @@ public class PropertyLayout : IEntity
     [StringLength(500)]
     public string Remarks { get; set; }
 
+    // Public website. Only active layouts are ever shown.
+    public bool ShowOnWebsite { get; set; } = true;
+    [StringLength(1000)] public string WebsiteText { get; set; }
+    /// <summary>"latitude, longitude" or a full address for the map. Empty = Location is used.</summary>
+    [StringLength(200)] public string MapLocation { get; set; }
+
     // Layout plan (uploaded image, or page 1 of an uploaded PDF rendered to PNG) and its non-plot areas.
     [StringLength(300)] public string PlanImagePath { get; set; }
     [StringLength(300)] public string PlanOriginalPath { get; set; }

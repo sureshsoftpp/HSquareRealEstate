@@ -1,0 +1,36 @@
+@model List<HSquare.Web.ViewModels.MappingRow>
+@{
+    ViewData["Title"] = "Customer and Plot Mapping";
+    string Badge(string s) => s switch { "Sold" => "text-bg-danger", "Cancelled" => "text-bg-secondary", _ => "text-bg-primary" };
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="mb-0"><i class="bi bi-house-check"></i> Customer and Plot Mapping <small class="text-muted fs-6">– Layout: @Context.Session.GetString("LayoutName")</small></h4>
+    <a asp-action="Create" class="btn btn-primary">+ Add</a>
+</div>
+<div class="table-responsive">
+<table class="table table-sm table-striped table-hover align-middle">
+    <thead class="table-dark"><tr><th>ID</th><th>Date</th><th>Customer</th><th>Plots</th><th class="text-end">Cent</th><th class="text-end">Actual Sale Amount (₹)</th><th class="text-end">Paid (₹)</th><th class="text-end">Pending (₹)</th><th>Remarks</th><th></th></tr></thead>
+    <tbody>
+    @foreach (var item in Model)
+    {
+        var m = item.Mapping;
+        <tr>
+            <td>@m.Code</td><td class="text-nowrap">@Fmt.Date(m.MappingDate)</td>
+            <td><a asp-controller="Customers" asp-action="Details" asp-route-id="@m.CustomerId">@m.Customer.Name</a></td>
+            <td>@foreach (var l in item.Totals.Lines) { <span class="badge @Badge(l.Status) me-1" title="@l.Status">@l.PlotLabel · @l.Status</span> }</td>
+            <td class="text-end">@Fmt.Cent(item.Totals.Lines.Where(l => l.Active).Sum(l => l.Cent ?? 0))</td>
+            <td class="text-end">@Fmt.Money(item.Totals.Actual)</td><td class="text-end">@Fmt.Money(item.Totals.Paid)</td><td class="text-end">@Fmt.Money(item.Totals.Pending)</td>
+            <td>@m.Remarks</td>
+            <td class="text-nowrap">
+                <a asp-action="Edit" asp-route-id="@m.Id" class="btn btn-sm btn-outline-secondary">Edit</a>
+                <form asp-action="Delete" asp-route-id="@m.Id" method="post" class="d-inline" onsubmit="return confirm('Delete this mapping and release its plots?');">
+                    <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                </form>
+            </td>
+        </tr>
+    }
+    @if (!Model.Any()) { <tr><td colspan="10" class="text-muted">No plots have been mapped to customers in this layout yet.</td></tr> }
+    </tbody>
+    <tfoot class="table-light fw-bold"><tr><td colspan="5">Total</td><td class="text-end">@Fmt.Money(Model.Sum(x => x.Totals.Actual))</td><td class="text-end">@Fmt.Money(Model.Sum(x => x.Totals.Paid))</td><td class="text-end">@Fmt.Money(Model.Sum(x => x.Totals.Pending))</td><td colspan="2"></td></tr></tfoot>
+</table>
+</div>

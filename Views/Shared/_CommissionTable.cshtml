@@ -1,0 +1,72 @@
+@using HSquare.Web.Data
+@model List<CommissionRow>
+@* Commission by customer and plot. Used by Broker Commission (with actions) and by the Broker Portal (read only, all layouts). *@
+@{
+    var admin = !User.IsInRole(Roles.Broker);
+    var columns = admin ? 11 : 10;
+    string Badge(string status) => status switch { "Paid" => "bg-success", "Part paid" => "bg-warning text-dark", "Not paid" => "bg-danger", "Overpaid" => "bg-dark", _ => "bg-secondary" };
+    string Terms(BrokerCommission c) => c.CommissionType == BrokerCommission.Percentage ? Fmt.Num(c.Rate) + "%" : "Fixed ₹ " + Fmt.Money(c.Rate);
+}
+<div class="row g-3 mb-3">
+    <div class="col-md-4"><div class="amount-box"><div class="label">Actual Commission</div><div class="value">₹ @Fmt.Money(Model.Sum(r => r.Commission.CommissionAmount))</div></div></div>
+    <div class="col-md-4"><div class="amount-box"><div class="label">Paid to Agent</div><div class="value text-success">₹ @Fmt.Money(Model.Sum(r => r.Commission.PaidAmount))</div></div></div>
+    <div class="col-md-4"><div class="amount-box"><div class="label">Pending to Agent</div><div class="value text-danger">₹ @Fmt.Money(Model.Sum(r => r.Commission.PendingAmount))</div></div></div>
+</div>
+<div class="table-responsive">
+<table class="table table-sm align-middle" id="commissions">
+    <thead class="table-dark">
+        <tr><th colspan="3"></th><th colspan="2" class="text-center border-start">Plot sale (customer)</th><th colspan="5" class="text-center border-start">Agent commission</th>@if (admin) { <th></th> }</tr>
+        <tr><th>Customer</th><th>Plot</th><th>@(admin ? "Agent" : "Layout")</th><th class="text-end border-start">Sale (₹)</th><th class="text-end">Received (₹)</th>
+            <th class="border-start">Terms</th><th class="text-end">Actual (₹)</th><th class="text-end">Paid (₹)</th><th class="text-end">Pending (₹)</th><th>Payment</th>@if (admin) { <th></th> }</tr>
+    </thead>
+    <tbody>
+    @foreach (var group in Model.GroupBy(r => new { r.Commission.CustomerId, r.Commission.LayoutId }))
+    {
+        var first = true;
+        foreach (var r in group)
+        {
+            var c = r.Commission;
+            <tr>
+                <td class="fw-semibold">@(first ? c.Customer.Name : "")</td>
+                <td>@if (c.IsPerCustomer) { <text>All plots (@r.Plots.Count)</text> } else { @r.PlotText }</td>
+                <td>@(admin ? c.Broker.Name : r.LayoutName)</td>
+                <td class="text-end">@Fmt.Money(r.SaleAmount)</td><td class="text-end">@Fmt.Money(r.CustomerPaid)</td>
+                <td>@Terms(c)</td>
+                <td class="text-end">@Fmt.Money(c.CommissionAmount)</td><td class="text-end text-success">@Fmt.Money(c.PaidAmount)</td><td class="text-end text-danger">@Fmt.Money(c.PendingAmount)</td>
+                <td><span class="badge @Badge(c.PaymentStatus)">@c.PaymentStatus</span></td>
+                @if (admin)
+                {
+                    <td class="text-nowrap text-end">
+                        @if (c.PendingAmount > 0) { <a asp-controller="BrokerCommissions" asp-action="Pay" asp-route-id="@c.Id" class="btn btn-sm btn-success">Record Payment</a> }
+                        <a asp-controller="BrokerCommissions" asp-action="History" asp-route-id="@c.Id" class="btn btn-sm btn-outline-primary">Details</a>
+                        <a asp-controller="BrokerCommissions" asp-action="Edit" asp-route-id="@c.Id" class="btn btn-sm btn-outline-secondary">Edit</a>
+                    </td>
+                }
+            </tr>
+            if (c.IsPerCustomer)
+            {
+                foreach (var s in r.Shares())
+                {
+                    <tr class="small text-muted">
+                        <td></td><td class="ps-4">@s.Plot.PlotLabel</td><td></td>
+                        <td class="text-end">@Fmt.Money(s.Plot.Actual)</td><td class="text-end">@Fmt.Money(s.Plot.Paid)</td>
+                        <td>Plot share</td><td class="text-end">@Fmt.Money(s.Actual)</td><td class="text-end">@Fmt.Money(s.Paid)</td><td class="text-end">@Fmt.Money(s.Pending)</td><td></td>@if (admin) { <td></td> }
+                    </tr>
+                }
+            }
+            first = false;
+        }
+        if (group.Count() > 1)
+        {
+            <tr class="table-light fw-semibold">
+                <td></td><td colspan="2">@group.First().Commission.Customer.Name – total</td>
+                <td class="text-end">@Fmt.Money(group.Sum(r => r.SaleAmount))</td><td class="text-end">@Fmt.Money(group.Sum(r => r.CustomerPaid))</td><td></td>
+                <td class="text-end">@Fmt.Money(group.Sum(r => r.Commission.CommissionAmount))</td><td class="text-end">@Fmt.Money(group.Sum(r => r.Commission.PaidAmount))</td><td class="text-end">@Fmt.Money(group.Sum(r => r.Commission.PendingAmount))</td>
+                <td></td>@if (admin) { <td></td> }
+            </tr>
+        }
+    }
+    @if (Model.Count == 0) { <tr><td colspan="@columns" class="text-muted">No commission yet.</td></tr> }
+    </tbody>
+</table>
+</div>

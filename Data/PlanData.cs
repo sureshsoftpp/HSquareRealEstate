@@ -11,20 +11,17 @@ public static class PlanData
     public static async Task<List<PlanPlot>> BuildAsync(AppDbContext db, int layoutId, int? brokerId = null)
     {
         var plots = await db.Plots.AsNoTracking().Where(p => p.LayoutId == layoutId).ToListAsync();
-        var customers = await db.Customers.AsNoTracking().Where(c => c.LayoutId == layoutId).Include(c => c.Broker).ToListAsync();
-        var sales = await db.PlotSales.AsNoTracking().Where(s => s.LayoutId == layoutId && s.Status != "Cancelled").ToListAsync();
-        var collected = (await db.CustomerTransactions.AsNoTracking().Where(t => t.LayoutId == layoutId && t.PlotId != null)
-            .GroupBy(t => t.PlotId).Select(g => new { PlotId = g.Key, Amount = g.Sum(t => t.Amount) }).ToListAsync())
-            .ToDictionary(x => x.PlotId.Value, x => x.Amount);
+        var sales = (await SalesLedger.LinesAsync(db, layoutId)).Where(s => s.Active).GroupBy(s => s.PlotId).ToDictionary(g => g.Key, g => g.Last());
+        var customers = await db.Customers.AsNoTracking().Where(c => c.Sales.Any(s => s.LayoutId == layoutId)).Include(c => c.Broker).ToDictionaryAsync(c => c.Id);
 
         return plots.Select(p =>
         {
-            var sale = sales.Where(s => s.PlotId == p.Id).OrderByDescending(s => s.SaleDate).FirstOrDefault();
-            var cust = (sale != null ? customers.FirstOrDefault(c => c.Id == sale.CustomerId) : null) ?? customers.FirstOrDefault(c => c.PlotId == p.Id);
+            var sale = sales.GetValueOrDefault(p.Id);
+            var cust = sale != null ? customers.GetValueOrDefault(sale.CustomerId) : null;
             var item = new PlanPlot
             {
-                Id = p.Id, Label = p.Label, PlotCode = p.PlotCode, PlotNo = p.PlotNo, Block = p.Block, PlotType = p.PlotType,
-                AreaSqFt = p.AreaSqFt, Facing = p.Facing, RatePerSqFt = p.RatePerSqFt, RefPrice = p.ReferencePrice,
+                Id = p.Id, Label = p.Label, PlotCode = p.PlotCode, PlotNo = p.PlotNo, PlotName = p.PlotName, Block = p.Block, PlotType = p.PlotType,
+                AreaSqFt = p.AreaSqFt, Cent = p.Cent, Facing = p.Facing, RatePerCent = p.RatePerCent, RefPrice = p.ReferencePrice,
                 Status = string.IsNullOrEmpty(p.Status) ? "Available" : p.Status,
                 Group = Lists.PlotGroup(p.Status),
                 Shape = string.IsNullOrWhiteSpace(p.PlanShape) ? null : p.PlanShape,
@@ -36,9 +33,10 @@ public static class PlanData
                 item.CustomerName = cust.Name;
                 item.Mobile = cust.Mobile;
                 item.BrokerName = cust.Broker?.Name ?? "Direct Customer";
-                item.SalePrice = sale?.NegotiatedPrice;
-                item.SaleDate = sale?.SaleDate;
-                item.Collected = collected.TryGetValue(p.Id, out var amt) ? amt : 0;
+                item.MappingId = sale.MappingId;
+                item.SalePrice = sale.Actual;
+                item.SaleDate = sale.SaleDate;
+                item.Collected = sale.Paid;
                 item.IsOwn = brokerId != null;
             }
             return item;

@@ -11,7 +11,9 @@ public class PlanPlot
     public string PlotType { get; set; }
     public decimal AreaSqFt { get; set; }
     public string Facing { get; set; }
-    public decimal? RatePerSqFt { get; set; }
+    public string PlotName { get; set; }
+    public decimal? Cent { get; set; }
+    public decimal? RatePerCent { get; set; }
     public decimal? RefPrice { get; set; }
     public string Status { get; set; }
     public string Group { get; set; }
@@ -19,6 +21,7 @@ public class PlanPlot
     public string Shape { get; set; }
 
     // Customer / sale details. For a broker these are filled only for the broker's own customers.
+    public int? MappingId { get; set; }
     public int? CustomerId { get; set; }
     public string CustomerName { get; set; }
     public string Mobile { get; set; }
