@@ -24,16 +24,16 @@ The site address (`/`) is open to everyone, without login. Staff and agents sign
 
 | Page | Address | Shows |
 |---|---|---|
-| Home | `/` | Introduction, live plot map, layouts |
-| Our Layouts | `/our-layouts` | All layouts; each opens with its location, interactive plot map and plot list |
-| Available Plots | `/available-plots` | Every available plot, by layout and facing, sorted by number, price or size |
+| Home | `/` | Introduction, number of ongoing / upcoming / completed projects, project cards |
+| Our Projects | `/our-projects` | Ongoing, upcoming and completed projects; each opens with its address, details, Google Map and directions |
 | About Us | `/about-us` | Company text, how to book |
-| Contact Us | `/contact-us` | Enquiry form, WhatsApp, phone, email, address |
+| Contact Us | `/contact-us` | Enquiry form, WhatsApp, address, phone, email, office map |
 
-* **Which layouts:** active layouts with *Show this layout on the website* ticked in Layout Master. The map location and description are entered there too.
-* **Status:** Available, Booked (reserved, advance or In Progress) and Sold; On Hold and Cancelled plots are shown as *Not available*.
-* **Size and price:** from Plot Master. Price = Cent × Plot Rate per Cent, for available plots only; otherwise *Price on request*.
-* **Company details:** `Company` section of `appsettings.json`: `Phone`, `WhatsApp`, `Email`, `Address`, `About`. Empty values are not shown. Without a `WhatsApp` number there are no WhatsApp buttons.
+* **Which layouts:** layouts with *Show this layout on the website* ticked in Layout Master. Inactive layouts are hidden, except completed projects.
+* **Project details:** Layout Master ▸ *Public website*: project stage (Ongoing / Upcoming / Completed), approval number, address, facilities and description. The number of plots is shown for every project, and the number available for ongoing ones. Plans, plot lists and prices are not public.
+* **Google Map:** Layout Master ▸ *Google Map* takes a Google Maps link (also the short link shared from a phone), the *Embed a map* code, `latitude, longitude`, or an address, and shows a preview. No Google API key is needed. If it is empty, the layout address is used. The rules are in `Data/GoogleMap.cs`.
+* **Company details:** Reports & Settings ▸ **Company Info** (Admin only, the same for all layouts): name, contact person, phones, WhatsApp, email, address, map, about text, bank account, UPI, GST and PAN. Empty values are not shown. Without a WhatsApp number there are no WhatsApp buttons. Until this page is saved for the first time, the `Company` section of `appsettings.json` is used; after that only its `LogoUrl` is. All pages read it through `Models/SiteInfo.cs`.
+  Bank and tax details are never public: the bank account is printed only on the customer statement (when money is pending and the box is ticked), the GST number on receipts and statements, the PAN nowhere.
 * **Enquiries** arrive under **Website Enquiries** (Admin / Accountant, all layouts) with a counter in the menu. Mark them New, Contacted or Closed.
 * Public pages read data only through `Data/SiteData.cs`, which never selects customer, sale, receipt, owner or cost details. Keep it that way.
 * **Before going online:** change the default admin password, and use HTTPS.
@@ -41,14 +41,17 @@ The site address (`/`) is open to everyone, without login. Staff and agents sign
 ## Company logo
 The logo shown at the top of every page (and on the login page / browser tab) is `wwwroot/images/logo.svg`.
 Replace that file with your own logo, or put your file (e.g. `wwwroot/images/company-logo.png`) and set
-`Company:LogoUrl` to `/images/company-logo.png`. `Company:Name` sets the name shown next to it.
+`Company:LogoUrl` to `/images/company-logo.png`. The name next to it comes from Company Info.
 
 ## Dashboard
 After login, Admin / Accountant always start on the Layout Selection page; the menu appears once a layout is open.
-Open Layout shows the selected layout's dashboard: plot counts for **Available**, **Advance / Booked** (reserved by hand),
-**In Progress** (allotted, payment pending) and **Sold** (fully paid); the layout plan or plot grid in a full-width, full-height
-container (with a *Full screen* button); then Total Income, Total Expenses, Owner Payments and sale value.
-Click a status card to filter the plots, or click a plot to open it.
+Open Layout on that page shows the selected layout's dashboard: plot counts for **Available**, **Advance / Booked** (reserved by hand),
+**In Progress** (allotted, payment pending) and **Sold** (fully paid); *Customer next due*; then Total Income, Other Expenses
+(without owner payments and agent commission), Owner Payments and sale value. Click a status card to see those plots in Plan / Grid View.
+
+## Plan / Grid View
+**Layout Master → Open Layout** (or the menu *Layout & Plots → Plan / Grid View*) shows the layout plan and the plot grid in a full-width,
+full-height container (with a *Full screen* button). Click a status card to filter the plots, or click a plot to open it.
 
 ## Roles
 | Role | Access |
@@ -58,9 +61,10 @@ Click a status card to filter the plots, or click a plot to open it.
 | Agent | Separate login; can view only their assigned customers, customer payment details, own commissions and commission payment history |
 
 ## Income & Expense report (Reports menu)
-Filters: date range, type (income/expense), category, payment mode, customer, free-text search, and an option to include owner (land) payments as expense.
+Filters: date range, type (income/expense), category, payment mode, customer, free-text search, and an option to leave out owner (land) payments.
 Shows totals, by-category and by-month summaries and full detail. Export: **CSV, Excel (.xls), standalone HTML, Print/PDF** – all honour the current filters.
-Income = customer receipts (refunds negative); Expense = Expenses sheet (+ owner payments if ticked).
+Income = customer receipts (refunds negative); Expense = expenses + owner payments + agent commission paid + extra paid to fund providers.
+Without filters the totals equal those of *Partnership*. Borrowed money and its return are neither income nor expense.
 
 ## Customers, plots and payments
 * **Customer Master** and **Agent Master** are common to all layouts. A customer without an agent is a *Direct Customer*.
@@ -68,14 +72,51 @@ Income = customer receipts (refunds negative); Expense = Expenses sheet (+ owner
 * **Plot Master** belongs to the selected layout. *Cent* drives cent-based pricing; *Plot Rate per Cent* is only an optional guide.
 * **Customer and Plot Mapping** allots one or more plots of the selected layout to a customer. Each plot is priced either
   *Cent-Based* (Cent × rate per cent) or *Fixed Amount*.
+* **Agreement files** (PDF, JPG, PNG or WEBP, up to 20 MB each, several per mapping) are uploaded on the mapping page and open from the mapping list.
+  Only Admin / Accountant can open them. The files are in `App_Data/agreements/`, not in the database or in git: **include the `App_Data` folder in your backups** (the *Backup* page does).
 * **Customer Transactions**: choose the customer and plot, see Actual / Paid / Pending, and enter one or more payments.
   Each payment line gets its own receipt ID. Choose the type *Refund* for money returned.
+* **Receipt** (button on each payment): print, download as PDF, share the PDF, or open WhatsApp with a message for the customer. *Paid so far* and *Balance* are those right after that payment.
+  The company name, address and phone come from *Company Info*. Remarks are internal and are not printed. The PDF is made in the browser and needs internet for its two libraries.
+* **Customer statement** (Customer Master ▸ customer ▸ *Statement*): plots, payments, balance and unpaid due dates of the selected layout, with the same print / PDF / WhatsApp buttons (`wwwroot/js/print-doc.js`).
+* **Registration**: only the registration date of each allotted plot. The registration charges are paid by the customer and are not recorded here.
+  A plot with a registration date cannot be cancelled or removed from its mapping until the date is removed.
 * **Status rule**: an allotted plot is *In Progress*, and becomes *Sold* when receipts reach the actual sale amount.
   It follows every mapping, receipt, refund and deletion, so it cannot be set by hand while the plot is allotted.
+* **Payment plan**: the agreement start and end dates are on the mapping; each plot has its own plan (advance + installments, made automatically and then editable).
+  Receipts pay the oldest due date first, and what the plan does not cover is due on the agreement end date. Nothing is stored as "overdue": it is worked out in `Data/DueLedger.cs`.
+* **Next payment date**: for a plot without a plan, enter only the next date and amount, when saving a receipt or under Payment Dues ▸ *Set due date*. Receipts reduce it. A date after the agreement end is an extension.
+* **Alerts**: the dashboard shows payments due in the next 7 days and overdue payments, and the list *Customer next due* (late first, then by date, the first 8 plots).
+* **Payment Dues**: overdue customers, payments due in the next 30 days, and all plots. *Remind* opens WhatsApp with the message ready; it is sent only when you press send.
 * **One plot = one active customer**: checked on save, and enforced by the unique index `UX_PlotSale_ActivePlotId`.
 * A plot without receipts or commission can be removed from a mapping. Otherwise use *Cancel allotment*: the plot becomes
   *Available* again and the receipts are kept, so a refund can be recorded.
 
+## Backup (Reports & Settings ▸ Backup, Admin only)
+*Download backup* gives one zip: the whole database (`database.sql` for MySQL, `database.bak` for SQL Server), the `App_Data` folder and `HOW TO RESTORE.txt`.
+The restore steps use a new database, so the current one is not touched. `appsettings.json` is not included. For SQL Server the database service must be on the same computer. Code: `Data/BackupService.cs`.
+
+## Project Funding (borrowed money)
+One page per layout for the fund providers: people the project borrowed from, who are paid back when the layout makes a profit.
+* **Add money** adds an entry; a new person is added in the same form, as *Borrowed* or *Own money*. **Return money** records a repayment, full or part.
+* *Own money* (the owner's investment, `FinancePerson.IsOwn`) is not borrowed and is listed separately. On upgrade, people with only "Own Investment" entries become own money.
+* *Still to return* = borrowed money not yet returned + extra up to today not yet paid. More than that cannot be returned.
+* The extra is agreed per person (Edit): a fixed amount, a one-time % of the borrowed amount, a % of the layout profit (before any extra; 0 in a loss), or simple interest % per month or per year on the borrowed money still held. A part month counts by days / 30, a part year by days / 365. The rules are in `Data/FundingLedger.cs`.
+* *Return by* is an optional date; after it the person shows as *Overdue*.
+* A return first reduces the borrowed money, then the extra. Choose *Only extra* for interest or profit paid while the borrowed money stays. Interest and profit share may be paid in advance.
+* The page also shows the layout's profit so far (income − expenses). Borrowed money is never income; extra paid on top of it is an expense.
+* Money of partners is listed separately and belongs to *Partnership*.
+
+## Partnership (sharing income and expenses per layout)
+1. **Partner Master** (Admin): the partners, common to all layouts. Name and mobile number are mandatory and unique.
+2. **Partnership ▸ Set / Change shares** (Admin): the partners of the selected layout and their share %. The total must be 100%. A change applies to the whole layout, also to earlier entries. A partner with payments in the layout cannot be removed.
+3. **Who paid / who collected:** expenses, owner payments, commission payments and customer receipts are *Joint fund*, or the own money of one partner. Choose it on the entry itself, or for many entries together on the Partnership page.
+4. **Record partner payment:** money a partner pays into the joint fund, or is paid from it. It is stored in Project Funding under a funding person linked to the partner. Other people there are fund providers (loans) or own money; own money counts in a balance only after it is linked to the partner (Project Funding ▸ Edit).
+
+Calculation (`Data/PartnerLedger.cs`, always from the recorded entries, cash basis):
+- Income = customer receipts less refunds. Expenses = Expenses + owner (land) payments + agent commission paid + extra paid on loans. Loans and partner money are neither income nor expense.
+- Balance = income share − expense share + paid by the partner − received by the partner. Above zero the partner receives money, below zero the partner pays.
+- Commission paid under Agent Commission is already included: do not enter it again under Expenses.
 
 ## Multi-layout, agent and commission modules
 
@@ -108,7 +149,7 @@ Each layout can have its own plan drawing, with every plot coloured by status:
 🟩 Available · 🟧 Advance / Booked · 🟦 In Progress · 🟥 Sold · ⬜ On Hold.
 
 1. **Upload** – *Layout Master ▸ Plan* (or *Layout Plan* in the menu). PDF, PNG, JPG or WEBP. A PDF page is converted to a
-   sharp PNG in the browser (needs internet for the PDF reader). Files are stored in `App_Data/plans/`. The plan image is public when the layout is on the website, otherwise only for signed-in users.
+   sharp PNG in the browser (needs internet for the PDF reader). Files are stored in `App_Data/plans/`. The plan image is only for signed-in users.
 2. **Mark plots** – *Plan Mapper*:
    - **Detect all plot boxes** finds every closed box and numbers them 1, 2, 3… row by row, left to right.
      Delete anything that is not a plot (e.g. the area table) and fix numbers.
@@ -117,7 +158,7 @@ Each layout can have its own plan drawing, with every plot coloured by status:
    - Select (V) to renumber, drag to move, drag corner dots to reshape, Del to delete, Ctrl+Z undo, Ctrl+S save.
    - On save, each number is linked to the plot with that Plot No. (or Plot ID); missing plots are created as *Available*
      (fill in area, facing and rate in Plot Master).
-3. **View** – the Dashboard shows *Plan view* / *Grid view*. Hover a plot for details (customer, mobile, agent, sale, collected,
+3. **View** – Plan / Grid View shows *Plan view* / *Grid view*. Hover a plot for details (customer, mobile, agent, sale, collected,
    balance); click for a panel with actions (allot, add customer, record receipt, edit). Status cards filter the plan;
    search finds a plot / customer; zoom with the wheel, pinch on phones. **Image** downloads a PNG availability chart
    (for WhatsApp); **Print / PDF** opens a print page with logo, legend and counts.

@@ -1,0 +1,27 @@
+@{
+    ViewData["Title"] = "Backup";
+    var last = ((DateTime When, string By)?)ViewBag.Last;
+    var missing = (List<string>)ViewBag.Missing;
+    var days = last == null ? 0 : (DateTime.Today - last.Value.When.Date).Days;
+    long size = ViewBag.FileSize;
+    var sizeText = size >= 1024 * 1024 ? $"{size / 1024m / 1024m:0.0} MB" : $"{(size + 1023) / 1024} KB";
+}
+<h4 class="mb-3"><i class="bi bi-cloud-download"></i> Backup</h4>
+<div class="card shadow-sm" style="max-width:760px"><div class="card-body">
+    <p>One zip file with the <strong>whole database</strong> and all <strong>agreement files and layout plans</strong>, for all layouts.</p>
+    <p class="@(last == null || days > 7 ? "text-danger" : "text-muted")" id="lastBackup">@(last == null ? "No backup has been made here yet." : $"Last backup: {Fmt.Date(last.Value.When)} {last.Value.When:HH:mm} by {last.Value.By} ({(days == 0 ? "today" : days == 1 ? "yesterday" : days + " days ago")})")</p>
+    <form asp-action="Download" method="post"><button type="submit" class="btn btn-primary"><i class="bi bi-download"></i> Download backup</button></form>
+    <div class="form-text mb-3">Wait for the download to finish. Then copy the file to a USB drive or Google Drive, not only on this computer. It has customer details, so keep it private.</div>
+    @if (missing.Any())
+    {
+        <div class="alert alert-warning py-2">These files are listed in the app but are not on the disk, so they cannot be in the backup. Please upload them again:
+            <ul class="mb-0">@foreach (var m in missing) { <li>@m</li> }</ul></div>
+    }
+    <h6>What is inside</h6>
+    <table class="table table-sm mb-3">
+        @foreach (var (name, count) in ((string, int)[])ViewBag.Counts) { <tr><td>@name</td><td class="text-end">@count</td></tr> }
+        <tr><td>Agreement files</td><td class="text-end">@ViewBag.Agreements</td></tr>
+        <tr><td>All uploaded files</td><td class="text-end">@ViewBag.FileCount (@sizeText)</td></tr>
+    </table>
+    <p class="text-muted small mb-0">All other records are included too. The steps to restore are in the file <strong>HOW TO RESTORE.txt</strong> inside the zip. The settings file (appsettings.json) is not included, because it has the database password.</p>
+</div></div>

@@ -1,94 +1,46 @@
 @using HSquare.Web.Data
 @using HSquare.Web.ViewModels
-@using System.Text.Json
-@model PublicLayout
+@model PublicProject
 @inject SiteInfo Site
 @{
     ViewData["Title"] = Model.Name;
-    ViewData["Description"] = $"{Model.Name}{(string.IsNullOrEmpty(Model.Location) ? "" : ", " + Model.Location)}: plot map, sizes, prices and availability.";
-    var groups = new[] { SiteData.Available, SiteData.Booked, SiteData.Sold, SiteData.NotAvailable };
-    var css = new Dictionary<string, string> { [SiteData.Available] = "st-available", [SiteData.Booked] = "st-booked", [SiteData.Sold] = "st-sold", [SiteData.NotAvailable] = "st-hold" };
-    var hasMap = Model.HasPlan && Model.Plots.Any(p => p.Shape != null);
+    ViewData["Description"] = $"{Model.Name}: {Model.Stage.ToLowerInvariant()} project{(Model.AddressText == null ? "" : ", " + Model.AddressText.ReplaceLineEndings(", "))}.";
     var chat = Site.WhatsApp($"Hello {Site.Name}, I would like to know more about {Model.Name}.");
-    var json = JsonSerializer.Serialize(new
-    {
-        width = Model.Width, height = Model.Height, layoutName = Model.Name,
-        imageUrl = Url.Action("Image", "LayoutPlan", new { id = Model.Id, v = Model.PlanUpdatedOn?.Ticks }),
-        zones = JsonSerializer.Deserialize<JsonElement>(string.IsNullOrWhiteSpace(Model.Zones) ? "[]" : Model.Zones),
-        enquiryUrl = Url.Action("Contact", "Site"), whatsApp = Site.WhatsAppBase, companyName = Site.Name,
-        plots = Model.Plots
-    }, new JsonSerializerOptions(JsonSerializerDefaults.Web));
 }
 <section class="container pub-section">
-    <nav aria-label="breadcrumb"><ol class="breadcrumb small mb-2"><li class="breadcrumb-item"><a asp-action="Layouts">Our Layouts</a></li><li class="breadcrumb-item active">@Model.Name</li></ol></nav>
-    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
-        <div>
-            <h1 class="mb-1">@Model.Name</h1>
-            @if (!string.IsNullOrEmpty(Model.Location)) { <div class="text-muted"><i class="bi bi-geo-alt"></i> @Model.Location</div> }
-        </div>
-        <div class="d-flex flex-wrap gap-2">
-            <a asp-action="Contact" asp-route-layout="@Model.Id" class="btn btn-brand">Send an enquiry</a>
-            @if (chat != null) { <a href="@chat" target="_blank" rel="noopener" class="btn btn-wa"><i class="bi bi-whatsapp"></i> WhatsApp</a> }
-        </div>
-    </div>
-    @if (!string.IsNullOrWhiteSpace(Model.About)) { <p class="mt-3 pub-text">@Model.About</p> }
+    <nav aria-label="breadcrumb"><ol class="breadcrumb small mb-2"><li class="breadcrumb-item"><a asp-action="Projects">Our Projects</a></li><li class="breadcrumb-item active">@Model.Name</li></ol></nav>
+    <div class="row g-4 g-lg-5">
+        <div class="col-lg-5">
+            <span class="stage @Model.StageCss">@Model.Stage project</span>
+            <h1 class="mt-2">@Model.Name</h1>
+            @if (!string.IsNullOrWhiteSpace(Model.About)) { <p class="pub-text">@Model.About</p> }
 
-    <h2 class="mt-5">Plots</h2>
-    <div class="status-tabs" role="group" aria-label="Show plots by status">
-        <button type="button" class="st-all active" data-group="all" aria-pressed="true">All <strong>@Model.Plots.Count</strong></button>
-        @foreach (var g in groups.Where(g => g != SiteData.NotAvailable || Model.Count(g) > 0))
-        {
-            <button type="button" class="@css[g]" data-group="@g" aria-pressed="false"><span class="legend"></span>@g <strong>@Model.Count(g)</strong></button>
-        }
-    </div>
+            <dl class="facts">
+                @if (Model.AddressText != null) { <dt>Address</dt><dd class="addr">@Model.AddressText</dd> }
+                @if (!string.IsNullOrWhiteSpace(Model.Location) && Model.Location != Model.AddressText) { <dt>Location</dt><dd>@Model.Location</dd> }
+                @if (!string.IsNullOrWhiteSpace(Model.ApprovalNo)) { <dt>Approval</dt><dd>@Model.ApprovalNo</dd> }
+                @if (Model.PlotCount > 0) { <dt>Total plots</dt><dd>@Model.PlotCount</dd> }
+                @if (Model.ShowAvailable) { <dt>Available now</dt><dd>@Model.AvailableCount plots</dd> }
+            </dl>
 
-    @if (hasMap)
-    {
-        <div id="planHost" class="pub-plan"></div>
-        <p class="small text-muted mt-2">Tap a plot to see its size and price. Drag to move the map. To zoom, use the buttons, pinch, or Ctrl + mouse wheel.</p>
-    }
-
-    @if (Model.Plots.Count > 0)
-    {
-        <div class="table-responsive plot-list">
-        <table class="table align-middle mb-0" id="plotList">
-            <thead><tr><th>Plot</th><th>Status</th><th>Dimensions</th><th class="text-end">Area</th><th>Facing</th><th class="text-end">Price</th><th></th></tr></thead>
-            <tbody>
-            @foreach (var p in Model.Plots)
+            @if (Model.AmenityList.Length > 0)
             {
-                <tr data-group="@p.Group">
-                    <td class="fw-semibold">@p.Label @if (!string.IsNullOrEmpty(p.Name)) { <span class="text-muted fw-normal small">@p.Name</span> }</td>
-                    <td><span class="pill @css[p.Group]">@p.Group</span></td>
-                    <td>@(p.Dimensions ?? "-")</td>
-                    <td class="text-end text-nowrap">@(p.AreaSqFt != null ? Fmt.Num(p.AreaSqFt) + " sq.ft" : "") @if (p.Cent != null) { <div class="small text-muted">@Fmt.Cent(p.Cent) cent</div> } @(p.AreaSqFt == null && p.Cent == null ? "-" : "")</td>
-                    <td>@(p.Facing ?? "-")</td>
-                    <td class="text-end text-nowrap">@(p.Group == SiteData.Available ? Fmt.Price(p.Price) : "-")</td>
-                    <td class="text-end">@if (p.Group == SiteData.Available) { <a asp-action="Contact" asp-route-plot="@p.Id" class="btn btn-sm btn-outline-primary" aria-label="Enquire about plot @p.Label">Enquire</a> }</td>
-                </tr>
+                <h2 class="h5 mt-4">Facilities</h2>
+                <ul class="facilities">@foreach (var a in Model.AmenityList) { <li>@a</li> }</ul>
             }
-            </tbody>
-        </table>
+
+            <div class="d-flex flex-wrap gap-2 mt-4">
+                <a asp-action="Contact" asp-route-project="@Model.Id" class="btn btn-brand btn-lg">Send an enquiry</a>
+                @if (chat != null) { <a href="@chat" target="_blank" rel="noopener" class="btn btn-wa btn-lg"><i class="bi bi-whatsapp"></i> WhatsApp</a> }
+            </div>
         </div>
-    }
-    else { <p class="text-muted">Plot details will be added soon.</p> }
-
-    @if (!string.IsNullOrWhiteSpace(Model.MapQuery))
-    {
-        var q = Uri.EscapeDataString(Model.MapQuery);
-        <h2 class="mt-5">Location</h2>
-        <iframe class="pub-map" src="https://www.google.com/maps?q=@q&z=15&output=embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Map showing @Model.Name"></iframe>
-        <a href="https://www.google.com/maps/dir/?api=1&destination=@q" target="_blank" rel="noopener" class="btn btn-outline-primary mt-2"><i class="bi bi-signpost-2"></i> Get directions</a>
-    }
+        <div class="col-lg-7">
+            @if (Model.MapPlace != null)
+            {
+                <iframe class="pub-map map-tall" src="@GoogleMap.EmbedUrl(Model.MapPlace)" referrerpolicy="no-referrer-when-downgrade" allowfullscreen title="Map showing @Model.Name"></iframe>
+                <a href="@GoogleMap.DirectionsUrl(Model.MapPlace)" target="_blank" rel="noopener" class="btn btn-outline-primary mt-3"><i class="bi bi-signpost-2"></i> Get directions</a>
+            }
+            else { <div class="pub-map map-tall map-none"><span class="fs-6">Contact us for the location</span></div> }
+        </div>
+    </div>
 </section>
-
-<div class="offcanvas offcanvas-end" tabindex="-1" id="plotPanel" aria-labelledby="plotPanelTitle">
-    <div class="offcanvas-header border-bottom"><h2 class="offcanvas-title h5" id="plotPanelTitle">Plot details</h2><button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button></div>
-    <div class="offcanvas-body" id="plotPanelBody"></div>
-</div>
-
-@section Scripts {
-    <script src="~/js/plan-zoom.js" asp-append-version="true"></script>
-    <script src="~/js/plan-viewer.js" asp-append-version="true"></script>
-    <script src="~/js/public-plan.js" asp-append-version="true"></script>
-    <script>PublicPlan(@Html.Raw(json));</script>
-}

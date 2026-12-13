@@ -1,59 +1,32 @@
 using System.ComponentModel.DataAnnotations;
+using HSquare.Web.Models;
 
 namespace HSquare.Web.ViewModels;
 
-/// <summary>A plot as anyone may see it. Never add customer, sale or collection details here.</summary>
-public class PublicPlot
-{
-    public int Id { get; set; }
-    public int LayoutId { get; set; }
-    public string LayoutName { get; set; }
-    public string Label { get; set; }
-    public string Name { get; set; }
-    public string Block { get; set; }
-    public string Type { get; set; }
-    public string Dimensions { get; set; }
-    public decimal? AreaSqFt { get; set; }
-    public decimal? Cent { get; set; }
-    public string Facing { get; set; }
-    public decimal? RoadWidthFt { get; set; }
-    /// <summary>Cent x rate per cent from Plot Master. Only for available plots; null = price on request.</summary>
-    public decimal? Price { get; set; }
-    /// <summary>Available, Booked, Sold or Not available.</summary>
-    public string Group { get; set; }
-    public string Shape { get; set; }
-}
-
-public class PublicLayout
+/// <summary>A layout as anyone may see it. Never add plan, plot, customer, sale, owner or cost details here.</summary>
+public class PublicProject
 {
     public int Id { get; set; }
     public string Name { get; set; }
     public string Location { get; set; }
+    public string Address { get; set; }
+    /// <summary>Ongoing, Upcoming or Completed.</summary>
+    public string Stage { get; set; }
+    public string ApprovalNo { get; set; }
+    public string Amenities { get; set; }
     public string About { get; set; }
     public string MapLocation { get; set; }
-    public string PlanImagePath { get; set; }
-    public int Width { get; set; }
-    public int Height { get; set; }
-    public string Zones { get; set; }
-    public DateTime? PlanUpdatedOn { get; set; }
-    public List<PublicPlot> Plots { get; set; } = new();
+    public int PlotCount { get; set; }
+    public int AvailableCount { get; set; }
 
-    public bool HasPlan => !string.IsNullOrEmpty(PlanImagePath) && Width > 0 && Height > 0;
-    public int Count(string group) => Plots.Count(p => p.Group == group);
-    public string MapQuery => string.IsNullOrWhiteSpace(MapLocation) ? Location : MapLocation;
-}
+    public string StageCss => "stage-" + Stage.ToLowerInvariant();
+    public string AddressText => First(Address, Location);
+    /// <summary>What Google Maps is asked for, or null when no place is known.</summary>
+    public string MapPlace => First(MapLocation, Address, Location);
+    public bool ShowAvailable => Stage == Lists.Ongoing && AvailableCount > 0;
+    public string[] AmenityList => (Amenities ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
-public class AvailablePlotsVm
-{
-    public List<PublicLayout> Layouts { get; set; }
-    public List<string> Facings { get; set; }
-    public List<PublicPlot> Plots { get; set; }
-    public int Total { get; set; }
-    public int Page { get; set; }
-    public int Pages { get; set; }
-    public int? LayoutId { get; set; }
-    public string Facing { get; set; }
-    public string Sort { get; set; }
+    private static string First(params string[] values) => values.FirstOrDefault(v => !string.IsNullOrWhiteSpace(v));
 }
 
 public class EnquiryForm
@@ -66,7 +39,6 @@ public class EnquiryForm
     [EmailAddress(ErrorMessage = "Enter a valid email address, or leave it empty."), StringLength(150)]
     public string Email { get; set; }
     public int? LayoutId { get; set; }
-    public int? PlotId { get; set; }
     [StringLength(1000, ErrorMessage = "Keep the message under 1000 characters.")]
     public string Message { get; set; }
     /// <summary>Hidden from people. Only spam robots fill it in.</summary>

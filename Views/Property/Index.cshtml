@@ -6,24 +6,24 @@
 </div>
 <div class="card shadow-sm"><div class="table-responsive">
 <table class="table table-hover align-middle mb-0">
-    <thead class="table-dark"><tr><th>ID</th><th>Layout</th><th>Location</th><th>Owner</th><th class="text-end">Plots</th><th>Available</th><th>Advance / Booked</th><th>In Progress</th><th>Sold</th><th>Status</th><th>Active</th><th></th></tr></thead>
+    <thead class="table-dark"><tr><th>ID</th><th>Layout</th><th>Location</th><th>Owner</th><th class="text-end">Plots</th><th>Available</th><th>Advance / Booked</th><th>In Progress</th><th>Sold</th><th>Status</th><th>Website</th><th>Active</th><th></th></tr></thead>
     <tbody>
     @foreach (var x in Model)
     {
         var plots = x.Plots ?? new List<Plot>();
         int C(string g) => plots.Count(p => Lists.PlotGroup(p.Status) == g);
         <tr>
-            <td>@x.Id</td><td class="fw-semibold">@x.Name</td><td>@x.Location</td><td>@x.OwnerName</td>
+            <td>@x.Id</td><td class="fw-semibold">@x.Name</td><td>@x.Location @if (x.MapLocation != null) { <a href="@HSquare.Web.Data.GoogleMap.OpenUrl(x.MapLocation)" target="_blank" rel="noopener" title="Open in Google Maps" aria-label="Open @x.Name in Google Maps"><i class="bi bi-geo-alt-fill"></i></a> }</td><td>@x.OwnerName</td>
             <td class="text-end">@plots.Count</td>
             <td><span class="badge" style="background:#16a34a">@C("Available")</span></td>
             <td><span class="badge" style="background:#d97706">@C("Advance / Booked")</span></td>
             <td><span class="badge" style="background:#2563eb">@C("In Progress")</span></td>
             <td><span class="badge" style="background:#dc2626">@C("Sold")</span></td>
-            <td>@x.Status</td><td>@(x.IsActive ? "Yes" : "No")</td>
+            <td>@x.Status</td><td>@(x.ShowOnWebsite && (x.IsActive || x.ProjectStage == Lists.Completed) ? x.ProjectStage ?? Lists.Ongoing : "Hidden")</td><td>@(x.IsActive ? "Yes" : "No")</td>
             <td class="text-nowrap">
                 @if (x.IsActive)
                 {
-                    <form asp-controller="Layouts" asp-action="Select" method="post" class="d-inline"><input type="hidden" name="layoutId" value="@x.Id" /><button class="btn btn-sm btn-primary">Open Layout</button></form>
+                    <form asp-controller="Layouts" asp-action="Select" method="post" class="d-inline"><input type="hidden" name="layoutId" value="@x.Id" /><input type="hidden" name="plan" value="true" /><button class="btn btn-sm btn-primary" title="Plan view and grid view of the plots">Open Layout</button></form>
                 }
                 <a asp-controller="LayoutPlan" asp-action="Upload" asp-route-id="@x.Id" class="btn btn-sm btn-outline-primary" title="Upload / map the layout plan"><i class="bi bi-map"></i> Plan@(x.HasPlan ? "" : " (none)")</a>
                 <a asp-action="Edit" asp-route-id="@x.Id" class="btn btn-sm btn-outline-secondary">Edit</a>

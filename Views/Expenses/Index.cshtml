@@ -12,7 +12,7 @@
     <tbody>
     @foreach (var item in Model)
     {
-        <tr><td class="">@(item.ExpenseCode)</td><td class="">@(Fmt.Date(item.Date))</td><td class="">@(item.Description)</td><td class="">@(item.Category)</td><td class="">@(item.Vendor)</td><td class="">@(item.PaymentMode)</td><td class="text-end">@(Fmt.Money(item.Amount))</td><td class="">@(item.PaidBy)</td><td class="">@(item.Remarks)</td><td class="text-nowrap">
+        <tr><td class="">@(item.ExpenseCode)</td><td class="">@(Fmt.Date(item.Date))</td><td class="">@(item.Description)</td><td class="">@(item.Category)</td><td class="">@(item.Vendor)</td><td class="">@(item.PaymentMode)</td><td class="text-end">@(Fmt.Money(item.Amount))</td><td class="">@(item.PaidBy) @if (item.Partner != null) { <div class="small text-muted">From partner: @item.Partner.Name</div> }</td><td class="">@(item.Remarks)</td><td class="text-nowrap">
             <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-secondary">Edit</a>
             <form asp-action="Delete" asp-route-id="@item.Id" method="post" class="d-inline" onsubmit="return confirm('Delete this record?');">
                 <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>

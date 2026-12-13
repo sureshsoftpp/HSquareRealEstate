@@ -25,6 +25,11 @@ public class SaleLine
     /// <summary>Receipts of this customer for this plot (refunds negative).</summary>
     public decimal Paid { get; set; }
     public decimal Pending => Active ? Actual - Paid : 0;
+
+    public DateTime? RegistrationDate { get; set; }
+    public bool Registered => RegistrationDate != null;
+    public DateTime? NextDueDate { get; set; }
+    public decimal? NextDueTotal { get; set; }
 }
 
 /// <summary>Totals over a customer's active plots.</summary>
@@ -83,6 +88,7 @@ public static class SalesLedger
                     SaleId = s.Id, MappingId = s.MappingId, CustomerId = s.CustomerId, PlotId = s.PlotId,
                     PlotLabel = s.Plot.Label, PlotName = s.Plot.PlotName, LayoutId = s.LayoutId, LayoutName = s.Plot.Layout.Name,
                     SaleDate = s.SaleDate, CalculationType = s.CalculationType, Cent = s.Cent ?? s.Plot.Cent, RatePerCent = s.RatePerCent, Status = s.Status ?? InProgress,
+                    RegistrationDate = s.RegistrationDate, NextDueDate = s.NextDueDate, NextDueTotal = s.NextDueTotal,
                     Actual = s.Status == Cancelled ? 0 : s.NegotiatedPrice,
                     Paid = s == holder && paid.TryGetValue(group.Key, out var amount) ? amount : 0
                 });

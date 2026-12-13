@@ -26,12 +26,6 @@ public class HomeController : Controller
             LayoutName = layout.Name,
             LayoutLocation = layout.Location,
             Plots = plots,
-            TotalPlots = plots.Count,
-            AvailablePlots = plots.Count(t => t.Group == "Available"),
-            AdvanceBookedPlots = plots.Count(t => t.Group == "Advance / Booked"),
-            InProgressPlots = plots.Count(t => t.Group == "In Progress"),
-            SoldPlots = plots.Count(t => t.Group == "Sold"),
-            OnHoldPlots = plots.Count(t => t.Group == "On Hold / Cancelled"),
             TotalPlotSaleValue = await activeSales.SumAsync(s => (decimal?)s.NegotiatedPrice) ?? 0,
             OutstandingFromCustomers = plots.Sum(p => p.Balance ?? 0),
             CustomerCollections = await _db.CustomerTransactions.Where(t => t.LayoutId == layoutId).SumAsync(t => (decimal?)t.Amount) ?? 0,
@@ -43,12 +37,13 @@ public class HomeController : Controller
             CommissionTotal = await _db.BrokerCommissions.Where(c => c.LayoutId == layoutId).SumAsync(c => (decimal?)c.CommissionAmount) ?? 0,
             CommissionPaid = await _db.BrokerCommissions.Where(c => c.LayoutId == layoutId).SumAsync(c => (decimal?)c.PaidAmount) ?? 0,
         };
-        if (layout.HasPlan)
-        {
-            vm.Plan = PlanData.Viewer(layout, plots, Url.Action("Image", "LayoutPlan", new { id = layout.Id, v = layout.PlanUpdatedOn?.Ticks }));
-            vm.Plan.CanManage = true;
-            vm.Plan.CanMap = User.IsInRole(Roles.Admin);
-        }
+        var dues = await DueLedger.PlotsAsync(_db, layoutId);
+        vm.Coming = DueLedger.Coming(dues, DashboardVm.AlertDays);
+        vm.NextDues = dues.Where(d => d.Line.Pending > 0 || d.Line.Actual <= 0)
+            .OrderBy(d => d.OverdueSince ?? d.Next?.DueDate ?? DateTime.MaxValue).ThenBy(d => d.Customer.Name).ThenBy(d => PlanData.NaturalKey(d.Line.PlotLabel)).ToList();
+        var late = dues.Where(d => d.Overdue > 0).ToList();
+        vm.OverdueAmount = late.Sum(d => d.Overdue);
+        vm.OverdueCustomers = late.Select(d => d.Customer.Id).Distinct().Count();
         return View(vm);
     }
 

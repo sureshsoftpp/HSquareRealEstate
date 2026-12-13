@@ -1,0 +1,49 @@
+@using HSquare.Web.ViewModels
+@model RegistrationPage
+@{
+    ViewData["Title"] = "Registration";
+    var rows = Model.Filter(Model.Show);
+    string Iso(DateTime? d) => d?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+    var tabs = new[] { (RegistrationPage.All, "All plots"), (RegistrationPage.Ready, "Fully paid, not registered"), (RegistrationPage.Done, "Registered") };
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <h4 class="mb-0"><i class="bi bi-journal-check"></i> Registration <small class="text-muted fs-6">– Layout: @Context.Session.GetString("LayoutName")</small></h4>
+    <button type="button" class="btn btn-sm btn-outline-secondary no-print" onclick="window.print()"><i class="bi bi-printer"></i> Print</button>
+</div>
+<ul class="nav nav-tabs mb-3 no-print">
+    @foreach (var (key, text) in tabs) { <li class="nav-item"><a class="nav-link @(Model.Show == key ? "active" : "")" asp-action="Index" asp-route-show="@key">@text (@Model.Filter(key).Count)</a></li> }
+</ul>
+<div class="table-responsive">
+<table class="table table-sm table-striped table-hover align-middle" id="regs">
+    <thead class="table-dark"><tr><th>Plot</th><th>Customer</th><th>Mobile</th><th class="text-end">Sale amount (₹)</th><th class="text-end">Pending (₹)</th><th>Registration Date</th></tr></thead>
+    <tbody>
+    @foreach (var r in rows)
+    {
+        var l = r.Line;
+        <tr>
+            <td class="fw-semibold">@l.PlotLabel</td><td><a asp-controller="Customers" asp-action="Details" asp-route-id="@r.Customer.Id">@r.Customer.Name</a></td><td>@r.Customer.Mobile</td>
+            <td class="text-end">@Fmt.Money(l.Actual)</td><td class="text-end @(l.Registered && l.Pending > 0 ? "text-danger fw-bold" : "")">@Fmt.Money(l.Pending)</td>
+            <td>
+                <form asp-action="Save" asp-route-id="@l.SaleId" method="post" class="d-flex gap-2 no-print reg-form" data-plot="@l.PlotLabel" data-pending="@(l.Pending > 0 ? Fmt.Money(l.Pending) : "")" data-saved="@Iso(l.RegistrationDate)">
+                    <input type="hidden" name="show" value="@Model.Show" />
+                    <input type="date" name="date" value="@Iso(l.RegistrationDate)" max="@Iso(DateTime.Today)" class="form-control form-control-sm" style="max-width:170px" aria-label="Registration date of plot @l.PlotLabel" />
+                    <button type="submit" class="btn btn-sm btn-outline-primary">Save</button>
+                </form>
+                <span class="d-none d-print-inline">@(l.Registered ? Fmt.Date(l.RegistrationDate) : "Not registered")</span>
+            </td>
+        </tr>
+    }
+    @if (!rows.Any()) { <tr><td colspan="6" class="text-muted">@(Model.Rows.Any() ? "No plots here." : "No plots have been mapped to customers in this layout yet.")</td></tr> }
+    </tbody>
+</table>
+</div>
+<script>
+document.querySelectorAll('.reg-form').forEach(function (f) {
+    f.addEventListener('submit', function (e) {
+        var date = f.elements.date.value, d = f.dataset;
+        if (!date && d.saved) { if (!confirm('Remove the registration date of plot ' + d.plot + '?')) e.preventDefault(); }
+        else if (!date) { e.preventDefault(); alert('Enter the registration date.'); }
+        else if (!d.saved && d.pending && !confirm('₹ ' + d.pending + ' is still pending for plot ' + d.plot + '. Save the registration date anyway?')) e.preventDefault();
+    });
+});
+</script>

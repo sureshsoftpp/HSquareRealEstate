@@ -1,0 +1,109 @@
+@using HSquare.Web.Data
+@using HSquare.Web.ViewModels
+@inject SiteInfo company
+@model DuesPage
+@{
+    ViewData["Title"] = "Payment Dues";
+    var layoutName = Context.Session.GetString("LayoutName");
+    var late = Model.OverdueCustomers;
+    var coming = Model.ComingItems;
+    var noDate = Model.Plots.Where(p => p.NoDate > 0 || p.Line.Actual <= 0).ToList();
+    string Tab(string t) => Model.Show == t ? "active" : "";
+    string Days(int d) => d == 1 ? "1 day" : d + " days";
+    string Reminder(Customer c, IEnumerable<string> parts) => company.Reminder(c, layoutName, parts);
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <h4 class="mb-0"><i class="bi bi-calendar-check"></i> Payment Dues <small class="text-muted fs-6">– Layout: @layoutName · @Fmt.Date(Model.Today)</small></h4>
+    <button type="button" class="btn btn-sm btn-outline-secondary no-print" onclick="window.print()"><i class="bi bi-printer"></i> Print</button>
+</div>
+
+<div class="row g-2 mb-3">
+    <div class="col-6 col-lg-3"><div class="amount-box"><div class="label">Overdue</div><div class="value @(late.Any() ? "text-danger" : "")">₹ @Fmt.Money(Model.Plots.Sum(p => p.Overdue))</div></div></div>
+    <div class="col-6 col-lg-3"><div class="amount-box"><div class="label">Overdue customers</div><div class="value">@late.Count</div></div></div>
+    <div class="col-6 col-lg-3"><div class="amount-box"><div class="label">Due in the next @DuesPage.ComingDays days</div><div class="value">₹ @Fmt.Money(coming.Sum(x => x.Item.Balance))</div></div></div>
+    <div class="col-6 col-lg-3"><div class="amount-box"><div class="label">Total pending</div><div class="value">₹ @Fmt.Money(Model.Plots.Sum(p => p.Line.Pending))</div></div></div>
+</div>
+@if (noDate.Any())
+{
+    <div class="alert alert-warning py-2 no-print">@(noDate.Count == 1 ? "1 plot has" : noDate.Count + " plots have") no due date yet, so late payments there are not shown:
+        @foreach (var p in noDate) { <a asp-action="Plan" asp-route-id="@p.Line.SaleId" class="me-2">Plot @p.Line.PlotLabel (@p.Customer.Name)</a> }
+        Click a plot to enter the next payment date or a payment plan.</div>
+}
+
+<ul class="nav nav-tabs mb-3 no-print">
+    <li class="nav-item"><a class="nav-link @Tab(DuesPage.Overdue)" asp-action="Index" asp-route-show="@DuesPage.Overdue">Overdue (@late.Count)</a></li>
+    <li class="nav-item"><a class="nav-link @Tab(DuesPage.Coming)" asp-action="Index" asp-route-show="@DuesPage.Coming">Next @DuesPage.ComingDays days (@coming.Count)</a></li>
+    <li class="nav-item"><a class="nav-link @Tab(DuesPage.All)" asp-action="Index" asp-route-show="@DuesPage.All">All plots (@Model.Plots.Count)</a></li>
+</ul>
+
+<div class="table-responsive">
+@if (Model.Show == DuesPage.Overdue)
+{
+    <table class="table table-sm table-hover align-middle" id="overdue">
+        <thead class="table-dark"><tr><th>Customer</th><th>Mobile</th><th>Plots</th><th>Late by</th><th class="text-end">Overdue (₹)</th><th class="text-end">Total pending (₹)</th><th class="no-print"></th></tr></thead>
+        <tbody>
+        @foreach (var g in late)
+        {
+            var c = g[0].Customer;
+            var remind = Reminder(c, g.Select(p => $"Plot {p.Line.PlotLabel}: ₹ {Fmt.Money(p.Overdue)} is pending since {Fmt.Date(p.OverdueSince)}."));
+            <tr>
+                <td class="fw-semibold"><a asp-controller="Customers" asp-action="Details" asp-route-id="@c.Id">@c.Name</a></td>
+                <td class="text-nowrap">@if (string.IsNullOrEmpty(c.Mobile)) { <a asp-controller="Customers" asp-action="Edit" asp-route-id="@c.Id" class="small">Add mobile</a> } else { <a href="tel:@c.Mobile">@c.Mobile</a> }</td>
+                <td>@foreach (var p in g) { var count = p.OverdueItems.Count(); <div><a asp-action="Plan" asp-route-id="@p.Line.SaleId">Plot @p.Line.PlotLabel</a>: ₹ @Fmt.Money(p.Overdue) since @Fmt.Date(p.OverdueSince) <span class="text-muted small">(@(count == 1 ? "1 payment" : count + " payments"))</span></div> }</td>
+                <td class="text-nowrap">@Days(g[0].DaysLate)</td>
+                <td class="text-end fw-bold text-danger">@Fmt.Money(g.Sum(p => p.Overdue))</td>
+                <td class="text-end">@Fmt.Money(Model.Plots.Where(p => p.Customer.Id == c.Id).Sum(p => p.Line.Pending))</td>
+                <td class="text-nowrap no-print">
+                    @if (remind != null) { <a href="@remind" target="_blank" rel="noopener" class="btn btn-sm btn-outline-success"><i class="bi bi-whatsapp"></i> Remind</a> }
+                    <a asp-controller="CustomerTransactions" asp-action="Create" asp-route-customerId="@c.Id" asp-route-plotId="@g[0].Line.PlotId" class="btn btn-sm btn-outline-primary">Record receipt</a>
+                    @if (g[0].Plan.Count == 0) { <a asp-action="Plan" asp-route-id="@g[0].Line.SaleId" class="btn btn-sm btn-outline-secondary">New date</a> }
+                </td>
+            </tr>
+        }
+        @if (!late.Any()) { <tr><td colspan="7" class="text-muted">No overdue payments.</td></tr> }
+        </tbody>
+        <tfoot class="table-light fw-bold"><tr><td colspan="4">Total</td><td class="text-end">@Fmt.Money(Model.Plots.Sum(p => p.Overdue))</td><td colspan="2"></td></tr></tfoot>
+    </table>
+}
+else if (Model.Show == DuesPage.Coming)
+{
+    <table class="table table-sm table-striped align-middle" id="coming">
+        <thead class="table-dark"><tr><th>Due Date</th><th>In</th><th>Customer</th><th>Mobile</th><th>Plot</th><th>For</th><th class="text-end">Amount (₹)</th><th class="no-print"></th></tr></thead>
+        <tbody>
+        @foreach (var (p, i) in coming)
+        {
+            var days = (i.DueDate.Value - Model.Today).Days;
+            var remind = Reminder(p.Customer, new[] { $"Plot {p.Line.PlotLabel}: ₹ {Fmt.Money(i.Balance)} is due on {Fmt.Date(i.DueDate)}." });
+            <tr>
+                <td class="text-nowrap">@Fmt.Date(i.DueDate)</td><td class="text-nowrap">@(days == 0 ? "Today" : Days(days))</td>
+                <td><a asp-controller="Customers" asp-action="Details" asp-route-id="@p.Customer.Id">@p.Customer.Name</a></td><td>@p.Customer.Mobile</td>
+                <td><a asp-action="Plan" asp-route-id="@p.Line.SaleId">@p.Line.PlotLabel</a></td><td>@i.Remarks</td><td class="text-end">@Fmt.Money(i.Balance)</td>
+                <td class="no-print">@if (remind != null) { <a href="@remind" target="_blank" rel="noopener" class="btn btn-sm btn-outline-success"><i class="bi bi-whatsapp"></i> Remind</a> }</td>
+            </tr>
+        }
+        @if (!coming.Any()) { <tr><td colspan="8" class="text-muted">No payments are due in the next @DuesPage.ComingDays days.</td></tr> }
+        </tbody>
+        <tfoot class="table-light fw-bold"><tr><td colspan="6">Total</td><td class="text-end">@Fmt.Money(coming.Sum(x => x.Item.Balance))</td><td class="no-print"></td></tr></tfoot>
+    </table>
+}
+else
+{
+    <table class="table table-sm table-striped align-middle" id="all">
+        <thead class="table-dark"><tr><th>Customer</th><th>Plot</th><th>Agreement</th><th class="text-end">Sale amount (₹)</th><th class="text-end">Paid (₹)</th><th class="text-end">Pending (₹)</th><th class="text-end">Overdue (₹)</th><th>Next due</th><th class="no-print"></th></tr></thead>
+        <tbody>
+        @foreach (var p in Model.Plots)
+        {
+            <tr>
+                <td><a asp-controller="Customers" asp-action="Details" asp-route-id="@p.Customer.Id">@p.Customer.Name</a></td><td>@p.Line.PlotLabel</td>
+                <td class="text-nowrap">@(p.Start == null && p.End == null ? "-" : (p.Start == null ? "…" : Fmt.Date(p.Start)) + " to " + (p.End == null ? "…" : Fmt.Date(p.End)))</td>
+                <td class="text-end">@Fmt.Money(p.Line.Actual)</td><td class="text-end">@Fmt.Money(p.Line.Paid)</td><td class="text-end">@Fmt.Money(p.Line.Pending)</td>
+                <td class="text-end @(p.Overdue > 0 ? "text-danger fw-bold" : "")">@Fmt.Money(p.Overdue)</td>
+                <td>@(p.Line.Actual <= 0 ? "Sale amount missing" : p.Line.Pending <= 0 ? "Fully paid" : p.Next != null ? $"{Fmt.Date(p.Next.DueDate)} – ₹ {Fmt.Money(p.Next.Balance)}" : p.NoDate > 0 ? "No due date" : "-")</td>
+                <td class="no-print"><a asp-action="Plan" asp-route-id="@p.Line.SaleId" class="btn btn-sm btn-outline-secondary text-nowrap">@(p.Plan.Count > 0 ? "Payment plan" : "Set due date")</a></td>
+            </tr>
+        }
+        @if (!Model.Plots.Any()) { <tr><td colspan="9" class="text-muted">No plots have been mapped to customers in this layout yet.</td></tr> }
+        </tbody>
+    </table>
+}
+</div>

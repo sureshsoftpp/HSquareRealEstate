@@ -1,0 +1,188 @@
+@using HSquare.Web.Data
+@using HSquare.Web.ViewModels
+@using System.Text.Json
+@model PlotDues
+@{
+    var l = Model.Line;
+    ViewData["Title"] = "Payment plan – Plot " + l.PlotLabel;
+    var web = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+    string Iso(DateTime? d) => d?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+    var lines = ((List<PlanLine>)ViewBag.Lines).Select(x => new { date = Iso(x.DueDate), x.Amount, x.Remarks });
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h4 class="mb-0"><i class="bi bi-calendar-check"></i> Payment plan – Plot @l.PlotLabel</h4>
+        <div class="text-muted small"><a asp-controller="Customers" asp-action="Details" asp-route-id="@Model.Customer.Id">@Model.Customer.Name</a> @(string.IsNullOrEmpty(Model.Customer.Mobile) ? "" : "· " + Model.Customer.Mobile) · Layout: @l.LayoutName</div>
+    </div>
+    <div class="d-flex flex-wrap gap-2 no-print">
+        <a asp-controller="CustomerTransactions" asp-action="Create" asp-route-customerId="@Model.Customer.Id" asp-route-plotId="@l.PlotId" class="btn btn-sm btn-primary"><i class="bi bi-cash-coin"></i> Record receipt</a>
+        <a asp-controller="CustomerPlotMappings" asp-action="Edit" asp-route-id="@l.MappingId" class="btn btn-sm btn-outline-secondary">Open mapping</a>
+        <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Payment Dues</a>
+    </div>
+</div>
+
+<div class="row g-2 mb-3">
+    <div class="col-6 col-lg"><div class="amount-box"><div class="label">Sale Amount</div><div class="value">₹ @Fmt.Money(l.Actual)</div></div></div>
+    <div class="col-6 col-lg"><div class="amount-box"><div class="label">Paid</div><div class="value text-success">₹ @Fmt.Money(l.Paid)</div></div></div>
+    <div class="col-6 col-lg"><div class="amount-box"><div class="label">Pending</div><div class="value">₹ @Fmt.Money(l.Pending)</div></div></div>
+    <div class="col-6 col-lg"><div class="amount-box"><div class="label">Overdue</div><div class="value @(Model.Overdue > 0 ? "text-danger" : "")">₹ @Fmt.Money(Model.Overdue)</div></div></div>
+    <div class="col-12 col-lg"><div class="amount-box"><div class="label">Agreement</div>
+        <div class="fw-semibold">@if (Model.Start == null && Model.End == null) { <a asp-controller="CustomerPlotMappings" asp-action="Edit" asp-route-id="@l.MappingId" asp-fragment="AgreementStart">Enter the dates</a> } else { @($"{(Model.Start == null ? "…" : Fmt.Date(Model.Start))} to {(Model.End == null ? "…" : Fmt.Date(Model.End))}") }</div></div></div>
+</div>
+
+@if (l.Actual <= 0)
+{
+    <div class="alert alert-warning">This plot has no sale amount. <a asp-controller="CustomerPlotMappings" asp-action="Edit" asp-route-id="@l.MappingId">Enter it in the mapping</a> first.</div>
+    return;
+}
+@if (Model.Plan.Count > 0 && (Model.PlanTooHigh || Model.PlanOutsideAgreement))
+{
+    <div class="alert alert-warning py-2">This plan no longer matches the sale amount or the agreement dates. Please correct it and save.</div>
+}
+
+@if (Model.Plan.Count == 0 && (l.Pending > 0 || l.NextDueDate != null))
+{
+    var due = l.NextDueDate == null ? null : Model.Items.FirstOrDefault(i => i.Balance > 0 && i.Remarks == "Next payment");
+    <form method="post" asp-action="NextDate" asp-route-id="@l.SaleId" id="nextForm" class="card shadow-sm mb-3 no-print"><div class="card-body">
+        <h6>Next payment <small class="text-muted fw-normal">– only the next date, without a full plan</small></h6>
+        <div class="row g-2 align-items-end">
+            <div class="col-6 col-md-3"><label for="nDate" class="form-label small mb-1">Next payment due date</label><input id="nDate" name="date" type="date" value="@Iso(due?.DueDate)" class="form-control form-control-sm" /></div>
+            <div class="col-6 col-md-3"><label for="nAmount" class="form-label small mb-1">Amount (₹)</label><input id="nAmount" name="amount" type="number" step="0.01" min="0.01" value="@(l.NextDueTotal == null ? null : due?.Balance.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture))" placeholder="All pending" class="form-control form-control-sm" /></div>
+            <div class="col-12 col-md-auto"><button type="submit" class="btn btn-sm btn-success">Save next date</button></div>
+        </div>
+        <div class="form-text">Leave the amount empty if all the pending money is due on that date. To remove the date, empty both boxes and save.</div>
+    </div></form>
+}
+<div class="card shadow-sm mb-3 no-print"><div class="card-body">
+    <h6>@(Model.Plan.Count == 0 ? "Or make a full payment plan" : "Make a plan")</h6>
+    <div class="row g-2 align-items-end">
+        <div class="col-6 col-md-2"><label for="gAdvance" class="form-label small mb-1">Advance (₹)</label><input id="gAdvance" type="number" step="0.01" min="0" class="form-control form-control-sm" /></div>
+        <div class="col-6 col-md-2"><label for="gAdvanceOn" class="form-label small mb-1">Advance on</label><input id="gAdvanceOn" type="date" class="form-control form-control-sm" /></div>
+        <div class="col-6 col-md-2"><label for="gEvery" class="form-label small mb-1">Installment every</label>
+            <select id="gEvery" class="form-select form-select-sm"><option value="1">1 month</option><option value="2">2 months</option><option value="3">3 months</option><option value="6">6 months</option><option value="12">1 year</option></select></div>
+        <div class="col-6 col-md-2"><label for="gFirst" class="form-label small mb-1">First installment on</label><input id="gFirst" type="date" class="form-control form-control-sm" /></div>
+        <div class="col-6 col-md-2"><label for="gCount" class="form-label small mb-1">No. of installments</label><input id="gCount" type="number" min="1" max="119" step="1" class="form-control form-control-sm" /></div>
+        <div class="col-6 col-md-2"><button type="button" id="gMake" class="btn btn-sm btn-outline-primary w-100">Make plan</button></div>
+    </div>
+    <div class="form-text">The rest after the advance is split equally. You can change any date or amount below before saving.</div>
+</div></div>
+
+<form method="post" asp-action="Plan" asp-route-id="@l.SaleId" id="planForm">
+    <div asp-validation-summary="All" class="text-danger"></div>
+    <div class="card shadow-sm"><div class="card-body">
+        <div class="table-responsive">
+        <table class="table table-sm align-middle detail-table mb-2">
+            <thead class="table-dark"><tr><th>No.</th><th>Due Date</th><th>Amount (₹)</th><th>Remarks</th><th class="text-end">Paid (₹)</th><th class="text-end">Balance (₹)</th><th>Status</th><th></th></tr></thead>
+            <tbody id="lines"></tbody>
+            <tfoot class="table-light fw-bold"><tr><td colspan="2">Total of plan</td><td class="text-end" id="sumPlan"></td><td colspan="5" id="note" class="fw-normal"></td></tr></tfoot>
+        </table>
+        </div>
+        <button type="button" id="lineAdd" class="btn btn-sm btn-outline-primary no-print"><i class="bi bi-plus-lg"></i> Add payment</button>
+        <div class="form-text">Receipts always pay the oldest due date first. A payment is overdue from the day after its due date.</div>
+    </div></div>
+    <div class="mt-3 mb-4 no-print">
+        <button type="submit" class="btn btn-success">Save plan</button>
+        <button type="button" class="btn btn-outline-secondary" onclick="window.print()">Print</button>
+        @if (Model.Plan.Count > 0) { <button type="submit" form="deleteForm" class="btn btn-outline-danger" onclick="return confirm('Delete this payment plan? Receipts are not changed.');">Delete plan</button> }
+    </div>
+</form>
+<form id="deleteForm" asp-action="DeletePlan" asp-route-id="@l.SaleId" method="post"></form>
+
+<script>
+(function () {
+    var posted = @Html.Raw(JsonSerializer.Serialize(lines, web));
+    var c = @Html.Raw(JsonSerializer.Serialize(new { actual = l.Actual, paid = l.Paid, start = Iso(Model.Start), end = Iso(Model.End), today = Iso(Model.Today), sale = Iso(l.SaleDate), next = Model.Plan.Count == 0 ? Iso(l.NextDueDate) : null, nextTotal = l.NextDueTotal }, web));
+    var $ = function (id) { return document.getElementById(id); }, body = $('lines'), n = 0;
+    var money = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    var P = function (v) { return Math.round((+v || 0) * 100); }, show = function (p) { return money.format(p / 100); };   // paise, so sums are exact
+    var months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    function text(iso) { var d = iso.split('-'); return d[2] + '-' + months[d[1] - 1] + '-' + d[0]; }
+    function addMonths(iso, k) {                                  // 31-Jan + 1 month = 28-Feb
+        var d = iso.split('-').map(Number), m = d[1] - 1 + k, y = d[0] + Math.floor(m / 12); m = ((m % 12) + 12) % 12;
+        var day = Math.min(d[2], new Date(Date.UTC(y, m + 1, 0)).getUTCDate());
+        return String(y).padStart(4, '0') + '-' + String(m + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+    }
+
+    function addLine(line) {
+        var tr = body.insertRow(), key = 'Lines[' + n + '].';
+        function cell(cls) { var td = tr.insertCell(); if (cls) td.className = cls; return td; }
+        function input(td, name, value, attrs) { var i = document.createElement('input'); i.name = name; i.value = value == null ? '' : value; for (var k in attrs) i.setAttribute(k, attrs[k]); td.appendChild(i); i.addEventListener('input', refresh); return i; }
+        var first = cell(); tr.no = first.appendChild(document.createElement('span')); input(first, 'Lines.Index', n++, { type: 'hidden' });
+        var limits = { type: 'date', required: '', 'class': 'form-control form-control-sm', 'aria-label': 'Due date' }; if (c.start) limits.min = c.start; if (c.end) limits.max = c.end;
+        tr.date = input(cell(), key + 'DueDate', line.date, limits);
+        tr.amount = input(cell(), key + 'Amount', line.amount, { type: 'number', step: '0.01', min: '0.01', required: '', 'class': 'form-control form-control-sm text-end', 'aria-label': 'Amount' });
+        input(cell(), key + 'Remarks', line.remarks, { maxlength: 200, 'class': 'form-control form-control-sm', 'aria-label': 'Remarks' });
+        tr.paid = cell('text-end'); tr.balance = cell('text-end'); tr.status = cell();
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-sm btn-outline-danger no-print'; b.textContent = 'Remove';
+        b.addEventListener('click', function () { tr.remove(); refresh(); }); cell().appendChild(b);
+    }
+
+    function dropRest() { body.querySelectorAll('.rest-row').forEach(function (r) { r.remove(); }); }
+
+    // The same rules as Data/DueLedger.cs, so that changes show at once. The rest of the plan is the last row.
+    function refresh() {
+        dropRest();
+        var rows = Array.from(body.rows), total = rows.reduce(function (s, r) { return s + P(r.amount.value); }, 0), rest = P(c.actual) - total, paid = Math.max(0, P(c.paid));
+        rows.forEach(function (r, i) { r.no.textContent = i + 1; });
+        $('sumPlan').textContent = show(total);
+        $('note').className = 'fw-normal ' + (rest < 0 || (rest > 0 && rows.length && !c.end) ? 'text-danger' : 'text-muted');
+        $('note').textContent = rest < 0 ? '₹ ' + show(-rest) + ' more than the sale amount.' : rest > 0 && rows.length && !c.end ? '₹ ' + show(rest) + ' less than the sale amount.' : rest === 0 ? 'Equal to the sale amount.' : '';
+        var items = rows.map(function (r) { return { date: r.date.value, amount: P(r.amount.value), row: r }; });
+        function addRest(date, amount, remark) {
+            var tr = body.insertRow(); tr.className = 'rest-row text-muted';
+            ['', date ? text(date) : 'No date', show(amount), remark].forEach(function (t, i) { var td = tr.insertCell(); td.textContent = t; if (i === 2) td.className = 'text-end'; });
+            tr.paid = tr.insertCell(); tr.balance = tr.insertCell(); tr.paid.className = tr.balance.className = 'text-end'; tr.status = tr.insertCell(); tr.insertCell();
+            items.push({ date: date || '', amount: amount, row: tr });
+        }
+        if (rest > 0 && !rows.length && c.next) {
+            var first = c.nextTotal == null ? rest : Math.min(rest, P(c.nextTotal)), end = c.end && c.end < c.next ? c.next : c.end;
+            if (first > 0) addRest(c.next, first, 'Paid before + next payment');
+            if (rest > first) addRest(end, rest - first, end ? 'Balance' : 'Balance, no date yet');
+        }
+        else if (rest > 0 && (c.end || !rows.length)) addRest(c.end, rest, rows.length ? 'Balance, due on the agreement end date' : c.end ? 'Full amount, due on the agreement end date' : 'No plan yet');
+        items.map(function (x, i) { x.i = i; return x; }).sort(function (a, b) { var x = a.date || '9999', y = b.date || '9999'; return x < y ? -1 : x > y ? 1 : a.i - b.i; }).forEach(function (x) {
+            var p = Math.min(paid, x.amount), left = x.amount - p; paid -= p;
+            x.row.paid.textContent = show(p); x.row.balance.textContent = show(left);
+            var s = x.amount === 0 ? ['', ''] : left === 0 ? ['Paid', 'text-bg-success'] : x.date && x.date < c.today ? ['Overdue', 'text-bg-danger'] : x.date === c.today ? ['Due today', 'text-bg-warning'] : p > 0 ? ['Part paid', 'text-bg-primary'] : ['Not due yet', 'text-bg-light'];
+            x.row.status.innerHTML = ''; var b = document.createElement('span'); b.className = 'badge ' + s[1]; b.textContent = s[0]; x.row.status.appendChild(b);
+        });
+    }
+
+    // ---- Make plan
+    function suggestCount() {
+        var first = $('gFirst').value, every = +$('gEvery').value, k = 1;
+        if (!c.end || !first) return;
+        while (k < 119 && addMonths(first, k * every) <= c.end) k++;
+        $('gCount').value = k;
+    }
+    function suggestFirst() {
+        var f = addMonths($('gAdvanceOn').value || c.today, +$('gEvery').value);
+        $('gFirst').value = c.end && f > c.end ? c.end : f;
+        suggestCount();
+    }
+    $('gAdvance').value = c.paid > 0 && c.paid < c.actual ? c.paid : '';
+    $('gAdvanceOn').value = c.start || c.sale;
+    $('gCount').value = 12; suggestFirst();
+    $('gEvery').addEventListener('change', suggestFirst); $('gAdvanceOn').addEventListener('change', suggestFirst); $('gFirst').addEventListener('change', suggestCount);
+    $('gMake').addEventListener('click', function () {
+        var advance = P($('gAdvance').value), count = Math.floor(+$('gCount').value), first = $('gFirst').value, every = +$('gEvery').value, rest = P(c.actual) - advance;
+        if (advance < 0 || (advance > 0 && !$('gAdvanceOn').value)) return alert('Enter the advance amount and its date.');
+        if (rest <= 0) return alert('The advance must be less than the sale amount.');
+        if (!first) return alert('Enter the date of the first installment.');
+        if (!(count >= 1 && count <= 119)) return alert('Enter 1 to 119 installments.');
+        var last = addMonths(first, (count - 1) * every);
+        if (c.end && last > c.end) return alert('The last installment (' + text(last) + ') is after the agreement end date (' + text(c.end) + '). Choose fewer installments, or change the end date in the mapping.');
+        var each = Math.floor(rest / count / 100) * 100; if (!each) each = Math.floor(rest / count);   // whole rupees; the last one takes the difference
+        if (!each) return alert('Too many installments for this amount.');
+        if (Array.from(body.rows).some(function (r) { return r.amount; }) && !confirm('Replace the payments below with a new plan?')) return;
+        body.innerHTML = '';
+        if (advance > 0) addLine({ date: $('gAdvanceOn').value, amount: advance / 100, remarks: 'Advance' });
+        for (var k = 0; k < count; k++) addLine({ date: addMonths(first, k * every), amount: (k === count - 1 ? rest - each * (count - 1) : each) / 100, remarks: 'Installment ' + (k + 1) });
+        refresh();
+    });
+    $('lineAdd').addEventListener('click', function () { dropRest(); addLine({}); refresh(); });
+    $('planForm').addEventListener('submit', function (e) { if (!body.querySelector('input')) { e.preventDefault(); alert('Add at least one payment, or use Make plan.'); } });
+
+    posted.forEach(addLine); refresh();
+})();
+</script>

@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HSquare.Web.Data;
 
-/// <summary>Builds the per-plot status / customer / collection data for the dashboard grid and the layout plan.</summary>
+/// <summary>Builds the per-plot status / customer / collection data for the dashboard counts, the plot grid and the layout plan.</summary>
 public static class PlanData
 {
     /// <param name="brokerId">When set (broker portal), customer and money details are returned only for that broker's own customers.</param>

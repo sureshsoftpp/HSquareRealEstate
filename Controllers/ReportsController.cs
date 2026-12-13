@@ -13,7 +13,7 @@ namespace HSquare.Web.Controllers;
 [Authorize(Roles = Roles.Finance)]
 public class ReportsController : Controller
 {
-    private const string OwnerCategory = "Owner Payment (Land)";
+    private const string OwnerCategory = "Owner Payment (Land)", CommissionCategory = "Agent Commission", ExtraCategory = "Extra Paid on Loans";
     private readonly AppDbContext _db;
     public ReportsController(AppDbContext db) { _db = db; }
 
@@ -74,7 +74,7 @@ public class ReportsController : Controller
                 });
         }
 
-        // Expenses (not shown when filtering by a customer)
+        // Expenses (not shown when filtering by a customer). Without filters the totals are those of Partnership (PartnerLedger).
         if (f.Type != "Income" && !f.CustomerId.HasValue)
         {
             var q = _db.Expenses.AsNoTracking().Where(e => e.LayoutId == layoutId).AsQueryable();
@@ -89,7 +89,26 @@ public class ReportsController : Controller
                     Reference = Join(e.ExpenseCode, e.ReferenceBillNo), Remarks = Join(e.Description, e.Remarks), Expense = e.Amount
                 });
 
-            if (f.IncludeOwner)
+            var cq = _db.BrokerCommissionPayments.AsNoTracking().Where(p => p.LayoutId == layoutId);
+            if (f.From.HasValue) cq = cq.Where(p => p.Date >= f.From.Value);
+            if (f.To.HasValue) cq = cq.Where(p => p.Date <= f.To.Value);
+            if (!string.IsNullOrEmpty(f.Mode)) cq = cq.Where(p => p.PaymentMode == f.Mode);
+            foreach (var p in await cq.Include(p => p.BrokerCommission.Broker).Include(p => p.BrokerCommission.Customer).Include(p => p.BrokerCommission.Plot).ToListAsync())
+                rows.Add(new ReportRow
+                {
+                    Date = p.Date, Kind = "Expense", Category = CommissionCategory, Party = p.BrokerCommission.Broker?.Name, Mode = p.PaymentMode, Reference = p.Reference,
+                    Remarks = Join(p.BrokerCommission.Plot == null ? null : "Plot " + p.BrokerCommission.Plot.Label, p.BrokerCommission.Customer?.Name, p.Remarks), Expense = p.Amount
+                });
+
+            // Only the extra (interest / profit share) is an expense; borrowed money that is returned is not. The dates are filtered after the
+            // extra is worked out, as it depends on all earlier returns.
+            var people = await _db.FinancePeople.AsNoTracking().Include(p => p.Transactions).Where(p => p.LayoutId == layoutId).ToListAsync();
+            foreach (var p in people.Where(p => p.IsLender))
+                foreach (var (t, extra) in FundingLedger.ExtraEntries(p))
+                    if (!(t.Date < f.From) && !(t.Date > f.To) && (string.IsNullOrEmpty(f.Mode) || t.PaymentMode == f.Mode))
+                        rows.Add(new ReportRow { Date = t.Date, Kind = "Expense", Category = ExtraCategory, Party = p.PersonName, Mode = t.PaymentMode, Remarks = t.Remarks, Expense = extra });
+
+            if (!f.WithoutOwner)
             {
                 var oq = _db.OwnerPayments.AsNoTracking().Where(o => o.LayoutId == layoutId).AsQueryable();
                 if (f.From.HasValue) oq = oq.Where(o => o.Date >= f.From.Value);
@@ -127,7 +146,7 @@ public class ReportsController : Controller
             .OrderBy(x => x.Month).ToList();
 
         vm.Customers = await _db.Customers.AsNoTracking().Where(c => c.Sales.Any(s => s.LayoutId == layoutId) || c.Transactions.Any(t => t.LayoutId == layoutId)).OrderBy(c => c.Name).ToListAsync();
-        vm.Categories = Lists.CustomerTxnTypes.Concat(Lists.ExpenseCategories).Append(OwnerCategory).Distinct().OrderBy(x => x).ToList();
+        vm.Categories = Lists.CustomerTxnTypes.Concat(Lists.ExpenseCategories).Append(OwnerCategory).Append(CommissionCategory).Append(ExtraCategory).Distinct().OrderBy(x => x).ToList();
         return vm;
     }
 
@@ -160,7 +179,7 @@ public class ReportsController : Controller
         if (!string.IsNullOrWhiteSpace(f.Mode)) crit.Add("Mode: " + f.Mode);
         if (f.CustomerId.HasValue) crit.Add("Customer: " + vm.Customers.FirstOrDefault(c => c.Id == f.CustomerId)?.Name);
         if (!string.IsNullOrWhiteSpace(f.Search)) crit.Add("Search: " + f.Search);
-        if (f.IncludeOwner) crit.Add("Includes owner payments");
+        if (f.WithoutOwner) crit.Add("Without owner (land) payments");
 
         var sb = new StringBuilder();
         sb.Append("<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Income and Expense Report</title>");

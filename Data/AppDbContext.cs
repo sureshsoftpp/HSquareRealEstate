@@ -14,7 +14,9 @@ public class AppDbContext : DbContext
     public DbSet<Plot> Plots { get; set; }
     public DbSet<Customer> Customers { get; set; }
     public DbSet<CustomerPlotMapping> CustomerPlotMappings { get; set; }
+    public DbSet<MappingFile> MappingFiles { get; set; }
     public DbSet<PlotSale> PlotSales { get; set; }
+    public DbSet<PlotInstallment> PlotInstallments { get; set; }
     public DbSet<CustomerTransaction> CustomerTransactions { get; set; }
     public DbSet<Expense> Expenses { get; set; }
 
@@ -23,6 +25,9 @@ public class AppDbContext : DbContext
     public DbSet<BrokerCommission> BrokerCommissions { get; set; }
     public DbSet<BrokerCommissionPayment> BrokerCommissionPayments { get; set; }
     public DbSet<Enquiry> Enquiries { get; set; }
+    public DbSet<Partner> Partners { get; set; }
+    public DbSet<LayoutPartner> LayoutPartners { get; set; }
+    public DbSet<CompanyInfo> CompanyInfos { get; set; }
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -31,6 +36,12 @@ public class AppDbContext : DbContext
         b.Entity<BrokerCommission>().ToTable("BrokerCommission");
         b.Entity<BrokerCommissionPayment>().ToTable("BrokerCommissionPayment");
         b.Entity<Enquiry>().ToTable("Enquiry");
+        b.Entity<CompanyInfo>().ToTable("CompanyInfo");
+        b.Entity<Partner>().ToTable("Partner");
+        b.Entity<LayoutPartner>().ToTable("LayoutPartner");
+        b.Entity<LayoutPartner>().HasIndex(x => new { x.LayoutId, x.PartnerId }).IsUnique().HasDatabaseName("UX_LayoutPartner_Layout_Partner");
+        b.Entity<LayoutPartner>().HasOne(x => x.Layout).WithMany().HasForeignKey(x => x.LayoutId);
+        b.Entity<LayoutPartner>().HasOne(x => x.Partner).WithMany(x => x.Layouts).HasForeignKey(x => x.PartnerId);
         b.Entity<AppUser>().HasIndex(x => x.UserName).IsUnique().HasDatabaseName("UX_AppUser_UserName");
 
         // One plot can have one active customer only (enforced in the database too).
@@ -39,6 +50,10 @@ public class AppDbContext : DbContext
         var plotIdx = b.Entity<PlotSale>().HasIndex(x => x.ActivePlotId).IsUnique().HasDatabaseName("UX_PlotSale_ActivePlotId");
         if (sqlServer) plotIdx.HasFilter("[ActivePlotId] IS NOT NULL");
         b.Entity<CustomerPlotMapping>().ToTable("CustomerPlotMapping");
+        b.Entity<MappingFile>().ToTable("MappingFile");
+        b.Entity<MappingFile>().HasOne(x => x.Mapping).WithMany(x => x.Files).HasForeignKey(x => x.MappingId);
+        b.Entity<PlotInstallment>().ToTable("PlotInstallment");
+        b.Entity<PlotInstallment>().HasOne(x => x.PlotSale).WithMany().HasForeignKey(x => x.PlotSaleId);
         b.Entity<PlotSale>().HasOne(x => x.Mapping).WithMany(x => x.Sales).HasForeignKey(x => x.MappingId);
         b.Entity<PropertyLayout>().ToTable("PropertyLayout");
         b.Entity<FinancePerson>().ToTable("FinancePerson");

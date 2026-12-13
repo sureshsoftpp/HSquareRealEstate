@@ -1,13 +1,13 @@
 @using Microsoft.AspNetCore.Http
 @using Microsoft.EntityFrameworkCore
-@inject Microsoft.Extensions.Configuration.IConfiguration Config
+@inject SiteInfo Site
 @inject HSquare.Web.Data.AppDbContext Db
 @{
     var isAdmin = User.IsInRole(Roles.Admin);
     var isFinance = isAdmin || User.IsInRole(Roles.Accountant);
     var isBroker = User.IsInRole(Roles.Broker);
-    var companyName = Config["Company:Name"] ?? "H Square Real Estate";
-    var logoUrl = Config["Company:LogoUrl"] ?? "/images/logo.svg";
+    var companyName = Site.Name;
+    var logoUrl = Site.LogoUrl;
     var ctrl = ViewContext.RouteData.Values["controller"]?.ToString();
     var act = ViewContext.RouteData.Values["action"]?.ToString();
     string Active(string c, string a = null) => (string.Equals(c, ctrl, StringComparison.OrdinalIgnoreCase) && (a == null || string.Equals(a, act, StringComparison.OrdinalIgnoreCase))) ? "active" : "";
@@ -65,23 +65,59 @@
   <nav id="sidebar" class="app-sidebar collapse d-lg-block no-print">
     @if (isFinance)
     {
-      <div class="section">Administration</div>
-      <a class="nav-link @Active("Home")" asp-controller="Home" asp-action="Index"><i class="bi bi-speedometer2"></i>Dashboard</a>
-      <a class="nav-link @Active("Enquiries")" asp-controller="Enquiries" asp-action="Index"><i class="bi bi-chat-left-text"></i>Website Enquiries @if (newEnquiries > 0) { <span class="badge bg-warning text-dark">@newEnquiries</span> }</a>
-      @if (isAdmin) { <a class="nav-link @Active("Property")" asp-controller="Property" asp-action="Index"><i class="bi bi-map"></i>Layout Master</a><a class="nav-link @Active("LayoutPlan") ps-5 small" asp-controller="LayoutPlan" asp-action="Upload">Layout Plan</a> }
-      <a class="nav-link @Active("Plots")" asp-controller="Plots" asp-action="Index"><i class="bi bi-grid-3x3-gap"></i>Plot Master</a>
-      <a class="nav-link @Active("Customers")" asp-controller="Customers" asp-action="Index"><i class="bi bi-people"></i>Customer Master</a>
-      <a class="nav-link @Active("CustomerPlotMappings")" asp-controller="CustomerPlotMappings" asp-action="Index"><i class="bi bi-house-check"></i>Customer and Plot Mapping</a>
-      <a class="nav-link @Active("CustomerTransactions")" asp-controller="CustomerTransactions" asp-action="Index"><i class="bi bi-cash-coin"></i>Customer Transactions</a>
-      @if (isAdmin) { <a class="nav-link @Active("Brokers")" asp-controller="Brokers" asp-action="Index"><i class="bi bi-person-badge"></i>Agent Master</a> }
-      <a class="nav-link @Active("BrokerCommissions")" asp-controller="BrokerCommissions" asp-action="Index"><i class="bi bi-percent"></i>Agent Commission</a>
-      <a class="nav-link @Active("OwnerPayments")" asp-controller="OwnerPayments" asp-action="Index"><i class="bi bi-bank"></i>Owner Payments</a>
-      <a class="nav-link @Active("Expenses")" asp-controller="Expenses" asp-action="Index"><i class="bi bi-receipt"></i>Expenses</a>
-      <a class="nav-link @Active("FinanceTransactions")" asp-controller="FinanceTransactions" asp-action="Index"><i class="bi bi-piggy-bank"></i>Project Funding</a>
-      <a class="nav-link @Active("FinancePersons") ps-5 small" asp-controller="FinancePersons" asp-action="Index">Funding Persons</a>
-      <a class="nav-link @Active("Reports")" asp-controller="Reports" asp-action="Index"><i class="bi bi-file-earmark-bar-graph"></i>Reports</a>
-      @if (isAdmin) { <a class="nav-link @Active("Users")" asp-controller="Users" asp-action="Index"><i class="bi bi-shield-lock"></i>User Management</a> }
-      <a class="nav-link @Active("Layouts")" asp-controller="Layouts" asp-action="Select"><i class="bi bi-arrow-left-right"></i>Switch Layout</a>
+      <a class="nav-link mt-2 @Active("Home")" asp-controller="Home" asp-action="Index"><i class="bi bi-speedometer2"></i>Dashboard</a>
+      <details class="menu-group" data-key="layout" open>
+        <summary class="section">Layout &amp; Plots</summary>
+        @if (isAdmin) { <a class="nav-link @Active("Property")" asp-controller="Property" asp-action="Index"><i class="bi bi-map"></i>Layout Master</a><a class="nav-link @Active("LayoutPlan")" asp-controller="LayoutPlan" asp-action="Upload"><i class="bi bi-image"></i>Layout Plan</a> }
+        <a class="nav-link @Active("LayoutView")" asp-controller="LayoutView" asp-action="Index"><i class="bi bi-pin-map"></i>Plan / Grid View</a>
+        <a class="nav-link @Active("Plots")" asp-controller="Plots" asp-action="Index"><i class="bi bi-grid-3x3-gap"></i>Plot Master</a>
+      </details>
+      <details class="menu-group" data-key="customers" open>
+        <summary class="section">Customers &amp; Sales @if (newEnquiries > 0) { <span class="badge bg-warning text-dark" title="New website enquiries">@newEnquiries</span> }</summary>
+        <a class="nav-link @Active("Enquiries")" asp-controller="Enquiries" asp-action="Index"><i class="bi bi-chat-left-text"></i>Website Enquiries @if (newEnquiries > 0) { <span class="badge bg-warning text-dark">@newEnquiries</span> }</a>
+        <a class="nav-link @Active("Customers")" asp-controller="Customers" asp-action="Index"><i class="bi bi-people"></i>Customer Master</a>
+        <a class="nav-link @Active("CustomerPlotMappings")" asp-controller="CustomerPlotMappings" asp-action="Index"><i class="bi bi-house-check"></i>Customer and Plot Mapping</a>
+        <a class="nav-link @Active("CustomerTransactions")" asp-controller="CustomerTransactions" asp-action="Index"><i class="bi bi-cash-coin"></i>Customer Transactions</a>
+        <a class="nav-link @Active("PaymentDues")" asp-controller="PaymentDues" asp-action="Index"><i class="bi bi-calendar-check"></i>Payment Dues</a>
+        <a class="nav-link @Active("Registrations")" asp-controller="Registrations" asp-action="Index"><i class="bi bi-journal-check"></i>Registration</a>
+      </details>
+      <details class="menu-group" data-key="agents" open>
+        <summary class="section">Agents</summary>
+        @if (isAdmin) { <a class="nav-link @Active("Brokers")" asp-controller="Brokers" asp-action="Index"><i class="bi bi-person-badge"></i>Agent Master</a> }
+        <a class="nav-link @Active("BrokerCommissions")" asp-controller="BrokerCommissions" asp-action="Index"><i class="bi bi-percent"></i>Agent Commission</a>
+      </details>
+      <details class="menu-group" data-key="payments" open>
+        <summary class="section">Payments</summary>
+        <a class="nav-link @Active("OwnerPayments")" asp-controller="OwnerPayments" asp-action="Index"><i class="bi bi-bank"></i>Owner Payments</a>
+        <a class="nav-link @Active("Expenses")" asp-controller="Expenses" asp-action="Index"><i class="bi bi-receipt"></i>Expenses</a>
+      </details>
+      <details class="menu-group" data-key="funding" open>
+        <summary class="section">Funding &amp; Partners</summary>
+        <a class="nav-link @Active("ProjectFunding")" asp-controller="ProjectFunding" asp-action="Index"><i class="bi bi-piggy-bank"></i>Project Funding</a>
+        @if (isAdmin) { <a class="nav-link @Active("Partners")" asp-controller="Partners" asp-action="Index"><i class="bi bi-person-vcard"></i>Partner Master</a> }
+        <a class="nav-link @Active("Partnership")" asp-controller="Partnership" asp-action="Index"><i class="bi bi-pie-chart"></i>Partnership</a>
+      </details>
+      <details class="menu-group" data-key="settings" open>
+        <summary class="section">Reports &amp; Settings</summary>
+        <a class="nav-link @Active("Reports")" asp-controller="Reports" asp-action="Index"><i class="bi bi-file-earmark-bar-graph"></i>Reports</a>
+        @if (isAdmin) { <a class="nav-link @Active("Company")" asp-controller="Company" asp-action="Index"><i class="bi bi-building"></i>Company Info</a><a class="nav-link @Active("Users")" asp-controller="Users" asp-action="Index"><i class="bi bi-shield-lock"></i>User Management</a><a class="nav-link @Active("Backup")" asp-controller="Backup" asp-action="Index"><i class="bi bi-cloud-download"></i>Backup</a> }
+        <a class="nav-link @Active("Layouts")" asp-controller="Layouts" asp-action="Select"><i class="bi bi-arrow-left-right"></i>Switch Layout</a>
+      </details>
+      <script>
+      // Remembers the closed groups in this browser. The group of the open page is always shown.
+      (function () {
+        var key = 'hsquare.menu.closed', closed = [];
+        try { closed = JSON.parse(localStorage.getItem(key)) || []; } catch (e) { }
+        document.querySelectorAll('.menu-group').forEach(function (g) {
+          if (closed.indexOf(g.dataset.key) >= 0 && !g.querySelector('.active')) g.open = false;
+          g.querySelector('summary').addEventListener('click', function () {      // runs before the group opens or closes
+            closed = closed.filter(function (k) { return k !== g.dataset.key; });
+            if (g.open) closed.push(g.dataset.key);
+            try { localStorage.setItem(key, JSON.stringify(closed)); } catch (e) { }
+          });
+        });
+      })();
+      </script>
     }
     @if (isBroker)
     {

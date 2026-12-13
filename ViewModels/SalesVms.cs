@@ -21,6 +21,38 @@ public class MappingRow
 {
     public CustomerPlotMapping Mapping { get; set; }
     public SaleTotals Totals { get; set; }
+    /// <summary>Due dates of the active plots.</summary>
+    public List<PlotDues> Dues { get; set; } = new();
+}
+
+// ---------------------------------------------------------------- Payment Dues
+
+public class DuesPage
+{
+    public const string Overdue = "overdue", Coming = "coming", All = "all";
+    public const int ComingDays = 30;
+    public string Show { get; set; }
+    public List<PlotDues> Plots { get; set; } = new();
+    public DateTime Today { get; set; } = DateTime.Today;
+
+    /// <summary>Overdue plots per customer, the longest overdue first.</summary>
+    public List<List<PlotDues>> OverdueCustomers => Plots.Where(p => p.Overdue > 0).GroupBy(p => p.Customer.Id)
+        .Select(g => g.OrderBy(p => p.OverdueSince).ToList()).OrderBy(g => g[0].OverdueSince).ThenByDescending(g => g.Sum(p => p.Overdue)).ToList();
+
+    public List<(PlotDues Plot, DueItem Item)> ComingItems => DueLedger.Coming(Plots, ComingDays);
+}
+
+/// <summary>Posted payment plan of one plot.</summary>
+public class PlanForm
+{
+    public List<PlanLine> Lines { get; set; } = new();
+}
+
+public class PlanLine
+{
+    public DateTime? DueDate { get; set; }
+    public decimal? Amount { get; set; }
+    [StringLength(200)] public string Remarks { get; set; }
 }
 
 /// <summary>Posted header + detail of a mapping.</summary>
@@ -29,9 +61,13 @@ public class MappingForm
     public int Id { get; set; }
     public int CustomerId { get; set; }
     public DateTime MappingDate { get; set; } = DateTime.Today;
+    public DateTime? AgreementStart { get; set; }
+    public DateTime? AgreementEnd { get; set; }
     [StringLength(500)]
     public string Remarks { get; set; }
     public List<MappingLine> Lines { get; set; } = new();
+    /// <summary>New agreement files to add.</summary>
+    public List<IFormFile> Files { get; set; } = new();
 }
 
 public class MappingLine
@@ -57,6 +93,29 @@ public class MappingPlot
     public int? SaleId { get; set; }
 }
 
+// ---------------------------------------------------------------- Registration
+
+public class RegistrationRow
+{
+    public SaleLine Line { get; set; }
+    public Customer Customer { get; set; }
+    /// <summary>Fully paid but not registered yet.</summary>
+    public bool Ready => !Line.Registered && Line.Status == SalesLedger.Sold;
+}
+
+public class RegistrationPage
+{
+    public const string All = "all", Ready = "ready", Done = "registered";
+    public string Show { get; set; }
+    public List<RegistrationRow> Rows { get; set; } = new();
+    public List<RegistrationRow> Filter(string show) => Rows.Where(r => show switch
+    {
+        Ready => r.Ready,
+        Done => r.Line.Registered,
+        _ => true
+    }).ToList();
+}
+
 // ---------------------------------------------------------------- Customer Transactions
 
 /// <summary>Posted header (date, customer, plot) + detail (one or more payments).</summary>
@@ -67,6 +126,23 @@ public class ReceiptForm
     public int CustomerId { get; set; }
     public int PlotId { get; set; }
     public List<ReceiptLine> Lines { get; set; } = new();
+    /// <summary>New receipts only: when the customer pays next. Empty = keep what is set now.</summary>
+    public DateTime? NextDate { get; set; }
+    /// <summary>Empty = the whole pending amount.</summary>
+    public decimal? NextAmount { get; set; }
+}
+
+/// <summary>One receipt ready to print, with the position of the plot right after this payment.</summary>
+public class ReceiptPrint
+{
+    public CustomerTransaction Receipt { get; set; }
+    public string LayoutName { get; set; }
+    /// <summary>Sale amount, or null when the plot is no longer allotted to this customer (no balance is printed then).</summary>
+    public decimal? SaleAmount { get; set; }
+    /// <summary>Receipts for the plot up to and including this one, refunds deducted.</summary>
+    public decimal PaidSoFar { get; set; }
+    public decimal Balance => Math.Max(0, (SaleAmount ?? 0) - PaidSoFar);
+    public bool IsRefund => Receipt.Amount < 0;
 }
 
 public class ReceiptLine
@@ -77,5 +153,7 @@ public class ReceiptLine
     [StringLength(100)] public string ReferenceUtr { get; set; }
     public decimal? Amount { get; set; }
     [StringLength(150)] public string ReceivedBy { get; set; }
+    /// <summary>The partner who keeps the money. Null = joint fund.</summary>
+    public int? PartnerId { get; set; }
     [StringLength(500)] public string Remarks { get; set; }
 }

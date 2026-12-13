@@ -1,0 +1,48 @@
+@using HSquare.Web.ViewModels
+@inject SiteInfo company
+@model ReceiptPrint
+@{
+    var t = Model.Receipt;
+    var c = t.Customer;
+    var amount = Math.Abs(t.Amount);
+    var title = Model.IsRefund ? "Refund Voucher" : "Receipt";
+    ViewData["Title"] = $"{title} {t.ReceiptCode}";
+    var plot = t.Plot == null ? null : t.Plot.Label;
+
+    var message = $"Dear {c.Name},\n"
+        + (Model.IsRefund ? $"We have refunded ₹ {Fmt.Money(amount)}" : $"We have received your payment of ₹ {Fmt.Money(amount)}")
+        + $"{(plot == null ? "" : $" for Plot {plot}")}, {Model.LayoutName}.\n{title} No: {t.ReceiptCode}\nDate: {Fmt.Date(t.Date)}"
+        + (Model.SaleAmount == null ? "" : $"\nPaid so far: ₹ {Fmt.Money(Model.PaidSoFar)}\nBalance: ₹ {Fmt.Money(Model.Balance)}")
+        + $"\nThank you.\n- {company.Name}{(company.Phone == null ? "" : ", " + company.Phone)}";
+}
+<partial name="_PrintActions" model="@(new PrintActions { Title = $"{title} {t.ReceiptCode}", FileName = $"{title} {t.ReceiptCode} {c.Name}", Customer = c, Message = message, BackUrl = Url.Action("Index") })" />
+
+<div class="print-doc" id="receipt">
+    <partial name="_PrintHead" />
+    <h1>@title</h1>
+    <table class="facts">
+        <tr><td>@title No.</td><td><strong>@t.ReceiptCode</strong></td></tr>
+        <tr><td>Date</td><td>@Fmt.Date(t.Date)</td></tr>
+        <tr><td>@(Model.IsRefund ? "Paid to" : "Received from")</td><td><strong>@c.Name</strong>@(string.IsNullOrWhiteSpace(c.Mobile) ? "" : ", " + c.Mobile)@if (!string.IsNullOrWhiteSpace(c.Address)) { <div>@c.Address</div> }</td></tr>
+        <tr><td>Amount in words</td><td>@Fmt.Words(amount)</td></tr>
+        <tr><td>For</td><td>@string.Join(", ", new[] { t.TransactionType, plot == null ? null : "Plot " + plot, Model.LayoutName }.Where(x => !string.IsNullOrWhiteSpace(x)))</td></tr>
+        @if (!string.IsNullOrWhiteSpace(t.PaymentMode) || !string.IsNullOrWhiteSpace(t.ReferenceUtr))
+        {
+            <tr><td>Payment mode</td><td>@string.Join(", ", new[] { t.PaymentMode, string.IsNullOrWhiteSpace(t.ReferenceUtr) ? null : "Ref. " + t.ReferenceUtr }.Where(x => !string.IsNullOrWhiteSpace(x)))</td></tr>
+        }
+        @if (!string.IsNullOrWhiteSpace(t.ReceivedBy)) { <tr><td>@(Model.IsRefund ? "Paid by" : "Received by")</td><td>@t.ReceivedBy</td></tr> }
+    </table>
+    @if (Model.SaleAmount != null)
+    {
+        <table class="position"><tr>
+            <td><span>Sale amount</span>₹ @Fmt.Money(Model.SaleAmount)</td>
+            <td><span>Paid so far</span>₹ @Fmt.Money(Model.PaidSoFar)</td>
+            <td><span>Balance</span><strong>₹ @Fmt.Money(Model.Balance)</strong></td>
+        </tr></table>
+    }
+    <div class="bottom" data-keep>
+        <div><div class="amount">₹ @Fmt.Money(amount)</div>@if (t.PaymentMode == "Cheque" && !Model.IsRefund) { <div class="small mt-1">Valid only after the cheque is cleared.</div> }</div>
+        @if (Model.IsRefund) { <div class="sign"><div>Customer signature</div></div> }
+        <div class="sign">For @company.Name<div>Authorised signatory</div></div>
+    </div>
+</div>

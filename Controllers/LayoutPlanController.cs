@@ -23,7 +23,6 @@ public class LayoutPlanController : Controller
     public LayoutPlanController(AppDbContext db, IWebHostEnvironment env) { _db = db; _env = env; }
 
     private int? SessionLayoutId => int.TryParse(HttpContext.Session.GetString("LayoutId"), out var id) ? id : null;
-    private string PlanRoot => Path.Combine(_env.ContentRootPath, "App_Data");
 
     // ---------------------------------------------------------------- upload
 
@@ -46,27 +45,24 @@ public class LayoutPlanController : Controller
         if (image.Length > MaxImageBytes) return BadRequest(new { error = "The plan image is too large (max 40 MB)." });
         if (width < 50 || height < 50 || width > 12000 || height > 12000) return BadRequest(new { error = "Could not read the plan size." });
 
-        var imageExt = await DetectImage(image);
+        var imageExt = await UploadedFiles.DetectImageAsync(image);
         if (imageExt == null) return BadRequest(new { error = "Only PDF, PNG, JPG or WEBP plans can be uploaded." });
         string originalExt = null;
         if (original != null && original.Length > 0)
         {
             if (original.Length > MaxOriginalBytes) return BadRequest(new { error = "The original file is too large (max 60 MB)." });
-            originalExt = await IsPdf(original) ? ".pdf" : await DetectImage(original);
+            originalExt = await UploadedFiles.DetectAsync(original);
             if (originalExt == null) return BadRequest(new { error = "Only PDF, PNG, JPG or WEBP plans can be uploaded." });
         }
 
-        var dir = Path.Combine(PlanRoot, "plans", layout.Id.ToString(CultureInfo.InvariantCulture));
-        Directory.CreateDirectory(dir);
         var stamp = Guid.NewGuid().ToString("N");
         var imageRel = $"plans/{layout.Id.ToString(CultureInfo.InvariantCulture)}/plan-{stamp}{imageExt}";
-        await using (var fs = System.IO.File.Create(Path.Combine(PlanRoot, imageRel))) await image.CopyToAsync(fs);
+        await UploadedFiles.SaveAsync(_env, imageRel, image);
         string originalRel = null;
         if (originalExt != null)
         {
             originalRel = $"plans/{layout.Id.ToString(CultureInfo.InvariantCulture)}/original-{stamp}{originalExt}";
-            await using var fs = System.IO.File.Create(Path.Combine(PlanRoot, originalRel));
-            await original.CopyToAsync(fs);
+            await UploadedFiles.SaveAsync(_env, originalRel, original);
         }
 
         var oldFiles = new[] { layout.PlanImagePath, layout.PlanOriginalPath };
@@ -99,31 +95,31 @@ public class LayoutPlanController : Controller
         await _db.Plots.Where(p => p.LayoutId == id && p.PlanShape != null).ExecuteUpdateAsync(s => s.SetProperty(p => p.PlanShape, (string)null));
         await _db.SaveChangesAsync();
         foreach (var f in oldFiles) DeleteFile(f);
-        TempData["Message"] = "Layout plan removed. The dashboard shows the plot grid again.";
+        TempData["Message"] = "Layout plan removed. Plan / Grid View shows only the plot grid now.";
         return RedirectToAction(nameof(Upload), new { id });
     }
 
     // ---------------------------------------------------------------- files
 
-    /// <summary>The plan image: for everyone when the layout is on the public website, otherwise for signed-in users only.</summary>
-    [AllowAnonymous, HttpGet]
+    /// <summary>The plan image, for signed-in users only. The public website does not show plans.</summary>
+    [HttpGet]
     public async Task<IActionResult> Image(int id)
     {
         if (!await CanView(id)) return NotFound();
         var path = await _db.PropertyLayouts.Where(l => l.Id == id).Select(l => l.PlanImagePath).FirstOrDefaultAsync();
-        var full = SafeFullPath(path);
-        if (full == null || !System.IO.File.Exists(full)) return NotFound();
+        var full = UploadedFiles.Find(_env, "plans", path);
+        if (full == null) return NotFound();
         Response.Headers.CacheControl = "private, max-age=86400";
-        return PhysicalFile(full, ContentType(full));
+        return PhysicalFile(full, UploadedFiles.ContentType(full));
     }
 
     [Authorize(Roles = Roles.Finance), HttpGet]
     public async Task<IActionResult> Original(int id)
     {
         var layout = await _db.PropertyLayouts.AsNoTracking().FirstOrDefaultAsync(l => l.Id == id);
-        var full = SafeFullPath(layout?.PlanOriginalPath ?? layout?.PlanImagePath);
-        if (full == null || !System.IO.File.Exists(full)) return NotFound();
-        return PhysicalFile(full, ContentType(full), $"{FileSafe(layout.Name)}-plan{Path.GetExtension(full)}");
+        var full = UploadedFiles.Find(_env, "plans", layout?.PlanOriginalPath ?? layout?.PlanImagePath);
+        if (full == null) return NotFound();
+        return PhysicalFile(full, UploadedFiles.ContentType(full),$"{FileSafe(layout.Name)}-plan{Path.GetExtension(full)}");
     }
 
     // ---------------------------------------------------------------- mapper
@@ -208,8 +204,7 @@ public class LayoutPlanController : Controller
     private async Task<bool> CanView(int layoutId)
     {
         if (User.IsInRole(Roles.Admin) || User.IsInRole(Roles.Accountant)) return true;
-        if (User.IsInRole(Roles.Broker)) return await _db.PropertyLayouts.AnyAsync(l => l.Id == layoutId && l.IsActive);   // brokers work across all active layouts
-        return await SiteData.Visible(_db).AnyAsync(l => l.Id == layoutId);
+        return User.IsInRole(Roles.Broker) && await _db.PropertyLayouts.AnyAsync(l => l.Id == layoutId && l.IsActive);   // brokers work across all active layouts
     }
 
     /// <summary>Validated outline as compact JSON with fractions rounded to 5 decimals, or null when invalid.</summary>
@@ -228,43 +223,7 @@ public class LayoutPlanController : Controller
         return sb.Append(']').ToString();
     }
 
-    private static async Task<byte[]> Head(IFormFile f, int n)
-    {
-        var buf = new byte[n];
-        await using var s = f.OpenReadStream();
-        var read = await s.ReadAsync(buf.AsMemory(0, n));
-        return read == n ? buf : buf[..read];
-    }
-
-    private static async Task<string> DetectImage(IFormFile f)
-    {
-        var h = await Head(f, 12);
-        if (h.Length >= 8 && h[0] == 0x89 && h[1] == 0x50 && h[2] == 0x4E && h[3] == 0x47) return ".png";
-        if (h.Length >= 3 && h[0] == 0xFF && h[1] == 0xD8 && h[2] == 0xFF) return ".jpg";
-        if (h.Length >= 12 && Encoding.ASCII.GetString(h, 0, 4) == "RIFF" && Encoding.ASCII.GetString(h, 8, 4) == "WEBP") return ".webp";
-        return null;
-    }
-
-    private static async Task<bool> IsPdf(IFormFile f) => Encoding.ASCII.GetString(await Head(f, 5)) == "%PDF-";
-
-    private string SafeFullPath(string rel)
-    {
-        if (string.IsNullOrEmpty(rel)) return null;
-        var root = Path.GetFullPath(Path.Combine(PlanRoot, "plans")) + Path.DirectorySeparatorChar;
-        var full = Path.GetFullPath(Path.Combine(PlanRoot, rel));
-        return full.StartsWith(root, StringComparison.OrdinalIgnoreCase) ? full : null;
-    }
-
-    private void DeleteFile(string rel)
-    {
-        var full = SafeFullPath(rel);
-        try { if (full != null && System.IO.File.Exists(full)) System.IO.File.Delete(full); } catch (IOException) { /* in use: leave it */ }
-    }
-
-    private static string ContentType(string path) => Path.GetExtension(path).ToLowerInvariant() switch
-    {
-        ".png" => "image/png", ".jpg" => "image/jpeg", ".webp" => "image/webp", ".pdf" => "application/pdf", _ => "application/octet-stream"
-    };
+    private void DeleteFile(string rel) => UploadedFiles.Delete(_env, "plans", rel);
 
     private static string FileSafe(string s) => string.Concat((s ?? "layout").Select(c => char.IsLetterOrDigit(c) ? c : '-')).Trim('-');
 }

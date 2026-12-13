@@ -2,6 +2,7 @@
 @{
     var c = Model.Customer;
     var t = Model.Totals;
+    var dues = (Dictionary<int, HSquare.Web.Data.PlotDues>)ViewBag.Dues;
     ViewData["Title"] = c.Name;
 }
 <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
@@ -12,6 +13,7 @@
     <div class="d-flex gap-2">
         <a asp-controller="CustomerPlotMappings" asp-action="Create" asp-route-customerId="@c.Id" class="btn btn-sm btn-success"><i class="bi bi-house-check"></i> Map plots</a>
         @if (t.Lines.Any()) { <a asp-controller="CustomerTransactions" asp-action="Create" asp-route-customerId="@c.Id" class="btn btn-sm btn-primary"><i class="bi bi-cash-coin"></i> Record receipt</a> }
+        @if (t.Lines.Any() || Model.Receipts.Any()) { <a asp-action="Statement" asp-route-id="@c.Id" class="btn btn-sm btn-outline-primary"><i class="bi bi-printer"></i> Statement</a> }
         <a asp-action="Edit" asp-route-id="@c.Id" class="btn btn-sm btn-outline-secondary">Edit</a>
         <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Back</a>
     </div>
@@ -28,18 +30,28 @@
 <h6>Plots</h6>
 <div class="table-responsive mb-4">
 <table class="table table-sm table-striped align-middle">
-    <thead class="table-dark"><tr><th>Date</th><th>Plot No.</th><th>Plot Name</th><th class="text-end">Cent</th><th>Calculation</th><th class="text-end">Actual (₹)</th><th class="text-end">Paid (₹)</th><th class="text-end">Pending (₹)</th><th>Status</th><th></th></tr></thead>
+    <thead class="table-dark"><tr><th>Date</th><th>Plot No.</th><th>Plot Name</th><th class="text-end">Cent</th><th>Calculation</th><th class="text-end">Actual (₹)</th><th class="text-end">Paid (₹)</th><th class="text-end">Pending (₹)</th><th>Due</th><th>Status</th><th>Registration</th><th></th></tr></thead>
     <tbody>
     @foreach (var l in t.Lines)
     {
         <tr>
             <td>@Fmt.Date(l.SaleDate)</td><td>@l.PlotLabel</td><td>@l.PlotName</td><td class="text-end">@Fmt.Cent(l.Cent)</td>
             <td>@(l.CalculationType == PlotSale.CentBased ? $"₹ {Fmt.Money(l.RatePerCent)} per cent" : "Fixed amount")</td>
-            <td class="text-end">@Fmt.Money(l.Actual)</td><td class="text-end">@Fmt.Money(l.Paid)</td><td class="text-end">@Fmt.Money(l.Pending)</td><td>@l.Status</td>
+            <td class="text-end">@Fmt.Money(l.Actual)</td><td class="text-end">@Fmt.Money(l.Paid)</td><td class="text-end">@Fmt.Money(l.Pending)</td>
+            <td>
+                @if (dues.TryGetValue(l.SaleId, out var d))
+                {
+                    if (d.Overdue > 0) { <div class="text-danger">Overdue ₹ @Fmt.Money(d.Overdue) since @Fmt.Date(d.OverdueSince)</div> }
+                    if (d.Next != null) { <div>₹ @Fmt.Money(d.Next.Balance) on @Fmt.Date(d.Next.DueDate)</div> }
+                    <a asp-controller="PaymentDues" asp-action="Plan" asp-route-id="@l.SaleId" class="small">@(d.Plan.Count > 0 ? "Payment plan" : "Set due date")</a>
+                }
+            </td>
+            <td>@l.Status</td>
+            <td class="text-nowrap">@if (l.Active) { <a asp-controller="Registrations" asp-action="Index">@(l.Registered ? Fmt.Date(l.RegistrationDate) : "Not registered")</a> }</td>
             <td><a asp-controller="CustomerPlotMappings" asp-action="Edit" asp-route-id="@l.MappingId">Open mapping</a></td>
         </tr>
     }
-    @if (!t.Lines.Any()) { <tr><td colspan="10" class="text-muted">No plots mapped in this layout.</td></tr> }
+    @if (!t.Lines.Any()) { <tr><td colspan="12" class="text-muted">No plots mapped in this layout.</td></tr> }
     </tbody>
 </table>
 </div>
@@ -51,7 +63,7 @@
     <tbody>
     @foreach (var r in Model.Receipts)
     {
-        <tr><td>@r.ReceiptCode</td><td>@Fmt.Date(r.Date)</td><td>@r.Plot?.Label</td><td>@r.TransactionType</td><td>@r.PaymentMode</td><td>@r.ReferenceUtr</td><td class="text-end">@Fmt.Money(r.Amount)</td></tr>
+        <tr><td><a asp-controller="CustomerTransactions" asp-action="Receipt" asp-route-id="@r.Id" title="Print receipt">@r.ReceiptCode</a></td><td>@Fmt.Date(r.Date)</td><td>@r.Plot?.Label</td><td>@r.TransactionType</td><td>@r.PaymentMode</td><td>@r.ReferenceUtr</td><td class="text-end">@Fmt.Money(r.Amount)</td></tr>
     }
     @if (!Model.Receipts.Any()) { <tr><td colspan="7" class="text-muted">No receipts in this layout.</td></tr> }
     </tbody>

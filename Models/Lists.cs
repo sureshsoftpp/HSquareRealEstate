@@ -21,10 +21,13 @@ public static class Lists
         _ => "On Hold / Cancelled"
     };
     public static readonly string[] LayoutStatuses = new[] { "Planning", "Approval Pending", "Approved", "Development", "For Sale", "Completed", "On Hold", "Closed" };
+    // Sections of the public website, in the order shown.
+    public const string Ongoing = "Ongoing", Upcoming = "Upcoming", Completed = "Completed";
+    public static readonly string[] ProjectStages = new[] { Ongoing, Upcoming, Completed };
     public static readonly string[] FundingSources = new[] { "Financier", "Own Investment", "Partner", "Loan", "Other" };
-    public static readonly string[] FinanceTxnTypes = new[] { "Received", "Returned" };
     public static readonly string[] OwnerPaymentTypes = new[] { "Advance", "Part Payment", "Final Payment", "Registration", "Other" };
-    public static readonly string[] CustomerTxnTypes = new[] { "Booking Advance", "Installment", "Final Payment", "Registration Charges", "Refund", "Other" };
+    // Plot registration charges are paid by the customer and are not our income, so they are not a receipt type.
+    public static readonly string[] CustomerTxnTypes = new[] { "Booking Advance", "Installment", "Final Payment", "Refund", "Other" };
     public static readonly string[] IdProofTypes = new[] { "Aadhaar", "PAN", "Passport", "Voter ID", "Driving License", "Other" };
     public static readonly string[] Facings = new[] { "East", "West", "North", "South", "North-East", "North-West", "South-East", "South-West" };
     public static readonly string[] PlotTypes = new[] { "Residential", "Commercial", "Corner", "Other" };

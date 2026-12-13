@@ -32,7 +32,7 @@ public static class DbSeeder
         {
             db.FinancePeople.AddRange(
                 new FinancePerson { LayoutId = layoutId, PersonName = "Eswari" },
-                new FinancePerson { LayoutId = layoutId, PersonName = "Suresh" });
+                new FinancePerson { LayoutId = layoutId, PersonName = "Suresh", IsOwn = true });
             db.SaveChanges();
         }
 

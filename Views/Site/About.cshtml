@@ -1,30 +1,27 @@
-@using HSquare.Web.Data
 @using HSquare.Web.ViewModels
-@model List<PublicLayout>
+@model List<PublicProject>
 @inject SiteInfo Site
 @{ ViewData["Title"] = "About Us"; }
 <section class="container pub-section">
-    <div class="row g-5">
+    <div class="row g-4 g-lg-5">
         <div class="col-lg-7">
             <h1>About @Site.Name</h1>
             @if (Site.About != null) { <p class="pub-text">@Site.About</p> }
             else
             {
-                <p class="pub-text">@Site.Name sells plots in planned layouts. On this website you can see each layout with its plan, and check which plots are available, their size and their price before you speak to us.</p>
+                <p class="pub-text">@Site.Name sells plots in planned layouts. On this website you can see our ongoing, upcoming and completed projects, with the address and map of each one.</p>
             }
             <h2 class="mt-5">How to book a plot</h2>
             <ol class="steps">
-                <li><strong>Choose a plot.</strong> Open a layout and tap a green plot on the map.</li>
-                <li><strong>Contact us.</strong> Send the enquiry form@(Site.WhatsAppBase != null ? " or a WhatsApp message" : "") with the plot number.</li>
-                <li><strong>Confirm the details.</strong> We check the availability and price with you, and arrange the booking.</li>
+                <li><strong>Choose a project.</strong> Check its address and facilities, and open the map for directions.</li>
+                <li><strong>Contact us.</strong> Send the enquiry form@(Site.WhatsAppBase != null ? " or a WhatsApp message" : "") with the project name.</li>
+                <li><strong>Choose your plot.</strong> We tell you which plots are available and their price, and arrange the booking.</li>
             </ol>
         </div>
         <div class="col-lg-5">
             <div class="fact-box">
-                <div><strong>@Model.Count</strong> layout@(Model.Count == 1 ? "" : "s")</div>
-                <div><strong>@Model.Sum(l => l.Plots.Count)</strong> plots in total</div>
-                <div><strong>@Model.Sum(l => l.Count(SiteData.Available))</strong> available today</div>
-                <a asp-action="Plots" class="btn btn-brand mt-3">See available plots</a>
+                @foreach (var stage in Lists.ProjectStages) { <div><strong>@Model.Count(p => p.Stage == stage)</strong> @stage.ToLowerInvariant()</div> }
+                <a asp-action="Projects" class="btn btn-brand mt-3">See our projects</a>
             </div>
         </div>
     </div>

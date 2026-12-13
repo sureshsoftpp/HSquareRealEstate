@@ -9,7 +9,7 @@
 </div>
 <div class="table-responsive">
 <table class="table table-sm table-striped table-hover align-middle">
-    <thead class="table-dark"><tr><th>ID</th><th>Date</th><th>Customer</th><th>Plots</th><th class="text-end">Cent</th><th class="text-end">Actual Sale Amount (₹)</th><th class="text-end">Paid (₹)</th><th class="text-end">Pending (₹)</th><th>Remarks</th><th></th></tr></thead>
+    <thead class="table-dark"><tr><th>ID</th><th>Date</th><th>Customer</th><th>Plots</th><th class="text-end">Cent</th><th class="text-end">Actual Sale Amount (₹)</th><th class="text-end">Paid (₹)</th><th class="text-end">Pending (₹)</th><th>Agreement</th><th>Payment plan</th><th>Remarks</th><th></th></tr></thead>
     <tbody>
     @foreach (var item in Model)
     {
@@ -20,17 +20,28 @@
             <td>@foreach (var l in item.Totals.Lines) { <span class="badge @Badge(l.Status) me-1" title="@l.Status">@l.PlotLabel · @l.Status</span> }</td>
             <td class="text-end">@Fmt.Cent(item.Totals.Lines.Where(l => l.Active).Sum(l => l.Cent ?? 0))</td>
             <td class="text-end">@Fmt.Money(item.Totals.Actual)</td><td class="text-end">@Fmt.Money(item.Totals.Paid)</td><td class="text-end">@Fmt.Money(item.Totals.Pending)</td>
+            <td>
+                @if (m.AgreementStart != null || m.AgreementEnd != null) { <div class="small text-nowrap">@(Fmt.Date(m.AgreementStart) is { Length: > 0 } from ? from : "…") to @(Fmt.Date(m.AgreementEnd) is { Length: > 0 } to ? to : "…")</div> }
+                @foreach (var f in m.Files.OrderBy(f => f.Id)){ <a asp-action="Agreement" asp-route-id="@f.Id" target="_blank" class="d-inline-block text-truncate align-bottom me-2" style="max-width:180px" title="@f.FileName"><i class="bi bi-file-earmark-text"></i> @f.FileName</a> }
+                @if (!m.Files.Any()) { <a asp-action="Edit" asp-route-id="@m.Id" asp-fragment="Files" class="text-muted small">Not uploaded</a> }
+            </td>
+            <td>
+                @foreach (var d in item.Dues)
+                {
+                    <div class="text-nowrap"><a asp-controller="PaymentDues" asp-action="Plan" asp-route-id="@d.Line.SaleId">@d.Line.PlotLabel: @(d.Plan.Count > 0 ? $"{d.Plan.Count} dates" : d.Line.NextDueDate != null && d.Next != null ? "next " + Fmt.Date(d.Next.DueDate) : "Set due date")</a> @if (d.Overdue > 0) { <span class="badge text-bg-danger" title="₹ @Fmt.Money(d.Overdue) since @Fmt.Date(d.OverdueSince)">Overdue</span> }</div>
+                }
+            </td>
             <td>@m.Remarks</td>
             <td class="text-nowrap">
                 <a asp-action="Edit" asp-route-id="@m.Id" class="btn btn-sm btn-outline-secondary">Edit</a>
-                <form asp-action="Delete" asp-route-id="@m.Id" method="post" class="d-inline" onsubmit="return confirm('Delete this mapping and release its plots?');">
+                <form asp-action="Delete" asp-route-id="@m.Id" method="post" class="d-inline" onsubmit="return confirm('Delete this mapping@(m.Files.Any() ? ", its agreement files" : "") and release its plots?');">
                     <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
                 </form>
             </td>
         </tr>
     }
-    @if (!Model.Any()) { <tr><td colspan="10" class="text-muted">No plots have been mapped to customers in this layout yet.</td></tr> }
+    @if (!Model.Any()) { <tr><td colspan="12" class="text-muted">No plots have been mapped to customers in this layout yet.</td></tr> }
     </tbody>
-    <tfoot class="table-light fw-bold"><tr><td colspan="5">Total</td><td class="text-end">@Fmt.Money(Model.Sum(x => x.Totals.Actual))</td><td class="text-end">@Fmt.Money(Model.Sum(x => x.Totals.Paid))</td><td class="text-end">@Fmt.Money(Model.Sum(x => x.Totals.Pending))</td><td colspan="2"></td></tr></tfoot>
+    <tfoot class="table-light fw-bold"><tr><td colspan="5">Total</td><td class="text-end">@Fmt.Money(Model.Sum(x => x.Totals.Actual))</td><td class="text-end">@Fmt.Money(Model.Sum(x => x.Totals.Paid))</td><td class="text-end">@Fmt.Money(Model.Sum(x => x.Totals.Pending))</td><td colspan="4"></td></tr></tfoot>
 </table>
 </div>

@@ -5,8 +5,16 @@
 @{
     ViewData["Title"] = "Customer Transactions";
     var isNew = Model.Id == 0;
+    var partners = (SelectList)ViewBag.Partners;
+    var tail = partners.Any() ? 4 : 3;   // columns after the amount
     var web = new JsonSerializerOptions(JsonSerializerDefaults.Web);
-    var plots = ((List<SaleLine>)ViewBag.Plots).Select(l => new { l.CustomerId, l.PlotId, label = l.PlotLabel + (string.IsNullOrEmpty(l.PlotName) ? "" : " – " + l.PlotName) + (l.Active ? "" : " (cancelled)"), l.Actual, l.Paid });
+    var dues = (Dictionary<int, PlotDues>)ViewBag.Dues;
+    string DueText(int saleId) => !dues.TryGetValue(saleId, out var d) ? "" : string.Join(" · ", new[]
+    {
+        d.Overdue > 0 ? $"Overdue ₹ {Fmt.Money(d.Overdue)} since {Fmt.Date(d.OverdueSince)}" : null,
+        d.Next != null ? $"Next ₹ {Fmt.Money(d.Next.Balance)} on {Fmt.Date(d.Next.DueDate)}" : null
+    }.Where(x => x != null));
+    var plots = ((List<SaleLine>)ViewBag.Plots).Select(l => new { l.CustomerId, l.PlotId, label = l.PlotLabel + (string.IsNullOrEmpty(l.PlotName) ? "" : " – " + l.PlotName) + (l.Active ? "" : " (cancelled)"), l.Actual, l.Paid, l.Active, edit = l.Active && l.MappingId != null ? Url.Action("Edit", "CustomerPlotMappings", new { id = l.MappingId }) : null, due = DueText(l.SaleId), plan = dues.TryGetValue(l.SaleId, out var pd) && pd.Plan.Count > 0 });
     var history = ((List<CustomerTransaction>)ViewBag.History).Select(t => new { t.CustomerId, t.PlotId, date = Fmt.Date(t.Date), t.ReceiptCode, t.TransactionType, t.PaymentMode, t.ReferenceUtr, t.Amount });
 }
 <h4 class="mb-3">@(isNew ? "Add" : "Edit") – Customer Transactions <small class="text-muted fs-6">– Layout: @Context.Session.GetString("LayoutName")</small></h4>
@@ -20,9 +28,9 @@
                 <select asp-for="CustomerId" asp-items="@((SelectList)ViewBag.Customers)" class="form-select" required><option value="">-- select --</option></select>
                 <div class="form-text">Customers with plots in this layout. <a asp-controller="CustomerPlotMappings" asp-action="Create">Map a plot first</a> if a customer is missing.</div></div>
             <div class="col-md-4"><label asp-for="PlotId" class="form-label">Plot <span class="text-danger">*</span></label><select name="PlotId" id="PlotId" class="form-select" required></select></div>
-            <div class="col-md-4"><div class="amount-box"><div class="label">Actual Amount</div><div class="value" id="hActual">-</div></div></div>
-            <div class="col-md-4"><div class="amount-box"><div class="label">Paid Amount@(isNew ? "" : " (without this receipt)")</div><div class="value text-success" id="hPaid">-</div></div></div>
-            <div class="col-md-4"><div class="amount-box"><div class="label">Pending Amount</div><div class="value text-danger" id="hPending">-</div></div></div>
+            <div class="col-md-4"><div class="amount-box"><div class="label">Actual Amount</div><div class="value" id="hActual">-</div><div class="small"><a id="hActualEdit" hidden>Change sale amount</a></div></div></div>
+            <div class="col-md-4"><div class="amount-box"><div class="label">Paid Amount@(isNew ? "" : " (without this receipt)")</div><div class="value text-success" id="hPaid">-</div><div class="small text-muted">Total of the receipts. Enter a payment in Payment details below.</div></div></div>
+            <div class="col-md-4"><div class="amount-box"><div class="label">Pending Amount</div><div class="value text-danger" id="hPending">-</div><div class="small" id="hDue"></div></div></div>
         </div>
     </div></div>
 
@@ -31,15 +39,27 @@
             @if (isNew) { <button type="button" class="btn btn-sm btn-outline-primary" id="lineAdd"><i class="bi bi-plus-lg"></i> Add payment</button> }</div>
         <div class="table-responsive">
         <table class="table table-sm align-middle detail-table mb-0">
-            <thead class="table-dark"><tr><th>Receipt ID (auto if blank)</th><th>Type</th><th>Payment Mode</th><th>Reference / UTR</th><th>Amount (₹)</th><th>Received By</th><th>Remarks</th><th></th></tr></thead>
+            <thead class="table-dark"><tr><th>Receipt ID (auto if blank)</th><th>Type</th><th>Payment Mode</th><th>Reference / UTR</th><th>Amount (₹)</th>@if (partners.Any()) { <th title="A partner who keeps the money, or the joint fund">Kept by</th> }<th>Received By</th><th>Remarks</th><th></th></tr></thead>
             <tbody id="lines"></tbody>
             <tfoot class="table-light fw-bold">
-                <tr><td colspan="4" class="text-end">This entry (refunds deducted)</td><td class="text-end" id="sumEntry"></td><td colspan="3"></td></tr>
-                <tr><td colspan="4" class="text-end">Pending after this entry</td><td class="text-end" id="sumAfter"></td><td colspan="3" class="text-danger" id="over"></td></tr>
+                <tr><td colspan="4" class="text-end">This entry (refunds deducted)</td><td class="text-end" id="sumEntry"></td><td colspan="@tail"></td></tr>
+                <tr><td colspan="4" class="text-end">Pending after this entry</td><td class="text-end" id="sumAfter"></td><td colspan="@tail" class="text-danger" id="over"></td></tr>
             </tfoot>
         </table>
         </div>
     </div></div>
+
+    @if (isNew)
+    {
+        <div class="card shadow-sm mb-3" id="nextCard" hidden><div class="card-body">
+            <h6>Next payment</h6>
+            <div class="row g-3" id="nextBoxes">
+                <div class="col-sm-6 col-md-3"><label asp-for="NextDate" class="form-label">Next payment due date</label><input asp-for="NextDate" asp-format="{0:yyyy-MM-dd}" type="date" class="form-control" /></div>
+                <div class="col-sm-6 col-md-3"><label asp-for="NextAmount" class="form-label">Amount (₹)</label><input asp-for="NextAmount" type="number" step="0.01" min="0.01" placeholder="All pending" class="form-control" /></div>
+            </div>
+            <div class="form-text" id="nextNote"></div>
+        </div></div>
+    }
 
     <div class="mb-4">
         <button type="submit" class="btn btn-success">Save</button>
@@ -54,6 +74,7 @@
         <td><select data-f="PaymentMode" class="form-select form-select-sm" aria-label="Payment mode"><option value="">-- select --</option>@foreach (var x in Lists.PaymentModes) { <option>@x</option> }</select></td>
         <td><input data-f="ReferenceUtr" maxlength="100" class="form-control form-control-sm" aria-label="Reference / UTR" /></td>
         <td><input data-f="Amount" type="number" step="0.01" min="0.01" required class="form-control form-control-sm text-end" aria-label="Amount" /></td>
+        @if (partners.Any()) { <td><select data-f="PartnerId" class="form-select form-select-sm" aria-label="Kept by"><option value="">Joint fund</option>@foreach (var x in partners) { <option value="@x.Value">@x.Text</option> }</select></td> }
         <td><input data-f="ReceivedBy" maxlength="150" class="form-control form-control-sm" aria-label="Received by" /></td>
         <td><input data-f="Remarks" maxlength="500" class="form-control form-control-sm" aria-label="Remarks" /></td>
         <td>@if (isNew) { <button type="button" class="btn btn-sm btn-outline-danger" data-remove>Remove</button> }</td>
@@ -91,8 +112,17 @@
     function showPlot() {
         var p = selected();
         $('hActual').textContent = p ? '₹ ' + money.format(p.actual) : '-';
+        $('hActualEdit').hidden = !p || !p.edit;
+        if (p && p.edit) { $('hActualEdit').href = p.edit; $('hActualEdit').textContent = p.actual > 0 ? 'Change sale amount' : 'Enter sale amount'; }
         $('hPaid').textContent = p ? '₹ ' + money.format(p.paid) : '-';
         $('hPending').textContent = p ? '₹ ' + money.format(p.actual - p.paid) : '-';
+        $('hDue').textContent = p ? p.due : '';
+        if ($('nextCard')) {
+            $('nextCard').hidden = !p || !p.active || p.actual <= 0;
+            $('nextBoxes').hidden = !!(p && p.plan);
+            if ($('nextCard').hidden || $('nextBoxes').hidden) $('NextDate').value = $('NextAmount').value = '';
+            $('nextNote').textContent = !p ? '' : p.plan ? 'The next date comes from the payment plan of this plot.' : (p.due ? 'Now: ' + p.due + '. ' : '') + 'Leave both empty to keep the date as it is. An empty amount means all the pending money.';
+        }
         hist.innerHTML = '';
         var rows = p ? history.filter(function (h) { return h.customerId === p.customerId && h.plotId === p.plotId; }) : [];
         rows.forEach(function (h) {
@@ -119,7 +149,7 @@
             var f = e.dataset.f, v = line[f.charAt(0).toLowerCase() + f.slice(1)];
             e.name = 'Lines[' + i + '].' + f;
             if (v != null) {
-                if (e.tagName === 'SELECT' && v && !Array.from(e.options).some(function (o) { return o.value === v; })) e.add(new Option(v));
+                if (e.tagName === 'SELECT' && v && !Array.from(e.options).some(function (o) { return o.value === String(v); })) e.add(new Option(v));
                 e.value = v;
             }
             e.addEventListener('input', totals);

@@ -65,7 +65,8 @@ builder.Services.AddAuthorization();
 builder.Services.AddDistributedMemoryCache();
 builder.Services.AddSession(o => { o.Cookie.HttpOnly = true; o.Cookie.IsEssential = true; o.IdleTimeout = TimeSpan.FromHours(8); });
 
-builder.Services.AddSingleton<HSquare.Web.Models.SiteInfo>();
+builder.Services.AddScoped<HSquare.Web.Models.SiteInfo>();
+builder.Services.AddScoped<BackupService>();
 
 // The public enquiry form accepts at most 10 posts in 10 minutes from one address.
 builder.Services.AddRateLimiter(o =>

@@ -10,7 +10,7 @@ public class ReportFilter
     public string Mode { get; set; }
     public int? CustomerId { get; set; }
     public string Search { get; set; }
-    public bool IncludeOwner { get; set; }          // add owner (land) payments to the expense side
+    public bool WithoutOwner { get; set; }          // leave owner (land) payments out of the expense side
 }
 
 public class ReportRow

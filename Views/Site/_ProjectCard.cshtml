@@ -1,0 +1,15 @@
+@using HSquare.Web.Data
+@using HSquare.Web.ViewModels
+@model PublicProject
+@* The map is only a picture here: the whole card is the link to the project. *@
+<div class="pub-card">
+    @if (Model.MapPlace != null) { <iframe class="card-map" src="@GoogleMap.EmbedUrl(Model.MapPlace)" loading="lazy" referrerpolicy="no-referrer-when-downgrade" tabindex="-1" title="Map showing @Model.Name"></iframe> }
+    else { <div class="card-map map-none"><i class="bi bi-geo-alt"></i></div> }
+    <div class="card-text">
+        <span class="stage @Model.StageCss">@Model.Stage</span>
+        <h3 class="h5 mt-2 mb-1"><a class="stretched-link" asp-controller="Site" asp-action="Details" asp-route-id="@Model.Id">@Model.Name</a></h3>
+        @if (Model.AddressText != null) { <div class="text-muted small addr">@Model.AddressText</div> }
+        @if (Model.ShowAvailable) { <div class="mt-2"><strong>@Model.AvailableCount</strong> plots available</div> }
+        else if (Model.PlotCount > 0) { <div class="mt-2"><strong>@Model.PlotCount</strong> plots</div> }
+    </div>
+</div>

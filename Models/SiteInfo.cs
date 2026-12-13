@@ -1,23 +1,53 @@
+using HSquare.Web.Data;
+using Microsoft.EntityFrameworkCore;
+
 namespace HSquare.Web.Models;
 
-/// <summary>Company details from the "Company" section of appsettings.json. Anything left empty is not shown on the website.</summary>
+/// <summary>
+/// The company details for all pages, read once per request. They come from the Company Info page; until that is saved for the first time,
+/// from the "Company" section of appsettings.json. Anything left empty is not shown.
+/// </summary>
 public class SiteInfo
 {
     private readonly IConfiguration _config;
-    public SiteInfo(IConfiguration config) { _config = config; }
+    private readonly Lazy<CompanyInfo> _info;
+
+    public SiteInfo(IConfiguration config, AppDbContext db)
+    {
+        _config = config;
+        _info = new(() => db.CompanyInfos.AsNoTracking().FirstOrDefault() ?? FromSettings());
+    }
 
     private string Get(string key) => _config["Company:" + key] is { } v && !string.IsNullOrWhiteSpace(v) ? v.Trim() : null;
 
-    public string Name => Get("Name") ?? "H Square Real Estate";
+    private CompanyInfo FromSettings() => new()
+    {
+        Name = Get("Name") ?? "H Square Real Estate", Phone = Get("Phone"), WhatsApp = Get("WhatsApp"), Email = Get("Email"),
+        Address = Get("Address"), MapLocation = Get("MapLocation"), About = Get("About")
+    };
+
+    /// <summary>Everything, with the bank and tax details. Staff pages only: the public website must not show those.</summary>
+    public CompanyInfo Company => _info.Value;
+
+    public string Name => Company.Name;
     public string LogoUrl => Get("LogoUrl") ?? "/images/logo.svg";
-    public string Phone => Get("Phone");
-    public string Email => Get("Email");
-    public string Address => Get("Address");
-    public string About => Get("About");
+    public string ContactPerson => Company.ContactPerson;
+    public string Phone => Company.Phone;
+    public string Phone2 => Company.Phone2;
+    public string Email => Company.Email;
+    public string Address => Company.Address;
+    /// <summary>Office position for Google Maps: "latitude, longitude", or the Address when not set.</summary>
+    public string MapPlace => Company.MapLocation ?? Address;
+    public string About => Company.About;
 
     /// <summary>https://wa.me/… for the company's WhatsApp number, or null when no number is set.</summary>
-    public string WhatsAppBase => WhatsAppUrl(Get("WhatsApp"));
+    public string WhatsAppBase => WhatsAppUrl(Company.WhatsApp);
     public string WhatsApp(string text) => WhatsAppBase == null ? null : WhatsAppBase + "?text=" + Uri.EscapeDataString(text);
+
+    /// <summary>Opens WhatsApp with a payment reminder ready, or null without a usable mobile number. Nothing is sent until the user presses send there.</summary>
+    public string Reminder(Customer c, string layoutName, IEnumerable<string> parts) => WhatsAppUrl(c.Mobile) is { } url
+        ? url + "?text=" + Uri.EscapeDataString($"Dear {c.Name},\n{string.Join("\n", parts)}\nLayout: {layoutName}\nPlease make the payment. If you have already paid, please ignore this message.\n- {Name}{(Phone == null ? "" : ", " + Phone)}")
+        : null;
 
     /// <summary>WhatsApp needs the country code: a 10-digit number is taken as Indian (+91).</summary>
     public static string WhatsAppUrl(string number)

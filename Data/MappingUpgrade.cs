@@ -10,6 +10,12 @@ namespace HSquare.Web.Data;
 ///  - every old plot sale gets a mapping header; plots assigned only on the old customer form become mappings too;
 ///  - BrokerCommission: Basis (per plot or per customer). PlotSaleId / PlotId become optional, as a customer commission covers several plots;
 ///  - public website: Plot.Dimensions, the website fields of PropertyLayout, and the Enquiry table.
+///  - partnership: the Partner and LayoutPartner tables, and PartnerId (who paid / collected) on the money tables;
+///  - FinancePerson.IsOwn: own money, not borrowed; ExtraType / ExtraPercent / ReturnBy: the agreed extra; FinanceTransaction.IsExtra;
+///  - MappingFile: the agreement files of a Customer and Plot Mapping;
+///  - CustomerPlotMapping.AgreementStart / AgreementEnd and the PlotInstallment table (payment plan of a plot);
+///  - PlotSale.RegistrationDate, and NextDueDate / NextDueTotal (next payment date);
+///  - CompanyInfo: our own address, contact and bank details (one row).
 /// Nothing is deleted.
 /// </summary>
 public static class MappingUpgrade
@@ -24,11 +30,28 @@ public static class MappingUpgrade
         ("PlotSale", "CalculationType", "NVARCHAR(20) NULL",  "varchar(20) NULL"),
         ("PlotSale", "Cent",            "DECIMAL(18,3) NULL", "decimal(18,3) NULL"),
         ("PlotSale", "RatePerCent",     "DECIMAL(18,2) NULL", "decimal(18,2) NULL"),
+        ("PlotSale", "RegistrationDate", "DATE NULL",         "date NULL"),
+        ("PlotSale", "NextDueDate",     "DATE NULL",          "date NULL"),
+        ("PlotSale", "NextDueTotal",    "DECIMAL(18,2) NULL", "decimal(18,2) NULL"),
         ("BrokerCommission", "Basis",   "NVARCHAR(20) NULL",  "varchar(20) NULL"),
         ("Plot",           "Dimensions",    "NVARCHAR(100) NULL",     "varchar(100) NULL"),
         ("PropertyLayout", "ShowOnWebsite", "BIT NOT NULL DEFAULT 1", "tinyint(1) NOT NULL DEFAULT 1"),
         ("PropertyLayout", "WebsiteText",   "NVARCHAR(1000) NULL",    "varchar(1000) NULL"),
         ("PropertyLayout", "MapLocation",   "NVARCHAR(200) NULL",     "varchar(200) NULL"),
+        ("PropertyLayout", "ProjectStage",  "NVARCHAR(20) NULL",      "varchar(20) NULL"),
+        ("PropertyLayout", "Address",       "NVARCHAR(500) NULL",     "varchar(500) NULL"),
+        ("PropertyLayout", "ApprovalNo",    "NVARCHAR(150) NULL",     "varchar(150) NULL"),
+        ("PropertyLayout", "Amenities",     "NVARCHAR(1000) NULL",    "varchar(1000) NULL"),
+        ("Expense",                 "PartnerId", "INT NULL", "int NULL"),
+        ("OwnerPayment",            "PartnerId", "INT NULL", "int NULL"),
+        ("CustomerTransaction",     "PartnerId", "INT NULL", "int NULL"),
+        ("BrokerCommissionPayment", "PartnerId", "INT NULL", "int NULL"),
+        ("FinancePerson",           "PartnerId", "INT NULL", "int NULL"),
+        ("FinancePerson",           "IsOwn", "BIT NOT NULL DEFAULT 0", "tinyint(1) NOT NULL DEFAULT 0"),
+        ("FinancePerson",           "ExtraType", "NVARCHAR(20) NULL", "varchar(20) NULL"),
+        ("FinancePerson",           "ExtraPercent", "DECIMAL(7,3) NOT NULL DEFAULT 0", "decimal(7,3) NOT NULL DEFAULT 0"),
+        ("FinancePerson",           "ReturnBy", "DATE NULL", "date NULL"),
+        ("FinanceTransaction",      "IsExtra", "BIT NOT NULL DEFAULT 0", "tinyint(1) NOT NULL DEFAULT 0"),
     };
 
     private class OldAssignment { public int CustomerId { get; set; } public int PlotId { get; set; } public int LayoutId { get; set; } }
@@ -47,9 +70,17 @@ public static class MappingUpgrade
                 Exec(db, "UPDATE Plot SET RatePerCent = ROUND(RatePerSqFt * 435.6, 2) WHERE RatePerSqFt > 0");
             if (c is ("BrokerCommission", "Basis", _, _))   // also brings the stored paid amount in step with the recorded payments, once
                 Exec(db, "UPDATE BrokerCommission SET Basis = 'Plot', PaidAmount = COALESCE((SELECT SUM(p.Amount) FROM BrokerCommissionPayment p WHERE p.BrokerCommissionId = BrokerCommission.Id), 0)");
+            if (c is ("FinancePerson", "IsOwn", _, _))      // people with only "Own Investment" entries: own money, not borrowed
+                Exec(db, @"UPDATE FinancePerson SET IsOwn = 1 WHERE PartnerId IS NULL
+  AND EXISTS (SELECT 1 FROM FinanceTransaction t WHERE t.FinancePersonId = FinancePerson.Id)
+  AND NOT EXISTS (SELECT 1 FROM FinanceTransaction t WHERE t.FinancePersonId = FinancePerson.Id AND COALESCE(t.FundingSource, '') <> 'Own Investment')");
         }
 
         if (sql) SqlServerTables(db); else MySqlTables(db);
+        // This table may have been created only just now, so its later columns come after it.
+        foreach (var column in new[] { "AgreementStart", "AgreementEnd" })
+            if (!ColumnExists(db, "CustomerPlotMapping", column)) Exec(db, $"ALTER TABLE CustomerPlotMapping ADD {column} DATE NULL");
+        foreach (var c in Columns.Where(c => c.Column == "PartnerId")) PartnerKey(db, c.Table);
         MoveOldSales(db);
     }
 
@@ -66,6 +97,18 @@ public static class MappingUpgrade
 
     // ------------------------------------------------------------ tables, foreign keys, indexes
 
+    /// <summary>Foreign key {table}.PartnerId -> Partner, where it is missing.</summary>
+    private static void PartnerKey(AppDbContext db, string table)
+    {
+        var sql = db.Database.IsSqlServer();
+        var exists = sql
+            ? Any(db, "SELECT COUNT(*) AS Value FROM sys.foreign_key_columns k JOIN sys.columns c ON c.object_id = k.parent_object_id AND c.column_id = k.parent_column_id WHERE k.parent_object_id = OBJECT_ID({0}) AND c.name = 'PartnerId'", "dbo." + table)
+            : Any(db, "SELECT COUNT(*) AS Value FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA = DATABASE() AND LOWER(TABLE_NAME) = LOWER({0}) AND COLUMN_NAME = 'PartnerId' AND REFERENCED_TABLE_NAME IS NOT NULL", table);
+        if (exists) return;
+        Exec(db, $"ALTER TABLE {table} ADD CONSTRAINT FK_{table}_Partner_PartnerId FOREIGN KEY (PartnerId) REFERENCES Partner (Id)");
+        if (sql) Exec(db, $"CREATE INDEX IX_{table}_PartnerId ON {table} (PartnerId)");   // MySQL creates its own
+    }
+
     private static void MySqlTables(AppDbContext db)
     {
         Exec(db, @"CREATE TABLE IF NOT EXISTS `CustomerPlotMapping` (
@@ -80,8 +123,36 @@ public static class MappingUpgrade
   `LayoutId` int NULL, `LayoutName` varchar(150) NULL, `PlotId` int NULL, `PlotLabel` varchar(100) NULL, `Message` varchar(1000) NULL,
   `Status` varchar(20) NOT NULL, `StaffNote` varchar(500) NULL, PRIMARY KEY (`Id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+        Exec(db, @"CREATE TABLE IF NOT EXISTS `Partner` (
+  `Id` int NOT NULL AUTO_INCREMENT, `Name` varchar(150) NOT NULL, `Mobile` varchar(100) NOT NULL, `Email` varchar(150) NULL,
+  `Address` varchar(500) NULL, `Remarks` varchar(500) NULL, `IsActive` tinyint(1) NOT NULL, PRIMARY KEY (`Id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+        Exec(db, @"CREATE TABLE IF NOT EXISTS `LayoutPartner` (
+  `Id` int NOT NULL AUTO_INCREMENT, `LayoutId` int NOT NULL, `PartnerId` int NOT NULL, `SharePercent` decimal(5,2) NOT NULL,
+  PRIMARY KEY (`Id`), UNIQUE KEY `UX_LayoutPartner_Layout_Partner` (`LayoutId`, `PartnerId`), KEY `IX_LayoutPartner_PartnerId` (`PartnerId`),
+  CONSTRAINT `FK_LayoutPartner_PropertyLayout_LayoutId` FOREIGN KEY (`LayoutId`) REFERENCES `PropertyLayout` (`Id`),
+  CONSTRAINT `FK_LayoutPartner_Partner_PartnerId` FOREIGN KEY (`PartnerId`) REFERENCES `Partner` (`Id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+        Exec(db, @"CREATE TABLE IF NOT EXISTS `MappingFile` (
+  `Id` int NOT NULL AUTO_INCREMENT, `MappingId` int NOT NULL, `FileName` varchar(200) NOT NULL, `StoredPath` varchar(200) NOT NULL,
+  `SizeBytes` bigint NOT NULL, `UploadedBy` varchar(100) NULL, `UploadedOn` datetime(6) NOT NULL,
+  PRIMARY KEY (`Id`), KEY `IX_MappingFile_MappingId` (`MappingId`),
+  CONSTRAINT `FK_MappingFile_CustomerPlotMapping_MappingId` FOREIGN KEY (`MappingId`) REFERENCES `CustomerPlotMapping` (`Id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+        Exec(db, @"CREATE TABLE IF NOT EXISTS `PlotInstallment` (
+  `Id` int NOT NULL AUTO_INCREMENT, `PlotSaleId` int NOT NULL, `DueDate` date NOT NULL, `Amount` decimal(18,2) NOT NULL, `Remarks` varchar(200) NULL,
+  PRIMARY KEY (`Id`), KEY `IX_PlotInstallment_PlotSaleId` (`PlotSaleId`),
+  CONSTRAINT `FK_PlotInstallment_PlotSale_PlotSaleId` FOREIGN KEY (`PlotSaleId`) REFERENCES `PlotSale` (`Id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+        Exec(db, @"CREATE TABLE IF NOT EXISTS `CompanyInfo` (
+  `Id` int NOT NULL, `Name` varchar(150) NOT NULL, `ContactPerson` varchar(150) NULL, `Phone` varchar(50) NULL, `Phone2` varchar(50) NULL, `WhatsApp` varchar(50) NULL,
+  `Email` varchar(150) NULL, `Website` varchar(150) NULL, `Address` varchar(500) NULL, `MapLocation` varchar(200) NULL, `About` varchar(2000) NULL,
+  `GstNo` varchar(20) NULL, `PanNo` varchar(20) NULL, `BankName` varchar(150) NULL, `BankBranch` varchar(150) NULL, `AccountName` varchar(150) NULL,
+  `AccountNo` varchar(30) NULL, `Ifsc` varchar(20) NULL, `UpiId` varchar(100) NULL, `PrintBank` tinyint(1) NOT NULL, `UpdatedBy` varchar(100) NULL, `UpdatedOn` datetime(6) NULL,
+  PRIMARY KEY (`Id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 
-        const string index = "SELECT COUNT(*) AS Value FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND LOWER(TABLE_NAME) = 'plotsale' AND INDEX_NAME = {0}";
+        const string index ="SELECT COUNT(*) AS Value FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND LOWER(TABLE_NAME) = 'plotsale' AND INDEX_NAME = {0}";
         if (!Any(db, index, "UX_PlotSale_ActivePlotId"))
             Exec(db, "CREATE UNIQUE INDEX `UX_PlotSale_ActivePlotId` ON `PlotSale` (`ActivePlotId`)");
         if (!Any(db, "SELECT COUNT(*) AS Value FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA = DATABASE() AND LOWER(TABLE_NAME) = 'plotsale' AND COLUMN_NAME = 'MappingId' AND REFERENCED_TABLE_NAME IS NOT NULL"))
@@ -106,7 +177,28 @@ IF OBJECT_ID(N'dbo.Enquiry') IS NULL CREATE TABLE dbo.Enquiry (
     Id INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_Enquiry PRIMARY KEY, CreatedOn DATETIME2 NOT NULL, Name NVARCHAR(150) NOT NULL, Mobile NVARCHAR(20) NOT NULL, Email NVARCHAR(150) NULL,
     LayoutId INT NULL, LayoutName NVARCHAR(150) NULL, PlotId INT NULL, PlotLabel NVARCHAR(100) NULL, Message NVARCHAR(1000) NULL,
     Status NVARCHAR(20) NOT NULL, StaffNote NVARCHAR(500) NULL);
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='UX_PlotSale_ActivePlotId' AND object_id=OBJECT_ID('dbo.PlotSale'))
+IF OBJECT_ID(N'dbo.Partner') IS NULL CREATE TABLE dbo.Partner (
+    Id INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_Partner PRIMARY KEY, Name NVARCHAR(150) NOT NULL, Mobile NVARCHAR(100) NOT NULL, Email NVARCHAR(150) NULL,
+    Address NVARCHAR(500) NULL, Remarks NVARCHAR(500) NULL, IsActive BIT NOT NULL);
+IF OBJECT_ID(N'dbo.LayoutPartner') IS NULL CREATE TABLE dbo.LayoutPartner (
+    Id INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_LayoutPartner PRIMARY KEY, LayoutId INT NOT NULL, PartnerId INT NOT NULL, SharePercent DECIMAL(5,2) NOT NULL,
+    CONSTRAINT UX_LayoutPartner_Layout_Partner UNIQUE (LayoutId, PartnerId),
+    CONSTRAINT FK_LayoutPartner_PropertyLayout_LayoutId FOREIGN KEY(LayoutId) REFERENCES dbo.PropertyLayout(Id),
+    CONSTRAINT FK_LayoutPartner_Partner_PartnerId FOREIGN KEY(PartnerId) REFERENCES dbo.Partner(Id));
+IF OBJECT_ID(N'dbo.MappingFile') IS NULL CREATE TABLE dbo.MappingFile (
+    Id INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_MappingFile PRIMARY KEY, MappingId INT NOT NULL INDEX IX_MappingFile_MappingId, FileName NVARCHAR(200) NOT NULL, StoredPath NVARCHAR(200) NOT NULL,
+    SizeBytes BIGINT NOT NULL, UploadedBy NVARCHAR(100) NULL, UploadedOn DATETIME2 NOT NULL,
+    CONSTRAINT FK_MappingFile_CustomerPlotMapping_MappingId FOREIGN KEY(MappingId) REFERENCES dbo.CustomerPlotMapping(Id));
+IF OBJECT_ID(N'dbo.PlotInstallment') IS NULL CREATE TABLE dbo.PlotInstallment (
+    Id INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_PlotInstallment PRIMARY KEY, PlotSaleId INT NOT NULL INDEX IX_PlotInstallment_PlotSaleId,
+    DueDate DATE NOT NULL, Amount DECIMAL(18,2) NOT NULL, Remarks NVARCHAR(200) NULL,
+    CONSTRAINT FK_PlotInstallment_PlotSale_PlotSaleId FOREIGN KEY(PlotSaleId) REFERENCES dbo.PlotSale(Id));
+IF OBJECT_ID(N'dbo.CompanyInfo') IS NULL CREATE TABLE dbo.CompanyInfo (
+    Id INT NOT NULL CONSTRAINT PK_CompanyInfo PRIMARY KEY, Name NVARCHAR(150) NOT NULL, ContactPerson NVARCHAR(150) NULL, Phone NVARCHAR(50) NULL, Phone2 NVARCHAR(50) NULL, WhatsApp NVARCHAR(50) NULL,
+    Email NVARCHAR(150) NULL, Website NVARCHAR(150) NULL, Address NVARCHAR(500) NULL, MapLocation NVARCHAR(200) NULL, About NVARCHAR(2000) NULL,
+    GstNo NVARCHAR(20) NULL, PanNo NVARCHAR(20) NULL, BankName NVARCHAR(150) NULL, BankBranch NVARCHAR(150) NULL, AccountName NVARCHAR(150) NULL,
+    AccountNo NVARCHAR(30) NULL, Ifsc NVARCHAR(20) NULL, UpiId NVARCHAR(100) NULL, PrintBank BIT NOT NULL, UpdatedBy NVARCHAR(100) NULL, UpdatedOn DATETIME2 NULL);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='UX_PlotSale_ActivePlotId'AND object_id=OBJECT_ID('dbo.PlotSale'))
     CREATE UNIQUE INDEX UX_PlotSale_ActivePlotId ON dbo.PlotSale(ActivePlotId) WHERE ActivePlotId IS NOT NULL;
 IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name='FK_PlotSale_CustomerPlotMapping_MappingId')
     ALTER TABLE dbo.PlotSale ADD CONSTRAINT FK_PlotSale_CustomerPlotMapping_MappingId FOREIGN KEY(MappingId) REFERENCES dbo.CustomerPlotMapping(Id);");

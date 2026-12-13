@@ -1,0 +1,26 @@
+@* Plot counts by status. Each card opens the Plan / Grid View with only those plots; on that page itself it filters without a reload. *@
+@model List<HSquare.Web.ViewModels.PlanPlot>
+@{
+    var show = ViewData["PlotFilter"] as string;   // null on the dashboard
+    var total = Model.Count;
+    int C(string g) => Model.Count(p => p.Group == g);
+    var cards = new (string Group, string Label, string Css, int Count)[]
+    {
+        ("all", "Total Plots", "st-all", total), ("Available", "Available", "st-available", C("Available")), ("Advance / Booked", "Advance / Booked", "st-booked", C("Advance / Booked")),
+        ("In Progress", "In Progress", "st-progress", C("In Progress")), ("Sold", "Sold", "st-sold", C("Sold"))
+    };
+    var bars = new[] { ("st-bar-available", "Available"), ("st-bar-booked", "Advance / Booked"), ("st-bar-progress", "In Progress"), ("st-bar-sold", "Sold"), ("st-bar-hold", "On Hold / Cancelled") };
+    string Width(string g) => (C(g) * 100.0 / total).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+}
+<div class="row g-2 mb-2 status-row">
+    @foreach (var c in cards)
+    {
+        <div class="col-6 col-md"><a asp-controller="LayoutView" asp-action="Index" asp-route-show="@(c.Group == "all" ? null : c.Group)" class="status-card @c.Css d-block text-decoration-none @(show == c.Group ? "active" : "")" data-filter="@c.Group"><div class="label">@c.Label</div><div class="value">@c.Count</div></a></div>
+    }
+</div>
+@if (total > 0)
+{
+    <div class="progress mb-2" style="height:6px" title="Plot status mix">
+        @foreach (var (css, g) in bars) { <div class="progress-bar @css" style="width:@Width(g)%"></div> }
+    </div>
+}

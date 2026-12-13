@@ -1,0 +1,18 @@
+@* Buttons for a page with one <div class="print-doc">. The PDF is made by js/print-doc.js. *@
+@model HSquare.Web.ViewModels.PrintActions
+@{
+    var whatsApp = SiteInfo.WhatsAppUrl(Model.Customer.Mobile) is { } url ? url + "?text=" + Uri.EscapeDataString(Model.Message) : null;
+    var fileName = string.Concat(Model.FileName.Select(ch => "\\/:*?\"<>|".Contains(ch) || char.IsControl(ch) ? '-' : ch)) + ".pdf";
+}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3 no-print" id="printActions" data-file="@fileName" data-title="@Model.Title">
+    <button type="button" class="btn btn-primary" onclick="window.print()"><i class="bi bi-printer"></i> Print</button>
+    <button type="button" class="btn btn-outline-primary" id="pdfSave"><i class="bi bi-file-earmark-pdf"></i> Download PDF</button>
+    <button type="button" class="btn btn-success" id="pdfShare" hidden><i class="bi bi-share"></i> Share PDF</button>
+    @if (whatsApp != null) { <a href="@whatsApp" target="_blank" rel="noopener" class="btn btn-outline-success" id="waText"><i class="bi bi-whatsapp"></i> WhatsApp message</a> }
+    else { <a asp-controller="Customers" asp-action="Edit" asp-route-id="@Model.Customer.Id" class="btn btn-outline-secondary">Add mobile number for WhatsApp</a> }
+    <a href="@Model.BackUrl" class="btn btn-outline-secondary">Back</a>
+</div>
+<div class="text-danger mb-2 no-print" id="pdfError" role="alert"></div>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" integrity="sha384-ZZ1pncU3bQe8y31yfZdMFdSpttDoPmOZg2wguVK9almUodir1PghgT0eY7Mrty8H" crossorigin="anonymous" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js" integrity="sha384-en/ztfPSRkGfME4KIm05joYXynqzUgbsG5nMrj/xEFAHXkeZfO3yMK8QQ+mP7p1/" crossorigin="anonymous" defer></script>
+<script src="~/js/print-doc.js" asp-append-version="true" defer></script>

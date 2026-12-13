@@ -41,6 +41,17 @@ public class PlotSale : IEntity
     [StringLength(500)]
     public string Remarks { get; set; }
 
+    /// <summary>When the plot was registered to the customer. Null = not registered.</summary>
+    [Column(TypeName = "date")]
+    public DateTime? RegistrationDate { get; set; }
+
+    /// <summary>The next payment date agreed with the customer, for a plot without a payment plan. See DueLedger.SetNext.</summary>
+    [Column(TypeName = "date")]
+    public DateTime? NextDueDate { get; set; }
+    /// <summary>What must be paid in total by <see cref="NextDueDate"/> (paid before + the next amount), so receipts reduce it by themselves. Null = the full sale amount.</summary>
+    [Column(TypeName = "decimal(18,2)")]
+    public decimal? NextDueTotal { get; set; }
+
     public Plot Plot { get; set; }
     public Customer Customer { get; set; }
 }

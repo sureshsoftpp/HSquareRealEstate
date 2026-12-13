@@ -1,51 +1,52 @@
-@using HSquare.Web.Data
 @using HSquare.Web.ViewModels
-@model List<PublicLayout>
+@model List<PublicProject>
 @inject SiteInfo Site
 @{
     ViewData["Title"] = "Home";
-    var available = Model.Sum(l => l.Count(SiteData.Available));
-    var main = Model.Where(l => l.HasPlan).OrderByDescending(l => l.Count(SiteData.Available)).FirstOrDefault();
-    var chat = Site.WhatsApp($"Hello {Site.Name}, I would like to know more about your plots.");
+    var chat = Site.WhatsApp($"Hello {Site.Name}, I would like to know more about your projects.");
+    var about = new Dictionary<string, string> { [Lists.Ongoing] = "Plots on sale now", [Lists.Upcoming] = "Opening soon", [Lists.Completed] = "Finished layouts" };
 }
 <section class="hero">
     <div class="container">
         <div class="row align-items-center g-4 g-lg-5">
-            <div class="col-lg-6">
-                <h1>Choose your plot on the map</h1>
-                <p class="lead">See every plot in our layouts with its size, price and availability. No login needed.</p>
+            <div class="col-lg-7">
+                <h1>Find your plot with @Site.Name</h1>
+                <p class="lead">See where each of our projects is, get directions, and ask us about a plot.</p>
                 <div class="d-flex flex-wrap gap-2 mt-4">
-                    <a asp-controller="Site" asp-action="Plots" class="btn btn-accent btn-lg">See available plots</a>
+                    <a asp-controller="Site" asp-action="Projects" class="btn btn-accent btn-lg">See our projects</a>
                     @if (chat != null) { <a href="@chat" target="_blank" rel="noopener" class="btn btn-outline-light btn-lg"><i class="bi bi-whatsapp"></i> WhatsApp us</a> }
                     else { <a asp-controller="Site" asp-action="Contact" class="btn btn-outline-light btn-lg">Send an enquiry</a> }
                 </div>
-                @if (available > 0) { <p class="mt-4 mb-0"><strong class="fs-3">@available</strong> plots available today</p> }
             </div>
-            @if (main != null)
-            {
-                <div class="col-lg-6">
-                    <a class="hero-plan" asp-controller="Site" asp-action="Details" asp-route-id="@main.Id">
-                        <partial name="_PlanThumb" model="main" />
-                        <span class="hero-cap"><strong>@main.Name</strong><span><i class="legend st-available"></i>Available</span><span><i class="legend st-booked"></i>Booked</span><span><i class="legend st-sold"></i>Sold</span></span>
-                    </a>
+            <div class="col-lg-5">
+                <div class="stage-links">
+                    @foreach (var stage in Lists.ProjectStages)
+                    {
+                        <a asp-controller="Site" asp-action="Projects" asp-fragment="@stage.ToLowerInvariant()"><strong>@Model.Count(p => p.Stage == stage)</strong><span><b>@stage</b>@about[stage]</span></a>
+                    }
                 </div>
-            }
+            </div>
         </div>
     </div>
 </section>
 
-<section class="container pub-section">
-    <h2>Our layouts</h2>
-    <div class="row g-4">
-        @foreach (var l in Model.Take(6)) { <div class="col-md-6 col-lg-4"><partial name="_LayoutCard" model="l" /></div> }
-        @if (Model.Count == 0) { <p class="text-muted">Our layouts will be shown here soon. Please <a asp-controller="Site" asp-action="Contact">contact us</a> for details.</p> }
-    </div>
-    @if (Model.Count > 6) { <a asp-controller="Site" asp-action="Layouts" class="btn btn-outline-primary mt-4">See all @Model.Count layouts</a> }
-</section>
+<div class="container pub-section">
+    @foreach (var stage in Lists.ProjectStages)
+    {
+        var projects = Model.Where(p => p.Stage == stage).ToList();
+        if (projects.Count == 0) { continue; }
+        <section class="stage-section">
+            <h2>@stage projects</h2>
+            <div class="row g-4">@foreach (var p in projects.Take(3)) { <div class="col-md-6 col-lg-4"><partial name="_ProjectCard" model="p" /></div> }</div>
+            @if (projects.Count > 3) { <a asp-controller="Site" asp-action="Projects" asp-fragment="@stage.ToLowerInvariant()" class="btn btn-outline-primary mt-4">See all @projects.Count @stage.ToLowerInvariant() projects</a> }
+        </section>
+    }
+    @if (Model.Count == 0) { <p class="text-muted">Our projects will be shown here soon. Please <a asp-controller="Site" asp-action="Contact">contact us</a> for details.</p> }
+</div>
 
 <section class="pub-band">
     <div class="container d-flex flex-wrap justify-content-between align-items-center gap-3">
-        <div><h2 class="h4 mb-1">Found a plot you like?</h2><div>Send us your number and we will call you with the details.</div></div>
+        <div><h2 class="h4 mb-1">Interested in a project?</h2><div>Send us your number and we will call you with the details.</div></div>
         <a asp-controller="Site" asp-action="Contact" class="btn btn-brand btn-lg">Send an enquiry</a>
     </div>
 </section>

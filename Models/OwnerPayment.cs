@@ -28,4 +28,7 @@ public class OwnerPayment : IEntity
     [StringLength(500)]
     public string Remarks { get; set; }
 
+    /// <summary>The partner whose own money paid this. Null = joint fund.</summary>
+    public int? PartnerId { get; set; }
+    public Partner Partner { get; set; }
 }

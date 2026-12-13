@@ -45,12 +45,29 @@ public class CustomersController : CrudController<Customer>
     {
         var c = await Query().FirstOrDefaultAsync(x => x.Id == id);
         if (c == null) return NotFound();
+        ViewBag.Dues = SelectedLayoutId is int layoutId ? (await DueLedger.PlotsAsync(Db, layoutId, id)).ToDictionary(d => d.Line.SaleId) : new Dictionary<int, PlotDues>();
         return View(new CustomerRow
         {
             Customer = c,
             Totals = new SaleTotals(await SalesLedger.LinesAsync(Db, SelectedLayoutId, id)),
             Receipts = await Db.CustomerTransactions.AsNoTracking().Where(t => t.CustomerId == id && t.LayoutId == SelectedLayoutId)
                 .Include(t => t.Plot).OrderByDescending(t => t.Date).ThenByDescending(t => t.Id).ToListAsync()
+        });
+    }
+
+    /// <summary>Statement to print or send: plots, payments, balance and due dates of the selected layout.</summary>
+    [Authorize(Roles = Roles.Finance), HttpGet]
+    public async Task<IActionResult> Statement(int id)
+    {
+        var c = await Query().FirstOrDefaultAsync(x => x.Id == id);
+        if (c == null || SelectedLayoutId is not int layoutId) return NotFound();
+        return View(new CustomerStatement
+        {
+            Customer = c,
+            LayoutName = await Db.PropertyLayouts.Where(l => l.Id == layoutId).Select(l => l.Name).FirstOrDefaultAsync(),
+            Totals = new SaleTotals(await SalesLedger.LinesAsync(Db, layoutId, id)),
+            Receipts = await Db.CustomerTransactions.AsNoTracking().Where(t => t.CustomerId == id && t.LayoutId == layoutId).Include(t => t.Plot).OrderBy(t => t.Date).ThenBy(t => t.Id).ToListAsync(),
+            Dues = await DueLedger.PlotsAsync(Db, layoutId, id)
         });
     }
 

@@ -7,10 +7,11 @@
     var isNew = Model.Id == 0;
     var layoutName = (string)ViewBag.LayoutName;
     var cancelled = (List<SaleLine>)ViewBag.Cancelled;
+    var files = (List<MappingFile>)ViewBag.Files;
     var web = new JsonSerializerOptions(JsonSerializerDefaults.Web);
 }
 <h4 class="mb-3">@(isNew ? "Add" : "Edit") – Customer and Plot Mapping <small class="text-muted fs-6">– Layout: @layoutName</small></h4>
-<form method="post" asp-action="@(isNew ? "Create" : "Edit")" asp-route-id="@(isNew ? null : Model.Id)" id="mapForm">
+<form method="post" asp-action="@(isNew ? "Create" : "Edit")" asp-route-id="@(isNew ? null : Model.Id)" id="mapForm" enctype="multipart/form-data">
     <div asp-validation-summary="All" class="text-danger"></div>
 
     <div class="card shadow-sm mb-3"><div class="card-body">
@@ -60,18 +61,51 @@
         </div>
     </div></div>
 
+    <div class="card shadow-sm mt-3"><div class="card-body">
+        <h6><i class="bi bi-file-earmark-text"></i> Agreement</h6>
+        <div class="row g-3 mb-3">
+            <div class="col-sm-6 col-md-3"><label asp-for="AgreementStart" class="form-label">Agreement Start Date</label><input asp-for="AgreementStart" type="date" class="form-control" /></div>
+            <div class="col-sm-6 col-md-3"><label asp-for="AgreementEnd" class="form-label">Agreement End Date</label><input asp-for="AgreementEnd" type="date" class="form-control" /></div>
+            <div class="col-md-6 align-self-end form-text">Last date to pay the full amount. To split it into installments, save first and then open <strong>Payment plan</strong> of the plot.</div>
+        </div>
+        <label for="Files" class="form-label">Agreement files <span class="text-muted small">(optional)</span></label>
+        @if (files.Any())
+        {
+            <ul class="list-group mb-3">
+            @foreach (var f in files)
+            {
+                <li class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <span class="text-break"><a asp-action="Agreement" asp-route-id="@f.Id" target="_blank">@f.FileName</a>
+                        <span class="text-muted small">@f.SizeText · @Fmt.Date(f.UploadedOn) @(string.IsNullOrEmpty(f.UploadedBy) ? "" : "· " + f.UploadedBy)</span></span>
+                    <button type="submit" form="removeFileForm" name="fileId" value="@f.Id" class="btn btn-sm btn-outline-danger" aria-label="Remove @f.FileName" onclick="return confirm('Remove this agreement file? It cannot be brought back.');">Remove</button>
+                </li>
+            }
+            </ul>
+        }
+        <div class="row g-2">
+            <div class="col-md-7"><input type="file" id="Files" name="Files" class="form-control" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" /></div>
+            @if (!isNew) { <div class="col-md-5"><button type="submit" id="uploadOnly" asp-action="AddFiles" asp-route-id="@Model.Id" formnovalidate class="btn btn-outline-primary"><i class="bi bi-upload"></i> Upload</button></div> }
+        </div>
+        <div class="form-text">PDF or photos (JPG, PNG, WEBP), up to 20 MB each. You can choose several files. @(isNew ? "They are uploaded when you save." : "Upload adds only the files; Save also saves the plots.")</div>
+    </div></div>
+
     <div class="mt-4">
         <button type="submit" class="btn btn-success">Save</button>
         <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
     </div>
 </form>
-@if (!isNew) { <form id="cancelForm" asp-action="CancelPlot" asp-route-id="" method="post"></form> }
+@if (!isNew)
+{
+    <form id="cancelForm" asp-action="CancelPlot" asp-route-id="" method="post"></form>
+    <form id="removeFileForm" asp-action="RemoveFile" asp-route-id="" method="post"></form>
+}
 
 <script>
 (function () {
     var plots = @Html.Raw(JsonSerializer.Serialize((List<MappingPlot>)ViewBag.Plots, web));
     var posted = @Html.Raw(JsonSerializer.Serialize(Model.Lines, web));
     var layoutName = @Html.Raw(JsonSerializer.Serialize(layoutName));
+    var planUrl = @Html.Raw(JsonSerializer.Serialize(Url.Action("Plan", "PaymentDues", new { id = "" })));
     var byId = {}; plots.forEach(function (p) { byId[p.id] = p; });
     var body = document.getElementById('lines'), pick = document.getElementById('plotPick'), n = 0;
     var money = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -122,6 +156,9 @@
 
         var act = cell(tr, null, 'text-nowrap'), b;
         if (p.saleId) {
+            b = document.createElement('a'); b.className = 'btn btn-sm btn-outline-primary me-1'; b.textContent = 'Payment plan'; b.href = planUrl + '/' + p.saleId;
+            b.addEventListener('click', function (e) { if (changed && !confirm('Your changes on this page are not saved yet and will be lost. Continue?')) e.preventDefault(); });
+            act.appendChild(b);
             b = document.createElement('button'); b.type = 'submit'; b.className = 'btn btn-sm btn-outline-secondary me-1'; b.textContent = 'Cancel allotment';
             b.setAttribute('form', 'cancelForm'); b.name = 'saleId'; b.value = p.saleId;
             b.addEventListener('click', function (e) { if (!confirm('Cancel the allotment of plot ' + p.label + ' and release it? Receipts are kept.')) e.preventDefault(); });
@@ -150,7 +187,22 @@
     }
     document.getElementById('plotAdd').addEventListener('click', addPicked);
     pick.addEventListener('dblclick', addPicked);
-    document.getElementById('mapForm').addEventListener('submit', function (e) {
+    var form = document.getElementById('mapForm'), files = document.getElementById('Files'), changed = false;
+    function fileProblem() {
+        var total = 0, big = null;
+        Array.from(files.files).forEach(function (f) { total += f.size; if (f.size > 20 * 1024 * 1024) big = big || f.name; });
+        return big ? 'The file "' + big + '" is too large (max 20 MB).' : total > 100 * 1024 * 1024 ? 'The files are too large together (max 100 MB). Upload them in parts.' : null;
+    }
+    files.addEventListener('change', function () { var p = fileProblem(); if (p) { alert(p); files.value = ''; } });
+    ['input', 'change'].forEach(function (t) { form.addEventListener(t, function (e) { if (e.target !== files && e.target !== pick) changed = true; }); });
+    new MutationObserver(function () { changed = true; }).observe(body, { childList: true });   // a plot added or removed
+    setTimeout(function () { changed = false; });                                              // not the rows drawn at the start
+    form.addEventListener('submit', function (e) {
+        if (e.submitter && e.submitter.id === 'uploadOnly') {
+            if (!files.files.length) { e.preventDefault(); alert('Choose the agreement file first.'); }
+            else if (changed && !confirm('Upload adds only the files. Your other changes on this page are not saved yet and will be lost. Continue?')) e.preventDefault();
+            return;
+        }
         if (!body.rows.length) { e.preventDefault(); alert('Add at least one plot.'); }
     });
 

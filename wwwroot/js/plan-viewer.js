@@ -34,7 +34,7 @@
         return { abs: abs, box: box, cx: centre[0], cy: centre[1] };
     }
 
-    // Optional in data (used by the public website): groups, tipHtml(plot), detailsHtml(plot), ctrlWheel.
+    // Optional in data: groups, tipHtml(plot), detailsHtml(plot), ctrlWheel.
     root.PlanViewer = function (host, data) {
         var GROUPS = data.groups || DEFAULT_GROUPS;
         function groupOf(p) { return GROUPS[p.group] || DEFAULT_GROUPS['On Hold / Cancelled']; }

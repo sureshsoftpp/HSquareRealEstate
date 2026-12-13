@@ -1,4 +1,4 @@
-/* Public website. Uses the brand and plot status colours of site.css. */
+/* Public website. Uses the brand colours of site.css. */
 .pub { background: #fff; color: #1f2d3a; }
 .pub h1 { font-weight: 700; font-size: clamp(1.7rem, 1.2rem + 2vw, 2.4rem); color: var(--brand-dark); text-wrap: balance; }
 .pub h2 { font-weight: 700; font-size: 1.5rem; color: var(--brand-dark); margin-bottom: 1rem; }
@@ -19,42 +19,38 @@
 
 .hero { background: var(--brand-dark); color: #e8f0f8; padding: 3rem 0; }
 .hero h1 { color: #fff; font-size: clamp(2rem, 1.3rem + 3vw, 3.2rem); line-height: 1.15; }
-.hero-plan { display: block; background: #fff; border-radius: 10px; overflow: hidden; color: #1f2d3a; text-decoration: none; }
-.hero-plan .plan-thumb { height: clamp(260px, 52vh, 460px); }
-.hero-cap { display: flex; flex-wrap: wrap; gap: .25rem 1rem; padding: .6rem 1rem; border-top: 1px solid #dde4ec; font-size: .9rem; }
-.hero-cap strong { margin-right: auto; }
+.stage-links { background: #fff; border-radius: 10px; overflow: hidden; }
+.stage-links a { display: flex; align-items: center; gap: 1.25rem; padding: 1rem 1.5rem; color: #1f2d3a; text-decoration: none; }
+.stage-links a + a { border-top: 1px solid #dde4ec; }
+.stage-links a:hover { background: #eef3f8; }
+.stage-links strong { min-width: 2.5rem; font-size: 2rem; line-height: 1; color: var(--brand); text-align: right; }
+.stage-links b { display: block; }
 
-.plan-thumb { display: block; width: 100%; height: 230px; background: #fff; }
-.plan-thumb polygon { fill-opacity: .55; }
-.pl-available { fill: #16a34a; } .pl-booked { fill: #d97706; } .pl-sold { fill: #dc2626; } .pl-not-available { fill: #6b7280; }
-.plan-none { display: flex; align-items: center; justify-content: center; background: #eef3f8; color: #9fb2c5; font-size: 3rem; }
+.stage-section { scroll-margin-top: 90px; } .stage-section + .stage-section { margin-top: 3rem; }
+.stage { display: inline-block; border-radius: 6px; padding: .15rem .6rem; font-size: .82rem; font-weight: 600; }
+.stage-ongoing { background: #dcf5e5; color: #0c5c2c; } .stage-upcoming { background: #fdeecb; color: #6e4700; } .stage-completed { background: #e1ebf5; color: var(--brand-dark); }
 
-.pub-card { display: block; height: 100%; border: 1px solid #dde4ec; border-radius: 10px; overflow: hidden; color: inherit; text-decoration: none; }
-.pub-card > div { border-top: 1px solid #dde4ec; }
+.pub-card { position: relative; display: flex; flex-direction: column; height: 100%; border: 1px solid #dde4ec; border-radius: 10px; overflow: hidden; }
 .pub-card:hover { border-color: var(--brand); }
-.pub-card:hover .pub-link { text-decoration: underline; }
-.pub-link { color: var(--brand); font-weight: 600; }
-.counts { display: flex; flex-wrap: wrap; gap: .4rem; }
-.counts span, .pill { background: var(--bg); color: color-mix(in srgb, var(--c) 72%, #000); border-radius: 6px; padding: .1rem .5rem; font-size: .82rem; font-weight: 600; white-space: nowrap; }
+.pub-card a { color: var(--brand-dark); text-decoration: none; } .pub-card:hover a { text-decoration: underline; }
+.card-map { display: block; width: 100%; height: 210px; border: 0; pointer-events: none; }
+.card-text { padding: 1rem; border-top: 1px solid #dde4ec; }
+.map-none { display: flex; align-items: center; justify-content: center; background: #eef3f8; color: #5a6b7c; font-size: 2.5rem; }
 .pub-band { background: #eef3f8; padding: 2.25rem 0; }
 
-.status-tabs { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
-.status-tabs button { background: #fff; border: 1px solid #c9d4df; border-radius: 8px; padding: .45rem .9rem; min-height: 44px; color: #1f2d3a; }
-.status-tabs button.active { border-color: var(--c); background: var(--bg); box-shadow: inset 0 0 0 1px var(--c); }
-.pub-plan .plan-stage { border: 1px solid #dde4ec; }
-.plot-list { max-height: 520px; overflow: auto; border: 1px solid #dde4ec; border-radius: 10px; margin-top: 1.5rem; }
-.plot-list thead th { position: sticky; top: 0; background: #eef3f8; z-index: 1; }
-.pub-map { display: block; width: 100%; height: 360px; border: 1px solid #dde4ec; border-radius: 10px; }
-
-.plot-card { display: flex; flex-direction: column; height: 100%; border: 1px solid #dde4ec; border-radius: 10px; padding: 1rem; }
-.plot-card .price { font-size: 1.15rem; font-weight: 700; margin: .5rem 0 .9rem; }
+.pub-map { width: 100%; height: 360px; border: 1px solid #dde4ec; border-radius: 10px; }
+.pub-map:not(.map-none) { display: block; }
+.map-tall { height: clamp(320px, 62vh, 560px); }
+.addr { white-space: pre-line; }
+.facts { display: grid; grid-template-columns: auto 1fr; gap: .6rem 1.5rem; margin: 1.5rem 0 0; }
+.facts dt { font-weight: 400; color: #5a6b7c; } .facts dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.facilities { columns: 2 11rem; padding-left: 1.2rem; margin: 0; }
 
 .fact-box, .contact-box { background: #eef3f8; border-radius: 10px; padding: 1.5rem; }
 .fact-box strong { font-size: 1.8rem; color: var(--brand); margin-right: .35rem; }
-.contact-box > div { padding: .6rem 0; border-top: 1px solid #d3deea; overflow-wrap: anywhere; } .contact-box span { display: block; font-size: .85rem; color: #5a6b7c; }
+.contact-box > div { padding: .6rem 0; overflow-wrap: anywhere; } .contact-box > div + div { border-top: 1px solid #d3deea; } .contact-box span { display: block; font-size: .85rem; color: #5a6b7c; }
 .steps li { margin-bottom: .75rem; max-width: 62ch; }
 .pub-form .form-control, .pub-form .form-select { min-height: 46px; }
-.picked { display: flex; justify-content: space-between; gap: 1rem; background: #e8f7ee; border-radius: 8px; padding: .7rem 1rem; margin-bottom: 1rem; }
 .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 
 .pub-footer { background: var(--brand-dark); color: #d3e0ec; padding: 2.5rem 0 5rem; }

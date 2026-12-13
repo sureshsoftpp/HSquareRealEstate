@@ -1,0 +1,185 @@
+@using HSquare.Web.Data
+@using HSquare.Web.ViewModels
+@model FundingPage
+@{
+    ViewData["Title"] = "Project Funding";
+    decimal borrowed = Model.Lenders.Sum(x => x.Person.TotalReceived), extra = Model.Lenders.Sum(x => x.ExtraDue), returned = Model.Lenders.Sum(x => x.Person.TotalReturned), toReturn = Model.Lenders.Sum(x => x.ToReturn), extraLeft = Model.Lenders.Sum(x => x.ExtraBalance);
+    (string Text, string Css) Status(FundingPosition x) =>
+        x.Person.TotalReceived == 0 ? ("No money yet", "text-bg-secondary") : x.Overdue ? ("Overdue", "text-bg-danger") : x.ToReturn <= 0 ? ("Fully returned", "text-bg-success") : x.Person.TotalReturned > 0 ? ("Partly returned", "text-bg-warning") : ("To return", "text-bg-danger");
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h4 class="mb-0"><i class="bi bi-piggy-bank"></i> Project Funding <small class="text-muted fs-6">– Layout: @Context.Session.GetString("LayoutName")</small></h4>
+    <div class="d-flex flex-wrap gap-2 no-print">
+        <a asp-action="Index" asp-route-add="borrow" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Add money</a>
+        @if (Model.Lenders.Any() || Model.OwnPeople.Any()) { <a asp-action="Index" asp-route-add="return" class="btn btn-success"><i class="bi bi-arrow-return-left"></i> Return money</a> }
+        <button type="button" class="btn btn-outline-dark" onclick="window.print()">Print / PDF</button>
+    </div>
+</div>
+
+@if (Model.Entry is { } e)
+{
+    <form method="post" asp-action="SaveEntry" class="card shadow-sm mb-4 no-print" id="entryForm"><div class="card-body">
+        <h6 class="mb-3">@(e.Id != 0 ? "Edit entry" : e.Returned ? "Return money" : "Add money – borrowed, or own money")</h6>
+        <div asp-validation-summary="All" class="text-danger"></div>
+        <input type="hidden" asp-for="Entry.Id" />
+        <div class="row g-3">
+            @if (e.Id != 0)
+            {
+                <div class="col-md-2"><label asp-for="Entry.Returned" class="form-label">Type</label>
+                    <select asp-for="Entry.Returned" class="form-select"><option value="false">Received</option><option value="true">Returned</option></select></div>
+            }
+            else { <input type="hidden" name="Entry.Returned" value="@(e.Returned ? "true" : "false")" /> }
+            <div class="col-md-4"><label asp-for="Entry.PersonId" class="form-label">Name <span class="text-danger">*</span></label>
+                <select asp-for="Entry.PersonId" class="form-select" required>
+                    <option value="">-- select --</option>
+                    @if (e.Id == 0 && !e.Returned) { <option value="@FundingEntryForm.NewPerson">+ New person</option> }
+                    @foreach (var x in Model.Lenders) { <option value="@x.Person.Id" data-lender="1">@x.Person.PersonName @(e.Returned ? $"(to return ₹ {Fmt.Money(x.ToReturn)})" : "")</option> }
+                    @foreach (var p in Model.OwnPeople) { <option value="@p.Id">@p.PersonName (@(p.PartnerId != null ? "partner" : "own money"))</option> }
+                </select></div>
+            @if (e.Returned || e.Id != 0)
+            {
+                <div class="col-md-4" id="returnFor" hidden><label asp-for="Entry.IsExtra" class="form-label">This return is for</label>
+                    <select asp-for="Entry.IsExtra" class="form-select"><option value="false">Borrowed money first, then extra</option><option value="true">Only extra (interest / profit share)</option></select></div>
+            }
+            <div class="col-md-4 new-person" hidden><label asp-for="Entry.NewName" class="form-label">New person's name <span class="text-danger">*</span></label><input asp-for="Entry.NewName" maxlength="150" class="form-control" /></div>
+            <div class="col-md-4 new-person" hidden><label asp-for="Entry.NewIsOwn" class="form-label">This money is</label>
+                <select asp-for="Entry.NewIsOwn" class="form-select"><option value="false">Borrowed – must be returned</option><option value="true">Own money – not borrowed</option></select></div>
+            <div class="col-12 new-person new-extra" hidden><partial name="_Terms" for="Entry.Terms" view-data="@(new ViewDataDictionary(ViewData) { { "FromId", "Entry_Date" } })" /></div>
+            <div class="col-md-2"><label asp-for="Entry.Date" class="form-label">Date</label><input asp-for="Entry.Date" asp-format="{0:yyyy-MM-dd}" type="date" class="form-control" required /></div>
+            <div class="col-md-3"><label asp-for="Entry.Amount" class="form-label">Amount (₹) <span class="text-danger">*</span></label><input asp-for="Entry.Amount" type="number" step="0.01" min="0.01" class="form-control" required /></div>
+            <div class="col-md-3"><label asp-for="Entry.PaymentMode" class="form-label">Payment mode</label><select asp-for="Entry.PaymentMode" asp-items="@(new SelectList(Lists.PaymentModes))" class="form-select"><option value="">-- select --</option></select></div>
+            <div class="col-md-3"><label asp-for="Entry.FundingSource" class="form-label">Source</label><select asp-for="Entry.FundingSource" asp-items="@(new SelectList(Lists.FundingSources))" class="form-select"><option value="">-- select --</option></select></div>
+            <div class="col-md-9"><label asp-for="Entry.Remarks" class="form-label">Remarks / Reference</label><input asp-for="Entry.Remarks" maxlength="500" class="form-control" /></div>
+        </div>
+        <div class="mt-3"><button type="submit" class="btn btn-success">Save</button> <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a></div>
+    </div></form>
+    <script>
+    (function () {
+        var pick = document.getElementById('Entry_PersonId'), name = document.getElementById('Entry_NewName'), own = document.getElementById('Entry_NewIsOwn');
+        var returned = document.getElementsByName('Entry.Returned')[0], returnFor = document.getElementById('returnFor');
+        if (!pick.value && pick.options.length === 2) pick.selectedIndex = 1;   // nobody in the list yet
+        function update() {
+            var isNew = pick.value === '@FundingEntryForm.NewPerson';
+            document.querySelectorAll('.new-person').forEach(function (d) { d.hidden = !isNew || (d.classList.contains('new-extra') && own.value === 'true'); });
+            name.required = isNew;
+            if (returnFor) returnFor.hidden = returned.value !== 'true' || !(pick.selectedOptions[0] && pick.selectedOptions[0].dataset.lender);
+        }
+        returned.addEventListener('change', update); pick.addEventListener('change', update); own.addEventListener('change', update); update();
+    })();
+    </script>
+}
+
+@if (Model.Person is { } person)
+{
+    <form method="post" asp-action="SavePerson" class="card shadow-sm mb-4 no-print" id="personForm"><div class="card-body">
+        <h6 class="mb-3">Edit person</h6>
+        <div asp-validation-summary="All" class="text-danger"></div>
+        <input type="hidden" asp-for="Person.Id" />
+        <div class="row g-3">
+            <div class="col-md-4"><label asp-for="Person.Name" class="form-label">Name <span class="text-danger">*</span></label><input asp-for="Person.Name" maxlength="150" class="form-control" required /></div>
+            <div class="col-md-4"><label asp-for="Person.Kind" class="form-label">This money is</label>
+                <select asp-for="Person.Kind" class="form-select">
+                    <option value="@FundingPersonForm.Borrowed">Borrowed – must be returned</option>
+                    <option value="@FundingPersonForm.Own">Own money – not borrowed</option>
+                    @foreach (var o in Model.PartnerOptions) { <option value="@o.Value">Money of partner @o.Text</option> }
+                </select>
+                @if (Model.PartnerOptions.Any()) { <div class="form-text">Select the partner to count the money in the partner's balance under Partnership.</div> }</div>
+            <div class="col-md-4"><input type="hidden" id="since" value="@((person.Since ?? DateTime.Today).ToString("yyyy-MM-dd"))" /></div>
+            <div class="col-12" id="personTerms"><partial name="_Terms" for="Person.Terms" view-data="@(new ViewDataDictionary(ViewData) { { "FromId", "since" } })" /></div>
+            <div class="col-12"><label asp-for="Person.Remarks" class="form-label">Remarks</label><input asp-for="Person.Remarks" maxlength="500" class="form-control" /></div>
+        </div>
+        <div class="mt-3"><button type="submit" class="btn btn-success">Save</button> <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a></div>
+    </div></form>
+    <script>
+    (function () {
+        var kind = document.getElementById('Person_Kind');
+        function update() { document.getElementById('personTerms').hidden = kind.value !== '@FundingPersonForm.Borrowed'; }
+        kind.addEventListener('change', update); update();
+    })();
+    </script>
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3"><div class="amount-box h-100"><div class="label">Borrowed</div><div class="value">₹ @Fmt.Money(borrowed)</div>@if (extra > 0) { <div class="small text-muted">+ extra up to today ₹ @Fmt.Money(extra)</div> }</div></div>
+    <div class="col-6 col-lg-3"><div class="amount-box h-100"><div class="label">Returned</div><div class="value text-success">₹ @Fmt.Money(returned)</div></div></div>
+    <div class="col-6 col-lg-3"><div class="amount-box h-100"><div class="label">Still to return</div><div class="value text-danger" id="toReturn">₹ @Fmt.Money(toReturn)</div>@if (extraLeft > 0) { <div class="small text-muted">Includes extra ₹ @Fmt.Money(extraLeft), not yet in the expenses</div> }</div></div>
+    <div class="col-6 col-lg-3"><div class="amount-box h-100"><div class="label">Layout @(Model.Profit < 0 ? "loss" : "profit") so far</div><div class="value @(Model.Profit < 0 ? "text-danger" : "text-success")" id="profit">₹ @Fmt.Money(Math.Abs(Model.Profit))</div>
+        <div class="small text-muted">Income ₹ @Fmt.Money(Model.Income) − expenses ₹ @Fmt.Money(Model.Expense)</div></div></div>
+</div>
+
+<h6>Fund providers</h6>
+<div class="table-responsive mb-4">
+<table class="table table-sm table-striped table-hover align-middle" id="lenders">
+    <thead class="table-dark"><tr><th>Name</th><th class="text-end">Borrowed (₹)</th><th class="text-end">Extra up to today (₹)</th><th class="text-end">Returned (₹)</th><th class="text-end">Still to return (₹)</th><th>Status</th><th>Remarks</th><th class="no-print"></th></tr></thead>
+    <tbody>
+    @foreach (var x in Model.Lenders)
+    {
+        var p = x.Person;
+        var (text, css) = Status(x);
+        var terms = FundingLedger.Terms(p) ?? (p.ExtraAmountAgreed > 0 ? "fixed" : "not entered");
+        <tr>
+            <td><a asp-action="Index" asp-route-show="@p.Id" asp-fragment="entries" title="Show the entries of @p.PersonName">@p.PersonName</a></td>
+            <td class="text-end">@Fmt.Money(p.TotalReceived)</td><td class="text-end">@Fmt.Money(x.ExtraDue)<div class="small text-muted">@terms</div></td>
+            <td class="text-end">@Fmt.Money(p.TotalReturned)@if (p.ExtraPaid > 0) { <div class="small text-muted">extra @Fmt.Money(p.ExtraPaid)</div> }</td>
+            <td class="text-end"><strong>@Fmt.Money(x.ToReturn)</strong>@if (x.Excess > 0) { <div class="small text-muted">extra paid in advance @Fmt.Money(x.Excess)</div> }</td>
+            <td><span class="badge @css">@text</span>@if (p.ReturnBy != null && x.ToReturn > 0) { <div class="small @(x.Overdue ? "text-danger" : "text-muted") text-nowrap">by @Fmt.Date(p.ReturnBy)</div> }</td><td>@p.Remarks</td>
+            <td class="text-nowrap text-end no-print">
+                @if (x.ToReturn > 0) { <a asp-action="Index" asp-route-add="return" asp-route-personId="@p.Id" class="btn btn-sm btn-success">Return</a> }
+                <a asp-action="Index" asp-route-add="borrow" asp-route-personId="@p.Id" class="btn btn-sm btn-outline-primary">Borrow more</a>
+                <a asp-action="Index" asp-route-person="@p.Id" class="btn btn-sm btn-outline-secondary">Edit</a>
+                @if (p.Transactions.Count == 0) { <form asp-action="DeletePerson" asp-route-id="@p.Id" method="post" class="d-inline" onsubmit="return confirm('Delete this person?');"><button type="submit" class="btn btn-sm btn-outline-danger">Delete</button></form> }
+            </td>
+        </tr>
+    }
+    @if (!Model.Lenders.Any()) { <tr><td colspan="8" class="text-muted">No borrowed money in this layout. Use <strong>Add money</strong> to add the first entry.</td></tr> }
+    </tbody>
+    <tfoot class="table-light fw-bold"><tr><td>Total</td><td class="text-end">@Fmt.Money(borrowed)</td><td class="text-end">@Fmt.Money(extra)</td><td class="text-end">@Fmt.Money(returned)</td><td class="text-end">@Fmt.Money(toReturn)</td><td></td><td></td><td class="no-print"></td></tr></tfoot>
+</table>
+</div>
+
+@if (Model.OwnPeople.Any())
+{
+    <h6>Own money <small class="text-muted fw-normal">– not borrowed@(Model.OwnPeople.Any(p => p.PartnerId != null) ? "; a partner's balance is under " : "")@if (Model.OwnPeople.Any(p => p.PartnerId != null)) { <a asp-controller="Partnership" asp-action="Index">Partnership</a> }</small></h6>
+    <div class="table-responsive mb-4">
+    <table class="table table-sm table-striped align-middle" id="ownMoney">
+        <thead class="table-dark"><tr><th>Name</th><th>Type</th><th class="text-end">Put in (₹)</th><th class="text-end">Taken back (₹)</th><th class="text-end">In the project (₹)</th><th>Remarks</th><th class="no-print"></th></tr></thead>
+        <tbody>
+        @foreach (var p in Model.OwnPeople)
+        {
+            <tr><td><a asp-action="Index" asp-route-show="@p.Id" asp-fragment="entries">@p.PersonName</a></td><td>@(p.PartnerId == null ? "Own money" : p.Partner.Name == p.PersonName ? "Partner" : $"Partner: {p.Partner.Name}")</td>
+                <td class="text-end">@Fmt.Money(p.TotalReceived)</td><td class="text-end">@Fmt.Money(p.TotalReturned)</td><td class="text-end fw-bold">@Fmt.Money(p.NetHeld)</td><td>@p.Remarks</td>
+                <td class="text-nowrap text-end no-print">
+                    <a asp-action="Index" asp-route-person="@p.Id" class="btn btn-sm btn-outline-secondary">Edit</a>
+                    @if (p.Transactions.Count == 0) { <form asp-action="DeletePerson" asp-route-id="@p.Id" method="post" class="d-inline" onsubmit="return confirm('Delete this person?');"><button type="submit" class="btn btn-sm btn-outline-danger">Delete</button></form> }
+                </td></tr>
+        }
+        </tbody>
+        <tfoot class="table-light fw-bold"><tr><td colspan="2">Total</td><td class="text-end">@Fmt.Money(Model.OwnPeople.Sum(p => p.TotalReceived))</td><td class="text-end">@Fmt.Money(Model.OwnPeople.Sum(p => p.TotalReturned))</td><td class="text-end" id="ownTotal">@Fmt.Money(Model.OwnPeople.Sum(p => p.NetHeld))</td><td></td><td class="no-print"></td></tr></tfoot>
+    </table>
+    </div>
+}
+
+<h6 id="entries">Entries @if (Model.Filter != null) { <span class="fw-normal">of <strong>@Model.Filter.PersonName</strong> <a asp-action="Index" asp-fragment="entries" class="small ms-2 no-print">Show all</a></span> }</h6>
+<div class="table-responsive">
+<table class="table table-sm table-striped table-hover align-middle" id="entryList">
+    <thead class="table-dark"><tr><th>Date</th><th>Name</th><th>Type</th><th class="text-end">Received (₹)</th><th class="text-end">Returned (₹)</th><th>Source</th><th>Mode</th><th>Remarks</th><th class="no-print"></th></tr></thead>
+    <tbody>
+    @foreach (var t in Model.Entries)
+    {
+        var who = t.FinancePerson;
+        var type = who.IsLender ? (t.AmountReceived > 0 ? "Borrowed" : t.IsExtra ? "Extra paid" : "Returned") : who.PartnerId != null ? (t.AmountReceived > 0 ? "Partner paid in" : "Paid to partner") : t.AmountReceived > 0 ? "Own money" : "Own money taken back";
+        <tr>
+            <td class="text-nowrap">@Fmt.Date(t.Date)</td><td>@who.PersonName</td><td>@type</td>
+            <td class="text-end">@(t.AmountReceived == 0 ? "" : Fmt.Money(t.AmountReceived))</td><td class="text-end">@(t.AmountReturned == 0 ? "" : Fmt.Money(t.AmountReturned))</td>
+            <td>@t.FundingSource</td><td>@t.PaymentMode</td><td>@t.Remarks</td>
+            <td class="text-nowrap text-end no-print">
+                <a asp-action="Index" asp-route-edit="@t.Id" class="btn btn-sm btn-outline-secondary">Edit</a>
+                <form asp-action="DeleteEntry" asp-route-id="@t.Id" method="post" class="d-inline" onsubmit="return confirm('Delete this entry?');"><button type="submit" class="btn btn-sm btn-outline-danger">Delete</button></form>
+            </td>
+        </tr>
+    }
+    @if (!Model.Entries.Any()) { <tr><td colspan="9" class="text-muted">No entries yet.</td></tr> }
+    </tbody>
+    <tfoot class="table-light fw-bold"><tr><td colspan="3">Total</td><td class="text-end">@Fmt.Money(Model.Entries.Sum(t => t.AmountReceived))</td><td class="text-end">@Fmt.Money(Model.Entries.Sum(t => t.AmountReturned))</td><td colspan="3"></td><td class="no-print"></td></tr></tfoot>
+</table>
+</div>

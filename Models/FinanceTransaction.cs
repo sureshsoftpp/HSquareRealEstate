@@ -20,6 +20,8 @@ public class FinanceTransaction : IEntity
     public decimal AmountReceived { get; set; }
     [Column(TypeName = "decimal(18,2)")]
     public decimal AmountReturned { get; set; }
+    /// <summary>A return that is only interest / profit share: the borrowed money stays the same.</summary>
+    public bool IsExtra { get; set; }
     [StringLength(100)]
     public string TransactionType { get; set; }
     [StringLength(100)]

@@ -1,0 +1,50 @@
+@model CompanyInfo
+@{ ViewData["Title"] = "Company Info"; }
+<h4 class="mb-1"><i class="bi bi-building"></i> Company Info</h4>
+<p class="text-muted small">The same for all layouts.@(Model.UpdatedOn == null ? "" : $" Last changed by {Model.UpdatedBy} on {Fmt.Date(Model.UpdatedOn)}.")</p>
+
+<form method="post" asp-action="Index" id="companyForm">
+    <div asp-validation-summary="All" class="text-danger"></div>
+
+    <div class="card shadow-sm mb-3"><div class="card-body">
+        <h6 class="mb-0">Company and contact</h6>
+        <div class="form-text mt-0 mb-3">Shown on the website, receipts and statements. Empty boxes are not shown.</div>
+        <div class="row g-3">
+            <div class="col-md-6"><label asp-for="Name" class="form-label">Company name <span class="text-danger">*</span></label><input asp-for="Name" class="form-control" maxlength="150" required /></div>
+            <div class="col-md-6"><label asp-for="ContactPerson" class="form-label">Contact person</label><input asp-for="ContactPerson" class="form-control" maxlength="150" /></div>
+            <div class="col-md-4"><label asp-for="Phone" class="form-label">Phone</label><input asp-for="Phone" type="tel" class="form-control" maxlength="20" /></div>
+            <div class="col-md-4"><label asp-for="Phone2" class="form-label">Second phone</label><input asp-for="Phone2" type="tel" class="form-control" maxlength="20" /></div>
+            <div class="col-md-4"><label asp-for="WhatsApp" class="form-label">WhatsApp number</label><input asp-for="WhatsApp" type="tel" class="form-control" maxlength="20" /></div>
+            <div class="col-md-6"><label asp-for="Email" class="form-label">Email</label><input asp-for="Email" type="email" class="form-control" maxlength="150" /></div>
+            <div class="col-md-6"><label asp-for="Website" class="form-label">Website address</label><input asp-for="Website" class="form-control" maxlength="150" placeholder="www.example.com" /><div class="form-text">Printed on receipts and statements.</div></div>
+            <div class="col-md-6"><label asp-for="Address" class="form-label">Office address</label><textarea asp-for="Address" class="form-control" rows="3" maxlength="500"></textarea></div>
+            <div class="col-md-6"><label asp-for="MapLocation" class="form-label">Office on Google Maps</label><input asp-for="MapLocation" class="form-control" /><div class="form-text">Paste the Google Maps link, or the numbers such as 8.388045, 77.608504. If empty, the map searches for the address.</div></div>
+            <div class="col-12"><label asp-for="About" class="form-label">About the company</label><textarea asp-for="About" class="form-control" rows="3" maxlength="2000"></textarea><div class="form-text">Shown on the About Us page of the website.</div></div>
+        </div>
+    </div></div>
+
+    <div class="card shadow-sm mb-3"><div class="card-body">
+        <h6 class="mb-0">Bank account</h6>
+        <div class="form-text mt-0 mb-3">For customers who pay by bank transfer. Never shown on the website.</div>
+        <div class="row g-3">
+            <div class="col-md-4"><label asp-for="BankName" class="form-label">Bank name</label><input asp-for="BankName" class="form-control" maxlength="150" autocomplete="off" /></div>
+            <div class="col-md-4"><label asp-for="BankBranch" class="form-label">Branch</label><input asp-for="BankBranch" class="form-control" maxlength="150" autocomplete="off" /></div>
+            <div class="col-md-4"><label asp-for="AccountName" class="form-label">Account holder name</label><input asp-for="AccountName" class="form-control" maxlength="150" autocomplete="off" /></div>
+            <div class="col-md-4"><label asp-for="AccountNo" class="form-label">Account number</label><input asp-for="AccountNo" class="form-control" maxlength="30" inputmode="numeric" autocomplete="off" /></div>
+            <div class="col-md-4"><label asp-for="Ifsc" class="form-label">IFSC</label><input asp-for="Ifsc" class="form-control text-uppercase" maxlength="20" autocomplete="off" /></div>
+            <div class="col-md-4"><label asp-for="UpiId" class="form-label">UPI ID</label><input asp-for="UpiId" class="form-control" maxlength="100" autocomplete="off" placeholder="name@bank" /></div>
+            <div class="col-12"><div class="form-check"><input asp-for="PrintBank" class="form-check-input" /><label asp-for="PrintBank" class="form-check-label">Print the bank details on the customer statement when money is pending</label></div></div>
+        </div>
+    </div></div>
+
+    <div class="card shadow-sm mb-3"><div class="card-body">
+        <h6 class="mb-0">Tax numbers</h6>
+        <div class="form-text mt-0 mb-3">The GST number is printed on receipts and statements. The PAN is only for your records.</div>
+        <div class="row g-3">
+            <div class="col-md-4"><label asp-for="GstNo" class="form-label">GST number</label><input asp-for="GstNo" class="form-control text-uppercase" maxlength="20" /></div>
+            <div class="col-md-4"><label asp-for="PanNo" class="form-label">PAN</label><input asp-for="PanNo" class="form-control text-uppercase" maxlength="20" /></div>
+        </div>
+    </div></div>
+
+    <button type="submit" class="btn btn-success mb-4">Save</button>
+</form>

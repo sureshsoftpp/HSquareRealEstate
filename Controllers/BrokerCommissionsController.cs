@@ -134,6 +134,7 @@ public class BrokerCommissionsController : LayoutController
             return RedirectToAction(nameof(History), new { id });
         }
         ViewBag.Row = row;
+        ViewBag.Partners = await PartnerLedger.OptionsAsync(Db, LayoutId);
         return View(new BrokerCommissionPayment { Amount = row.Commission.PendingAmount });
     }
 
@@ -144,6 +145,7 @@ public class BrokerCommissionsController : LayoutController
         if (row == null) return NotFound();
         if (ModelState.IsValid && (p.Amount <= 0 || p.Amount > row.Commission.PendingAmount))
             ModelState.AddModelError(nameof(p.Amount), $"Enter an amount between 0.01 and the pending amount, ₹ {Fmt.Money(row.Commission.PendingAmount)}.");
+        if (!await PartnerLedger.IsPartnerAsync(Db, LayoutId, p.PartnerId)) ModelState.AddModelError(nameof(p.PartnerId), "Select a partner of this layout.");
 
         if (ModelState.IsValid)
         {
@@ -159,6 +161,7 @@ public class BrokerCommissionsController : LayoutController
             ModelState.AddModelError("", "Could not save the payment. Please check the values.");
         }
         ViewBag.Row = row;
+        ViewBag.Partners = await PartnerLedger.OptionsAsync(Db, LayoutId);
         return View(p);
     }
 

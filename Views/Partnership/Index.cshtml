@@ -1,0 +1,68 @@
+@using HSquare.Web.Data
+@model PartnershipSummary
+@{
+    ViewData["Title"] = "Partnership";
+    var isAdmin = User.IsInRole(Roles.Admin);
+    var joint = Model.Entries.Count(e => e.PartnerId == null);
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h4 class="mb-0"><i class="bi bi-pie-chart"></i> Partnership <small class="text-muted fs-6">– Layout: @Context.Session.GetString("LayoutName")</small></h4>
+    @if (Model.Partners.Any())
+    {
+        <div class="d-flex flex-wrap gap-2 no-print">
+            <a asp-action="Money" class="btn btn-success"><i class="bi bi-cash-coin"></i> Record partner payment</a>
+            <a asp-action="Entries" class="btn btn-outline-primary">Who paid / who collected</a>
+            @if (isAdmin) { <a asp-action="Shares" class="btn btn-outline-primary">Change shares</a> }
+            <button type="button" onclick="window.print()" class="btn btn-outline-dark">Print / PDF</button>
+        </div>
+    }
+</div>
+@if (!Model.Partners.Any())
+{
+    <div class="alert alert-info">
+        <strong>This layout has no partners yet.</strong>
+        @if (isAdmin)
+        {
+            <div>Add the partners in Partner Master, then set their shares for this layout. The shares must total 100%.</div>
+            <div class="mt-2"><a asp-controller="Partners" asp-action="Index" class="btn btn-sm btn-outline-primary">Partner Master</a> <a asp-action="Shares" class="btn btn-sm btn-primary">Set partner shares</a></div>
+        }
+        else { <div>Ask the administrator to set the partner shares.</div> }
+    </div>
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4"><div class="amount-box"><div class="label">Income (customer receipts, refunds deducted)</div><div class="value text-success">₹ @Fmt.Money(Model.Income)</div></div></div>
+    <div class="col-md-4"><div class="amount-box"><div class="label">Expenses</div><div class="value text-danger">₹ @Fmt.Money(Model.TotalExpense)</div>
+        <div class="small text-muted">@foreach (var e in Model.Expenses.Where(e => e.Amount != 0)) { <div>@e.Name: ₹ @Fmt.Money(e.Amount)</div> }</div></div></div>
+    <div class="col-md-4"><div class="amount-box"><div class="label">@(Model.Net < 0 ? "Spent more than received" : "Income less expenses")</div><div class="value">₹ @Fmt.Money(Model.Net)</div></div></div>
+</div>
+
+@if (Model.Partners.Any())
+{
+    <div class="card shadow-sm mb-3"><div class="table-responsive">
+    <table class="table align-middle mb-0" id="partners">
+        <thead class="table-dark"><tr><th>Partner</th><th class="text-end">Share</th><th class="text-end">Income share (₹)</th><th class="text-end">Expense share (₹)</th><th class="text-end">Net share (₹)</th><th class="text-end">Paid by partner (₹)</th><th class="text-end">Received by partner (₹)</th><th class="text-end">Balance (₹)</th><th class="no-print"></th></tr></thead>
+        <tbody>
+        @foreach (var p in Model.Partners)
+        {
+            <tr>
+                <td class="fw-semibold">@p.Partner.Name</td>
+                <td class="text-end">@Fmt.Num(p.SharePercent)%</td>
+                <td class="text-end">@Fmt.Money(p.IncomeShare)</td>
+                <td class="text-end">@Fmt.Money(p.ExpenseShare)</td>
+                <td class="text-end">@Fmt.Money(p.NetShare)</td>
+                <td class="text-end">@Fmt.Money(p.Paid)</td>
+                <td class="text-end">@Fmt.Money(p.Received)</td>
+                <td class="text-end text-nowrap"><strong>@Fmt.Money(Math.Abs(p.Balance))</strong><div class="small @(p.Balance > 0 ? "text-success" : p.Balance < 0 ? "text-danger" : "text-muted")">@(p.Balance > 0 ? "To receive" : p.Balance < 0 ? "To pay" : "Settled")</div></td>
+                <td class="no-print"><a asp-action="Statement" asp-route-id="@p.Partner.Id" class="btn btn-sm btn-outline-secondary">Statement</a></td>
+            </tr>
+        }
+        </tbody>
+        <tfoot class="table-light fw-bold"><tr><td>Total</td><td class="text-end">@Fmt.Num(Model.Partners.Sum(p => p.SharePercent))%</td><td class="text-end">@Fmt.Money(Model.Partners.Sum(p => p.IncomeShare))</td><td class="text-end">@Fmt.Money(Model.Partners.Sum(p => p.ExpenseShare))</td><td class="text-end">@Fmt.Money(Model.Partners.Sum(p => p.NetShare))</td><td class="text-end">@Fmt.Money(Model.Partners.Sum(p => p.Paid))</td><td class="text-end">@Fmt.Money(Model.Partners.Sum(p => p.Received))</td><td></td><td class="no-print"></td></tr></tfoot>
+    </table>
+    </div></div>
+    <p class="text-muted small mb-1">Balance = net share + paid by the partner − received by the partner. <strong>To receive</strong>: the project owes this amount to the partner. <strong>To pay</strong>: the partner owes it to the project.</p>
+    @if (Model.LoansToReturn > 0) { <p class="text-muted small mb-1">Loans of <strong>₹ @Fmt.Money(Model.LoansToReturn)</strong> in Project Funding are still to be returned. They are not income or partner money, so part of the amounts "to pay" is covered by these loans for now. Extra agreed with fund providers (interest or profit share) becomes an expense only when it is paid, so check it before sharing profit.</p> }
+    @foreach (var (name, amount) in Model.UnlinkedOwn) { <p class="text-danger small mb-1">Own money of @name (₹ @Fmt.Money(amount)) is not in any partner's balance yet. If @name is a partner, open <a asp-controller="ProjectFunding" asp-action="Index">Project Funding</a>, click Edit next to the name and select the partner.</p> }
+    @if (joint > 0) { <p class="text-muted small no-print">@joint entr@(joint == 1 ? "y is" : "ies are") marked as joint fund. If a partner paid or collected any of them personally, mark it under <a asp-action="Entries">Who paid / who collected</a>.</p> }
+}

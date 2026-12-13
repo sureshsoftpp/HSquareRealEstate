@@ -1,0 +1,117 @@
+@using HSquare.Web.Data
+@using HSquare.Web.ViewModels
+@inject SiteInfo company
+@model CustomerStatement
+@{
+    var c = Model.Customer;
+    var t = Model.Totals;
+    var bank = company.Company;
+    var showBank = bank.PrintBank && t.Pending > 0 && (bank.AccountNo != null || bank.UpiId != null);
+    var today = DateTime.Today;
+    var plots = Model.Plots;
+    var unpaid = Model.Unpaid;
+    var noAmount = plots.Where(p => p.Active && p.Actual <= 0).Select(p => p.PlotLabel).ToList();
+    ViewData["Title"] = "Statement – " + c.Name;
+
+    var message = $"Dear {c.Name},\nYour account statement as on {Fmt.Date(today)}, {Model.LayoutName}:\n"
+        + string.Concat(plots.Where(p => p.Active).Select(p => $"Plot {p.PlotLabel}: sale amount ₹ {Fmt.Money(p.Actual)}, paid ₹ {Fmt.Money(p.Paid)}, balance ₹ {Fmt.Money(p.Pending)}\n"))
+        + $"Total balance: ₹ {Fmt.Money(t.Pending)}\n"
+        + (Model.Overdue > 0 ? $"Overdue now: ₹ {Fmt.Money(Model.Overdue)}\n" : "")
+        + $"Thank you.\n- {company.Name}{(company.Phone == null ? "" : ", " + company.Phone)}";
+}
+<partial name="_PrintActions" model="@(new PrintActions { Title = "Statement " + c.Name, FileName = $"Statement {c.Name} {today:dd-MMM-yyyy}", Customer = c, Message = message, BackUrl = Url.Action("Details", new { id = c.Id }) })" />
+@if (noAmount.Any())
+{
+    <div class="alert alert-warning py-2 no-print">Plot @string.Join(", ", noAmount) has no sale amount, so the balance is not correct yet. Enter it in Customer and Plot Mapping before giving this statement.</div>
+}
+
+<div class="print-doc" id="statement">
+    <partial name="_PrintHead" />
+    <h1>Statement of Account</h1>
+    <table class="facts">
+        <tr><td>Customer</td><td><strong>@c.Name</strong>@(string.IsNullOrWhiteSpace(c.Mobile) ? "" : ", " + c.Mobile)@if (!string.IsNullOrWhiteSpace(c.Address)) { <div>@c.Address</div> }</td></tr>
+        @if (!string.IsNullOrWhiteSpace(c.CustomerCode)) { <tr><td>Customer ID</td><td>@c.CustomerCode</td></tr> }
+        <tr><td>Layout</td><td>@Model.LayoutName</td></tr>
+        <tr><td>As on</td><td>@Fmt.Date(today)</td></tr>
+    </table>
+    <table class="position"><tr>
+        <td><span>Sale amount</span>₹ @Fmt.Money(t.Actual)</td>
+        <td><span>Paid</span>₹ @Fmt.Money(t.Paid)</td>
+        <td><span>Balance</span><strong>₹ @Fmt.Money(t.Pending)</strong></td>
+        @if (Model.Overdue > 0) { <td><span>Overdue</span><strong>₹ @Fmt.Money(Model.Overdue)</strong></td> }
+    </tr></table>
+
+    <h2>Plots</h2>
+    <div class="scroll"><table class="list">
+        <thead><tr><th>Plot</th><th>Date</th><th class="num">Cent</th><th class="num">Sale amount (₹)</th><th class="num">Paid (₹)</th><th class="num">Balance (₹)</th></tr></thead>
+        <tbody>
+        @foreach (var p in plots)
+        {
+            <tr>
+                <td>@p.PlotLabel@(string.IsNullOrWhiteSpace(p.PlotName) ? "" : " – " + p.PlotName)@(p.Active ? "" : " (cancelled)")@if (p.Active && p.Registered) { <div>Registered @Fmt.Date(p.RegistrationDate)</div> }</td><td>@Fmt.Date(p.SaleDate)</td><td class="num">@(p.Cent > 0 ? Fmt.Cent(p.Cent) : "-")</td>
+                <td class="num">@(p.Active ? Fmt.Money(p.Actual) : "-")</td><td class="num">@Fmt.Money(p.Paid)</td><td class="num">@(p.Active ? Fmt.Money(p.Pending) : "-")</td>
+            </tr>
+        }
+        @if (!plots.Any()) { <tr><td colspan="6">No plots.</td></tr> }
+        </tbody>
+        @if (plots.Any(p => p.Active)) { <tfoot><tr class="total"><td colspan="3">Total@(plots.Any(p => !p.Active) ? " (without cancelled plots)" : "")</td><td class="num">@Fmt.Money(t.Actual)</td><td class="num">@Fmt.Money(t.Paid)</td><td class="num">@Fmt.Money(t.Pending)</td></tr></tfoot> }
+    </table></div>
+
+    <h2>Payments received</h2>
+    <div class="scroll"><table class="list">
+        <thead><tr><th>Date</th><th>Receipt No.</th><th>Plot</th><th>For</th><th>Payment mode</th><th class="num">Amount (₹)</th></tr></thead>
+        <tbody>
+        @foreach (var r in Model.Receipts)
+        {
+            <tr><td class="text-nowrap">@Fmt.Date(r.Date)</td><td>@r.ReceiptCode</td><td>@(r.Plot?.Label ?? "-")</td><td>@r.TransactionType</td>
+                <td>@string.Join(", ", new[] { r.PaymentMode, r.ReferenceUtr }.Where(x => !string.IsNullOrWhiteSpace(x)))</td><td class="num">@Fmt.Money(r.Amount)</td></tr>
+        }
+        @if (!Model.Receipts.Any()) { <tr><td colspan="6">No payments yet.</td></tr> }
+        </tbody>
+        @if (Model.Receipts.Any())
+        {
+            <tfoot>
+                <tr class="total"><td colspan="5">Total received@(Model.Receipts.Any(r => r.Amount < 0) ? " (refunds deducted)" : "")</td><td class="num">@Fmt.Money(Model.Received)</td></tr>
+                @if (Model.ForOtherPlots != 0) { <tr><td colspan="5">Of this, for cancelled plots or without a plot (not deducted from the balance)</td><td class="num">@Fmt.Money(Model.ForOtherPlots)</td></tr> }
+            </tfoot>
+        }
+    </table></div>
+
+    @if (unpaid.Any())
+    {
+        <h2>Payments to be made</h2>
+        <div class="scroll"><table class="list">
+            <thead><tr><th>Due date</th><th>Plot</th><th>For</th><th>Status</th><th class="num">Amount (₹)</th></tr></thead>
+            <tbody>
+            @foreach (var (d, i) in unpaid)
+            {
+                <tr><td class="text-nowrap">@Fmt.Date(i.DueDate)</td><td>@d.Line.PlotLabel</td><td>@i.Remarks@(i.Paid > 0 ? " (rest)" : "")</td>
+                    <td>@(i.DueDate < today ? "Overdue" : i.DueDate == today ? "Due today" : "Not due yet")</td><td class="num">@Fmt.Money(i.Balance)</td></tr>
+            }
+            </tbody>
+            <tfoot><tr class="total"><td colspan="4">Total</td><td class="num">@Fmt.Money(unpaid.Sum(x => x.Item.Balance))</td></tr></tfoot>
+        </table></div>
+    }
+
+    @if (showBank)
+    {
+        <div data-keep id="bankDetails">
+            <h2>Bank details for payment</h2>
+            <table class="facts">
+                @if (bank.AccountNo != null)
+                {
+                    <tr><td>Account name</td><td><strong>@bank.AccountName</strong></td></tr>
+                    <tr><td>Account number</td><td><strong>@bank.AccountNo</strong></td></tr>
+                    <tr><td>Bank</td><td>@bank.BankName@(bank.BankBranch == null ? "" : ", " + bank.BankBranch)</td></tr>
+                    <tr><td>IFSC</td><td>@bank.Ifsc</td></tr>
+                }
+                @if (bank.UpiId != null) { <tr><td>UPI ID</td><td>@bank.UpiId</td></tr> }
+            </table>
+        </div>
+    }
+
+    <div class="bottom" data-keep>
+        <div></div>
+        <div class="sign">For @company.Name<div>Authorised signatory</div></div>
+    </div>
+</div>

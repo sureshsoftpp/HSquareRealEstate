@@ -1,0 +1,51 @@
+@using HSquare.Web.Data
+@model PartnerPosition
+@{
+    ViewData["Title"] = "Partner Statement – " + Model.Partner.Name;
+    var s = (PartnershipSummary)ViewBag.Summary;
+    var own = s.Entries.Where(e => e.PartnerId == Model.Partner.Id).ToList();
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div><h4 class="mb-0">Partner Statement: @Model.Partner.Name</h4><div class="text-muted">@Context.Session.GetString("LayoutName") · Share @Fmt.Num(Model.SharePercent)% · As on @Fmt.Date(DateTime.Today)</div></div>
+    <div class="d-flex gap-2 no-print">
+        <a asp-action="Money" asp-route-partnerId="@Model.Partner.Id" asp-route-paidOut="@(Model.Balance > 0)" class="btn btn-success">Record payment</a>
+        <button type="button" onclick="window.print()" class="btn btn-outline-dark">Print / PDF</button>
+        <a asp-action="Index" class="btn btn-outline-secondary">Back</a>
+    </div>
+</div>
+<div class="row g-4">
+    <div class="col-lg-5">
+        <h6>Share and balance</h6>
+        <table class="table table-sm table-bordered">
+            <tbody>
+                <tr><td>Income: @Fmt.Num(Model.SharePercent)% of ₹ @Fmt.Money(s.Income)</td><td class="text-end">@Fmt.Money(Model.IncomeShare)</td></tr>
+                <tr><td>Less expenses: @Fmt.Num(Model.SharePercent)% of ₹ @Fmt.Money(s.TotalExpense)</td><td class="text-end">@Fmt.Money(-Model.ExpenseShare)</td></tr>
+                <tr class="table-light fw-bold"><td>Net share</td><td class="text-end">@Fmt.Money(Model.NetShare)</td></tr>
+                <tr><td>Add paid by the partner</td><td class="text-end">@Fmt.Money(Model.Paid)</td></tr>
+                <tr><td>Less received by the partner</td><td class="text-end">@Fmt.Money(-Model.Received)</td></tr>
+                <tr class="table-light fw-bold"><td>@(Model.Balance > 0 ? "Balance to receive" : Model.Balance < 0 ? "Balance to pay" : "Balance (settled)")</td><td class="text-end">@Fmt.Money(Math.Abs(Model.Balance))</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="col-lg-7">
+        <h6>Expenses of the layout</h6>
+        <table class="table table-sm table-bordered">
+            <thead class="table-light"><tr><th></th><th class="text-end">Total (₹)</th><th class="text-end">Share @Fmt.Num(Model.SharePercent)% (₹)</th></tr></thead>
+            <tbody>@foreach (var e in s.Expenses.Where(e => e.Amount != 0)) { <tr><td>@e.Name</td><td class="text-end">@Fmt.Money(e.Amount)</td><td class="text-end">@Fmt.Money(Math.Round(e.Amount * Model.SharePercent / 100m, 2, MidpointRounding.AwayFromZero))</td></tr> }</tbody>
+        </table>
+    </div>
+</div>
+<h6>Payments of @Model.Partner.Name</h6>
+<div class="table-responsive">
+<table class="table table-sm table-striped align-middle">
+    <thead class="table-dark"><tr><th>Date</th><th>Entry</th><th>Details</th><th class="text-end">Paid by partner (₹)</th><th class="text-end">Received by partner (₹)</th></tr></thead>
+    <tbody>
+    @foreach (var e in own)
+    {
+        <tr><td class="text-nowrap">@Fmt.Date(e.Date)</td><td>@e.Kind</td><td>@e.Details</td><td class="text-end">@(e.PaidByPartner == 0 ? "" : Fmt.Money(e.PaidByPartner))</td><td class="text-end">@(e.ReceivedByPartner == 0 ? "" : Fmt.Money(e.ReceivedByPartner))</td></tr>
+    }
+    @if (own.Count == 0) { <tr><td colspan="5" class="text-muted">No payments are recorded for this partner.</td></tr> }
+    </tbody>
+    <tfoot class="table-light fw-bold"><tr><td colspan="3">Total</td><td class="text-end">@Fmt.Money(Model.Paid)</td><td class="text-end">@Fmt.Money(Model.Received)</td></tr></tfoot>
+</table>
+</div>

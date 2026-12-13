@@ -1,0 +1,46 @@
+@using HSquare.Web.Data
+@model PartnershipSummary
+@{
+    ViewData["Title"] = "Who paid / who collected";
+    var entries = Model.Entries.Where(e => e.Kind != PartnerEntry.Funding).ToList();
+    var people = entries.Select(e => e.Person?.Trim()).Where(p => !string.IsNullOrEmpty(p)).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(p => p).ToList();
+}
+<h4 class="mb-2">Who paid / who collected <small class="text-muted fs-6">– Layout: @Context.Session.GetString("LayoutName")</small></h4>
+<p class="text-muted">Select a partner only when the partner's own money was used, or when the partner keeps the money received. Leave <strong>Joint fund</strong> for company money, the joint bank account and loans.</p>
+<form method="post" asp-action="Entries" id="form">
+    <div class="card card-body mb-3"><div class="row g-2 align-items-end">
+        <div class="col-md-3"><label class="form-label small mb-0" for="fPerson">Show entries of</label>
+            <select id="fPerson" class="form-select form-select-sm"><option value="">Everyone</option>@foreach (var p in people) { <option value="@p.ToLowerInvariant()">@p</option> }</select></div>
+        <div class="col-md-3"><label class="form-label small mb-0" for="fAll">Set all shown entries to</label>
+            <select id="fAll" class="form-select form-select-sm"><option value="">Joint fund</option>@foreach (var p in Model.Partners) { <option value="@p.Partner.Id">@p.Partner.Name</option> }</select></div>
+        <div class="col-auto"><button type="button" id="apply" class="btn btn-sm btn-outline-primary">Set</button></div>
+    </div></div>
+    <div class="table-responsive">
+    <table class="table table-sm table-striped align-middle" id="entries">
+        <thead class="table-dark"><tr><th>Date</th><th>Entry</th><th>Details</th><th>Paid / received by (as typed)</th><th class="text-end">Amount (₹)</th><th>Money of</th></tr></thead>
+        <tbody>
+        @foreach (var e in entries)
+        {
+            <tr data-person="@e.Person?.Trim().ToLowerInvariant()">
+                <td class="text-nowrap">@Fmt.Date(e.Date)</td><td>@e.Kind</td><td>@e.Details</td><td>@e.Person</td><td class="text-end">@Fmt.Money(e.Amount)</td>
+                <td><select name="entry:@e.Kind:@e.Id" data-old="@e.PartnerId" class="form-select form-select-sm" style="min-width:10rem" aria-label="Money of">
+                    <option value="">Joint fund</option>@foreach (var p in Model.Partners) { <option value="@p.Partner.Id" selected="@(p.Partner.Id == e.PartnerId)">@p.Partner.Name</option> }</select></td>
+            </tr>
+        }
+        @if (entries.Count == 0) { <tr><td colspan="6" class="text-muted">No entries in this layout yet.</td></tr> }
+        </tbody>
+    </table>
+    </div>
+    <button type="submit" class="btn btn-success">Save</button>
+    <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+</form>
+<script>
+(function () {
+    var rows = Array.from(document.querySelectorAll('#entries tbody tr[data-person]')), person = document.getElementById('fPerson');
+    person.addEventListener('change', function () { rows.forEach(function (r) { r.hidden = person.value !== '' && r.dataset.person !== person.value; }); });
+    document.getElementById('apply').addEventListener('click', function () { rows.forEach(function (r) { if (!r.hidden) r.querySelector('select').value = document.getElementById('fAll').value; }); });
+    // Only changed entries are sent.
+    document.getElementById('form').addEventListener('submit', function () { rows.forEach(function (r) { var s = r.querySelector('select'); s.disabled = s.value === s.dataset.old; }); });
+    window.addEventListener('pageshow', function () { rows.forEach(function (r) { r.querySelector('select').disabled = false; }); });
+})();
+</script>

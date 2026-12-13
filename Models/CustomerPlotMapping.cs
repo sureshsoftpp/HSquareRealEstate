@@ -11,6 +11,11 @@ public class CustomerPlotMapping : IEntity
     public int CustomerId { get; set; }
     [Column(TypeName = "date")]
     public DateTime MappingDate { get; set; } = DateTime.Today;
+    /// <summary>Agreement period. Whatever the payment plan does not cover is due on the end date.</summary>
+    [Column(TypeName = "date")]
+    public DateTime? AgreementStart { get; set; }
+    [Column(TypeName = "date")]
+    public DateTime? AgreementEnd { get; set; }
     [StringLength(500)]
     public string Remarks { get; set; }
     [StringLength(100)]
@@ -22,4 +27,6 @@ public class CustomerPlotMapping : IEntity
     public PropertyLayout Layout { get; set; }
     public Customer Customer { get; set; }
     public ICollection<PlotSale> Sales { get; set; } = new List<PlotSale>();
+    /// <summary>The agreement files.</summary>
+    public ICollection<MappingFile> Files { get; set; } = new List<MappingFile>();
 }

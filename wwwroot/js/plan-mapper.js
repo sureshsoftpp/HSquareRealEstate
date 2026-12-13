@@ -116,7 +116,7 @@
             ui.selLabelText.textContent = s.kind === 'zone' ? 'Area name' : 'Plot number';
             if (document.activeElement !== ui.selLabel) ui.selLabel.value = s.label;
             var rec = s.kind === 'plot' ? plotsByLabel[norm(s.label)] : null;
-            ui.selInfo.innerHTML = s.kind === 'zone' ? 'Shown as a grey labelled area. Not clickable on the dashboard.' :
+            ui.selInfo.innerHTML = s.kind === 'zone' ? 'Shown as a grey labelled area. Not clickable in Plan view.' :
                 rec ? 'Linked to plot record <strong>' + String(rec.label).replace(/</g, '&lt;') + '</strong> – ' + rec.status : '<span class="text-primary">New plot record will be created on save.</span>';
             ui.toggleKind.textContent = s.kind === 'zone' ? 'Make it a plot' : 'Make it an area (Park / road)';
         }

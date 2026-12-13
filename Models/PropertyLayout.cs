@@ -38,11 +38,20 @@ public class PropertyLayout : IEntity
     [StringLength(500)]
     public string Remarks { get; set; }
 
-    // Public website. Only active layouts are ever shown.
+    // Public website (see SiteData for what visitors get).
     public bool ShowOnWebsite { get; set; } = true;
+    /// <summary>One of Lists.ProjectStages. Null (older records) = Ongoing.</summary>
+    [StringLength(20)] public string ProjectStage { get; set; }
+    [StringLength(500)] public string Address { get; set; }
+    [StringLength(150)] public string ApprovalNo { get; set; }
+    /// <summary>One per line.</summary>
+    [StringLength(1000)] public string Amenities { get; set; }
     [StringLength(1000)] public string WebsiteText { get; set; }
-    /// <summary>"latitude, longitude" or a full address for the map. Empty = Location is used.</summary>
+    /// <summary>"latitude, longitude" or an address for Google Maps. Empty = Address, then Location, is used.</summary>
     [StringLength(200)] public string MapLocation { get; set; }
+    /// <summary>What is typed or pasted on the form; GoogleMap turns it into MapLocation on save.</summary>
+    [NotMapped, StringLength(4000)] public string MapInput { get => _mapInput ?? MapLocation; set => _mapInput = value; }
+    private string _mapInput;
 
     // Layout plan (uploaded image, or page 1 of an uploaded PDF rendered to PNG) and its non-plot areas.
     [StringLength(300)] public string PlanImagePath { get; set; }

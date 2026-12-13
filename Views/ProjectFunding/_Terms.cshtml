@@ -1,0 +1,34 @@
+@using HSquare.Web.ViewModels
+@model FundingTerms
+@* Extra agreed + return date, only for borrowed money. data-from = the field holding the first borrowing date. *@
+<div class="row g-3 terms" data-from="@ViewData["FromId"]">
+    <div class="col-md-4"><label asp-for="ExtraType" class="form-label">Extra agreed as</label>
+        <select asp-for="ExtraType" class="form-select terms-type">@foreach (var (code, label) in ExtraTypes.All) { <option value="@code">@label</option> }</select></div>
+    <div class="col-md-4"><label asp-for="Extra" class="form-label terms-label">Extra</label>
+        <input asp-for="Extra" asp-format="{0:0.###}" type="number" step="any" min="0" class="form-control" /><div class="form-text terms-help"></div></div>
+    <div class="col-md-4"><label asp-for="ReturnBy" class="form-label">Return by <span class="text-muted small">(optional)</span></label>
+        <input asp-for="ReturnBy" asp-format="{0:yyyy-MM-dd}" type="date" class="form-control terms-date" />
+        <div class="form-text">After borrowing:
+            @foreach (var (months, label) in new[] { (6, "6 months"), (12, "1 year"), (24, "2 years") }) { <button type="button" class="btn btn-link btn-sm p-0 me-2 align-baseline" data-months="@months">@label</button> }</div></div>
+</div>
+<script>
+(function () {
+    var box = document.currentScript.previousElementSibling, type = box.querySelector('.terms-type');
+    var help = {
+        Fixed: ['Extra (₹)', 'The amount to give on top of the borrowed money. Leave empty if it is not confirmed yet.'],
+        PercentBorrowed: ['Extra (%)', 'One time, on the total borrowed money. It does not grow with time.'],
+        PercentProfit: ['Share of profit (%)', 'Of income less expenses, before any extra. It is 0 while the layout has a loss.'],
+        PerMonth: ['Interest (% per month)', 'Simple interest on the borrowed money still held, up to today.'],
+        PerYear: ['Interest (% per year)', 'Simple interest on the borrowed money still held, up to today.']
+    };
+    function update() { box.querySelector('.terms-label').textContent = help[type.value][0]; box.querySelector('.terms-help').textContent = help[type.value][1]; }
+    type.addEventListener('change', update); update();
+    box.querySelectorAll('[data-months]').forEach(function (b) {
+        b.addEventListener('click', function () {
+            var from = document.getElementById(box.dataset.from), v = from && from.value; if (!v) return;
+            var p = v.split('-').map(Number), m = p[1] - 1 + Number(b.dataset.months), last = new Date(Date.UTC(p[0], m + 1, 0)).getUTCDate();
+            box.querySelector('.terms-date').value = new Date(Date.UTC(p[0], m, Math.min(p[2], last))).toISOString().slice(0, 10);
+        });
+    });
+})();
+</script>

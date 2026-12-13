@@ -1,8 +1,8 @@
-@inject Microsoft.Extensions.Configuration.IConfiguration Config
+@inject SiteInfo Site
 @{
     Layout = null;
-    var companyName = Config["Company:Name"] ?? "H Square Real Estate";
-    var logoUrl = Config["Company:LogoUrl"] ?? "/images/logo.svg";
+    var companyName = Site.Name;
+    var logoUrl = Site.LogoUrl;
 }
 <!DOCTYPE html>
 <html lang="en">

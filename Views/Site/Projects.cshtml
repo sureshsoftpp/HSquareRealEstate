@@ -1,0 +1,15 @@
+@using HSquare.Web.ViewModels
+@model List<PublicProject>
+@{ ViewData["Title"] = "Our Projects"; ViewData["Description"] = "Ongoing, upcoming and completed layout projects, with address and map."; }
+<section class="container pub-section">
+    <h1>Our projects</h1>
+    @foreach (var stage in Lists.ProjectStages)
+    {
+        var projects = Model.Where(p => p.Stage == stage).ToList();
+        <section id="@stage.ToLowerInvariant()" class="stage-section">
+            <h2>@stage projects <span class="text-muted fw-normal">(@projects.Count)</span></h2>
+            @if (projects.Count == 0) { <p class="text-muted">No @stage.ToLowerInvariant() projects to show now.</p> }
+            else { <div class="row g-4">@foreach (var p in projects) { <div class="col-md-6 col-lg-4"><partial name="_ProjectCard" model="p" /></div> }</div> }
+        </section>
+    }
+</section>

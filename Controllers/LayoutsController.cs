@@ -21,15 +21,15 @@ public class LayoutsController : Controller
         return View(layouts);
     }
 
-    /// <summary>Open Layout: remember the selected Layout ID and go to its dashboard (plot grid).</summary>
+    /// <summary>Open Layout: remember the selected Layout ID and go to its dashboard or, from Layout Master, to its plan and plots.</summary>
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Select(int layoutId)
+    public async Task<IActionResult> Select(int layoutId, bool plan = false)
     {
         var layout = await db.PropertyLayouts.AsNoTracking().FirstOrDefaultAsync(x => x.Id == layoutId && x.IsActive);
         if (layout == null) return NotFound();
         HttpContext.Session.SetString("LayoutId", layout.Id.ToString());
         HttpContext.Session.SetString("LayoutName", layout.Name);
-        return RedirectToAction("Index", "Home");
+        return RedirectToAction("Index", plan ? "LayoutView" : "Home");
     }
 
     // LayoutId -> plot counts by dashboard group.

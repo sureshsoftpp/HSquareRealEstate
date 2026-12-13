@@ -20,6 +20,21 @@ public class CustomerTransactionsController : LayoutController
     public async Task<IActionResult> Index() =>
         View(await Receipts.AsNoTracking().Include(t => t.Customer).Include(t => t.Plot).OrderByDescending(t => t.Date).ThenByDescending(t => t.Id).ToListAsync());
 
+    /// <summary>The receipt to print, save as PDF or send. The amounts are those right after this payment, so an old receipt prints the same again.</summary>
+    [HttpGet]
+    public async Task<IActionResult> Receipt(int id)
+    {
+        var t = await Receipts.AsNoTracking().Include(x => x.Customer).Include(x => x.Plot).FirstOrDefaultAsync(x => x.Id == id);
+        if (t == null) return NotFound();
+        return View(new ReceiptPrint
+        {
+            Receipt = t,
+            LayoutName = await Db.PropertyLayouts.Where(l => l.Id == LayoutId).Select(l => l.Name).FirstAsync(),
+            SaleAmount = await Db.PlotSales.Where(s => s.PlotId == t.PlotId && s.CustomerId == t.CustomerId && s.Status != SalesLedger.Cancelled && s.NegotiatedPrice > 0).Select(s => (decimal?)s.NegotiatedPrice).FirstOrDefaultAsync(),
+            PaidSoFar = await Receipts.Where(x => x.PlotId == t.PlotId && x.CustomerId == t.CustomerId && (x.Date < t.Date || (x.Date == t.Date && x.Id <= t.Id))).SumAsync(x => x.Amount)
+        });
+    }
+
     [HttpGet]
     public Task<IActionResult> Create(int? customerId, int? plotId) =>
         Form(new ReceiptForm { CustomerId = customerId ?? 0, PlotId = plotId ?? 0, Lines = { new ReceiptLine() } });
@@ -40,7 +55,7 @@ public class CustomerTransactionsController : LayoutController
         {
             Id = id, Date = t.Date, CustomerId = t.CustomerId, PlotId = t.PlotId ?? 0,
             Lines = { new ReceiptLine { ReceiptCode = t.ReceiptCode, TransactionType = t.TransactionType, PaymentMode = t.PaymentMode, ReferenceUtr = t.ReferenceUtr,
-                Amount = t.TransactionType == Refund ? Math.Abs(t.Amount) : t.Amount, ReceivedBy = t.ReceivedBy, Remarks = t.Remarks } }
+                Amount = t.TransactionType == Refund ? Math.Abs(t.Amount) : t.Amount, ReceivedBy = t.ReceivedBy, PartnerId = t.PartnerId, Remarks = t.Remarks } }
         });
     }
 
@@ -63,12 +78,27 @@ public class CustomerTransactionsController : LayoutController
             ModelState.AddModelError("", "Select a plot that is mapped to this customer in the current layout.");
         if (form.Lines.Any(l => !(l.Amount > 0))) ModelState.AddModelError("", "Enter an amount greater than zero for every payment (for a refund choose the type Refund).");
 
+        foreach (var partnerId in form.Lines.Select(l => l.PartnerId).Distinct())
+            if (!await PartnerLedger.IsPartnerAsync(Db, LayoutId, partnerId)) ModelState.AddModelError("", "Select a partner of this layout.");
+
+        // Next payment date: saved together with the receipt.
+        if (existing == null && ModelState.IsValid && (form.NextDate != null || form.NextAmount != null))
+        {
+            var due = (await DueLedger.PlotsAsync(Db, LayoutId, form.CustomerId)).FirstOrDefault(d => d.Line.PlotId == form.PlotId);
+            var problem = due == null ? "This plot is no longer allotted to the customer, so leave the next payment empty."
+                : due.Plan.Count > 0 ? "This plot has a payment plan. Change the next date in the plan."
+                : form.NextDate < form.Date ? "The next payment due date is before the transaction date."
+                : DueLedger.SetNext(await Db.PlotSales.FirstAsync(s => s.Id == due.Line.SaleId), due.Line.Paid + form.Lines.Sum(l => l.TransactionType == Refund ? -l.Amount.Value : l.Amount.Value), form.NextDate, form.NextAmount);
+            if (problem != null) ModelState.AddModelError("", problem);
+        }
+
         if (ModelState.IsValid)
         {
             var plots = new List<int> { form.PlotId };
             if (existing?.PlotId != null) plots.Add(existing.PlotId.Value);
 
             var next = (await Db.CustomerTransactions.MaxAsync(x => (int?)x.Id) ?? 0) + 1;
+            var saved = new List<CustomerTransaction>();
             foreach (var line in form.Lines)
             {
                 var t = existing ?? new CustomerTransaction { LayoutId = LayoutId };
@@ -76,12 +106,17 @@ public class CustomerTransactionsController : LayoutController
                 t.ReceiptCode = !string.IsNullOrWhiteSpace(line.ReceiptCode) ? line.ReceiptCode.Trim() : existing?.ReceiptCode ?? $"RCP{next++:000}";
                 t.TransactionType = line.TransactionType; t.PaymentMode = line.PaymentMode; t.ReferenceUtr = line.ReferenceUtr;
                 t.Amount = line.TransactionType == Refund ? -line.Amount.Value : line.Amount.Value;   // refunds are stored negative
-                t.ReceivedBy = line.ReceivedBy; t.Remarks = line.Remarks;
+                t.ReceivedBy = !string.IsNullOrWhiteSpace(line.ReceivedBy) ? line.ReceivedBy : await PartnerLedger.NameAsync(Db, line.PartnerId);
+                t.PartnerId = line.PartnerId; t.Remarks = line.Remarks;
                 if (existing == null) Db.CustomerTransactions.Add(t);
+                saved.Add(t);
             }
             if (await Commit(plots))
             {
-                TempData["Message"] = "Saved.";
+                TempData["SavedReceipts"] = string.Join(",", saved.Select(t => t.Id));   // the list offers to print them
+                var now = (await DueLedger.PlotsAsync(Db, LayoutId, form.CustomerId)).FirstOrDefault(d => d.Line.PlotId == form.PlotId && d.Line.Pending > 0);
+                TempData["Message"] = "Saved." + (now?.Next != null ? $" Next payment: ₹ {Fmt.Money(now.Next.Balance)} on {Fmt.Date(now.Next.DueDate)}."
+                    : now?.NoDate > 0 ? $" Plot {now.Line.PlotLabel} has no next payment date yet. You can enter it in Payment Dues." : "");
                 return RedirectToAction(nameof(Index));
             }
             ModelState.AddModelError("", "Could not save the payment. Please check the values.");
@@ -122,10 +157,12 @@ public class CustomerTransactionsController : LayoutController
         ViewBag.Plots = lines.Where(l => l.Active || l.Paid != 0 || (l.CustomerId == form.CustomerId && l.PlotId == form.PlotId))
             .GroupBy(l => (l.CustomerId, l.PlotId)).Select(g => g.LastOrDefault(l => l.Active) ?? g.Last())
             .OrderBy(l => PlanData.NaturalKey(l.PlotLabel)).ToList();
+        ViewBag.Dues = (await DueLedger.PlotsAsync(Db, LayoutId, excludeTransactionId: form.Id == 0 ? null : form.Id)).ToDictionary(d => d.Line.SaleId);
         ViewBag.Customers = new SelectList(await Db.Customers.AsNoTracking()
             .Where(c => c.Id == form.CustomerId || c.Sales.Any(s => s.LayoutId == LayoutId)).OrderBy(c => c.Name)
             .Select(c => new { c.Id, Text = c.Name + " - " + (c.Mobile ?? c.CustomerCode ?? "") }).ToListAsync(), "Id", "Text");
         ViewBag.History = await Receipts.AsNoTracking().Where(t => t.Id != form.Id).OrderByDescending(t => t.Date).ThenByDescending(t => t.Id).ToListAsync();
+        ViewBag.Partners = await PartnerLedger.OptionsAsync(Db, LayoutId);
         return View("Edit", form);
     }
 }

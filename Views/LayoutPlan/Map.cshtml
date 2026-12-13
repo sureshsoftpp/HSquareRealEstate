@@ -11,7 +11,8 @@
     </div>
     <div class="d-flex gap-2">
         <a asp-action="Upload" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-secondary"><i class="bi bi-upload"></i> Replace plan</a>
-        <a asp-controller="Home" asp-action="Index" class="btn btn-sm btn-outline-secondary"><i class="bi bi-speedometer2"></i> Dashboard</a>
+        @if (Context.Session.GetString("LayoutId") == Model.Id.ToString()) { <a asp-controller="LayoutView" asp-action="Index" class="btn btn-sm btn-outline-secondary"><i class="bi bi-pin-map"></i> Plan / Grid View</a> }
+        else { <a asp-controller="Property" asp-action="Index" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i> Layout Master</a> }
     </div>
 </div>
 
