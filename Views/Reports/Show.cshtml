@@ -1,0 +1,44 @@
+@using HSquare.Web.Data
+@model ReportTable
+@{
+    var r = Model;
+    ViewData["Title"] = r.Info.Title + " Report";
+    string Text(object v, ReportColumn c) => v switch
+    {
+        null => "", DateTime d => Fmt.Date(d), decimal m => c.Type == ColumnType.Cent ? Fmt.Cent(m) : Fmt.Money(m), _ => v.ToString()
+    };
+}
+<h4 class="mb-1"><i class="bi @r.Info.Icon"></i> @r.Info.Title Report <small class="text-muted fs-6">– @r.LayoutName</small></h4>
+<p class="text-muted small mb-3"><strong id="reportPeriod">@r.Period</strong>@(string.IsNullOrEmpty(r.Search) ? "" : " · Search: " + r.Search)<span class="no-print"> · @r.Info.Note</span></p>
+
+<form method="get" asp-action="Show" asp-route-id="@r.Info.Key" class="card card-body mb-3 no-print">
+    <div class="row g-2 align-items-end">
+        @if (r.Info.DateLabel != null) { <partial name="_Dates" model="(r.From, r.To)" /> }
+        <div class="col-12 col-md-3"><label for="search" class="form-label small mb-0">Search</label><input type="search" id="search" name="search" value="@r.Search" class="form-control form-control-sm" placeholder="Name, plot, mode, remarks…" /></div>
+        <div class="col-12 col-md-auto d-flex gap-2 flex-wrap">
+            <button type="submit" class="btn btn-primary btn-sm">Show</button>
+            <a asp-action="Show" asp-route-id="@r.Info.Key" class="btn btn-outline-secondary btn-sm">Reset</a>
+            <button type="submit" name="format" value="xls" formaction="@Url.Action("Export", new { id = r.Info.Key })" class="btn btn-outline-success btn-sm">Excel</button>
+            <button type="submit" name="format" value="csv" formaction="@Url.Action("Export", new { id = r.Info.Key })" class="btn btn-outline-success btn-sm">CSV</button>
+            <button type="button" onclick="window.print()" class="btn btn-outline-dark btn-sm">Print / PDF</button>
+        </div>
+    </div>
+</form>
+@if (r.From > r.To) { <div class="alert alert-warning py-2">The From date is after the To date, so nothing is shown. Please check the dates.</div> }
+
+<div class="table-responsive">
+<table class="table table-sm table-striped align-middle" id="report">
+    <thead class="table-dark"><tr>@foreach (var c in r.Columns) { <th class="@(c.Right ? "text-end" : "")">@c.Title</th> }</tr></thead>
+    <tbody>
+    @foreach (var row in r.Rows)
+    {
+        <tr>@for (var i = 0; i < row.Length; i++) { <td class="@(r.Columns[i].Right ? "text-end text-nowrap" : r.Columns[i].Type == ColumnType.Date ? "text-nowrap" : "")">@Text(row[i], r.Columns[i])</td> }</tr>
+    }
+    @if (r.Rows.Count == 0) { <tr><td colspan="@r.Columns.Length" class="text-muted">Nothing to show@(r.From != null || r.To != null || !string.IsNullOrEmpty(r.Search) ? " for this filter" : "").</td></tr> }
+    </tbody>
+    @if (r.Rows.Count > 0)
+    {
+        <tfoot class="table-light fw-bold"><tr>@for (var i = 0; i < r.Columns.Length; i++) { <td class="@(r.Columns[i].Right ? "text-end text-nowrap" : "text-nowrap")">@(r.Columns[i].HasTotal ? Text(r.Total(i), r.Columns[i]) : i == 0 ? $"Total ({r.Rows.Count})" : "")</td> }</tr></tfoot>
+    }
+</table>
+</div>

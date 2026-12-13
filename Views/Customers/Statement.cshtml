@@ -48,7 +48,8 @@
         @foreach (var p in plots)
         {
             <tr>
-                <td>@p.PlotLabel@(string.IsNullOrWhiteSpace(p.PlotName) ? "" : " – " + p.PlotName)@(p.Active ? "" : " (cancelled)")@if (p.Active && p.Registered) { <div>Registered @Fmt.Date(p.RegistrationDate)</div> }</td><td>@Fmt.Date(p.SaleDate)</td><td class="num">@(p.Cent > 0 ? Fmt.Cent(p.Cent) : "-")</td>
+                <td>@p.PlotLabel@(string.IsNullOrWhiteSpace(p.PlotName) ? "" : " – " + p.PlotName)@(p.Active ? "" : " (cancelled)")@if (p.Active && p.Registered) { <div>Registered @Fmt.Date(p.RegistrationDate)</div> }
+                    @if (p.CancelledOn != null) { <div>Cancelled @Fmt.Date(p.CancelledOn)@(p.CancelCharge > 0 ? $", charge ₹ {Fmt.Money(p.CancelCharge)}" : "")@(p.Refunded > 0 ? $", refunded ₹ {Fmt.Money(p.Refunded)}" : "")@(p.RefundDue > 0 ? $", to be refunded ₹ {Fmt.Money(p.RefundDue)}" : "")</div> }</td><td>@Fmt.Date(p.SaleDate)</td><td class="num">@(p.Cent > 0 ? Fmt.Cent(p.Cent) : "-")</td>
                 <td class="num">@(p.Active ? Fmt.Money(p.Actual) : "-")</td><td class="num">@Fmt.Money(p.Paid)</td><td class="num">@(p.Active ? Fmt.Money(p.Pending) : "-")</td>
             </tr>
         }

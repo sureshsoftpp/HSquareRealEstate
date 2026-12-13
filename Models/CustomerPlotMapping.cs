@@ -21,6 +21,8 @@ public class CustomerPlotMapping : IEntity
     [StringLength(100)]
     public string CreatedBy { get; set; }
     public DateTime? CreatedOn { get; set; }
+    /// <summary>The website enquiry this booking came from. A plain value without a foreign key, like the layout and plot of <see cref="Enquiry"/>.</summary>
+    public int? EnquiryId { get; set; }
 
     [NotMapped] public string Code => $"MAP{Id:000}";
 

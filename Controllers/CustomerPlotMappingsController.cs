@@ -31,9 +31,19 @@ public class CustomerPlotMappingsController : LayoutController
     }
 
     [HttpGet]
-    public async Task<IActionResult> Create(int? customerId, int? plotId)
+    public async Task<IActionResult> Create(int? customerId, int? plotId, int? enquiryId)
     {
         var form = new MappingForm { CustomerId = customerId ?? 0 };
+        if (enquiryId != null)
+        {
+            var e = await Db.Enquiries.AsNoTracking().FirstOrDefaultAsync(x => x.Id == enquiryId);
+            if (e == null) return NotFound();
+            if (e.Status == Enquiry.Booked) return AlreadyBooked(e);
+            form.EnquiryId = e.Id;
+            form.CustomerId = UniqueContact.SameMobile(await Contacts(), 0, e.Mobile)?.Id ?? 0;   // a known customer is not entered twice
+            form.NewCustomer = new NewCustomer { Name = e.Name, Mobile = e.Mobile };
+            if (e.LayoutId == LayoutId) plotId ??= e.PlotId;
+        }
         if (plotId.HasValue) form.Lines.Add(new MappingLine { PlotId = plotId.Value, CalculationType = PlotSale.CentBased });
         return await Form(form, null);
     }
@@ -73,11 +83,26 @@ public class CustomerPlotMappingsController : LayoutController
     private async Task<IActionResult> Save(MappingForm form, CustomerPlotMapping m)
     {
         form.Lines ??= new();
-        if (!await Db.Customers.AnyAsync(c => c.Id == form.CustomerId)) ModelState.AddModelError("", "Select a customer.");
-        if (form.Lines.Count == 0) ModelState.AddModelError("", m.Id == 0 ? "Add at least one plot." : "A mapping needs at least one plot. To release all plots, cancel the allotment or delete the mapping.");
+        if (m.Id != 0) form.EnquiryId = null;
+        var enquiry = form.EnquiryId == null ? null : await Db.Enquiries.FirstOrDefaultAsync(e => e.Id == form.EnquiryId);
+        if (form.EnquiryId != null && enquiry == null) return NotFound();
+        if (enquiry?.Status == Enquiry.Booked) return AlreadyBooked(enquiry);
+        Customer created = null;
+        if (enquiry != null && form.CustomerId == 0) created = await NewCustomerFrom(form.NewCustomer ??= new(), enquiry);
+        else if (!await Db.Customers.AnyAsync(c => c.Id == form.CustomerId)) ModelState.AddModelError("", "Select a customer.");
+        if (form.Lines.Count == 0) ModelState.AddModelError("", m.Id == 0 ? "Add at least one plot." : "A mapping needs at least one plot. To release all plots, cancel the booking or delete the mapping.");
         if (form.AgreementEnd < form.AgreementStart) ModelState.AddModelError("", "The agreement end date is before its start date.");
         if (new[] { form.AgreementStart, form.AgreementEnd }.Any(d => d?.Year is < 2000 or > 2100)) ModelState.AddModelError("", "Please check the year of the agreement dates.");
         if (form.Lines.GroupBy(l => l.PlotId).Any(g => g.Count() > 1))ModelState.AddModelError("", "The same plot is listed twice.");
+
+        // Sold or registered plot on this mapping: what is agreed stays. Only agreement dates that are still empty may be filled in.
+        if (m.Sales.Any(s => s.Locked))
+        {
+            if (form.MappingDate != m.MappingDate || (m.AgreementStart != null && form.AgreementStart != m.AgreementStart) || (m.AgreementEnd != null && form.AgreementEnd != m.AgreementEnd))
+                ModelState.AddModelError("", "This mapping has a sold or registered plot, so its mapping date and agreement dates cannot be changed.");
+            form.MappingDate = m.MappingDate; form.AgreementStart = m.AgreementStart ?? form.AgreementStart; form.AgreementEnd = m.AgreementEnd ?? form.AgreementEnd;
+            foreach (var field in new[] { nameof(form.MappingDate), nameof(form.AgreementStart), nameof(form.AgreementEnd) }) ModelState.Remove(field);   // show the saved values again
+        }
 
         var plotIds = form.Lines.Select(l => l.PlotId).ToList();
         var plots = await Db.Plots.AsNoTracking().Where(p => p.LayoutId == LayoutId && plotIds.Contains(p.Id)).ToDictionaryAsync(p => p.Id);
@@ -91,6 +116,15 @@ public class CustomerPlotMappingsController : LayoutController
             if (takenBy.Contains(plot.Id)) { ModelState.AddModelError("", $"Plot {plot.Label} is already allotted to {takenBy[plot.Id].First()}."); continue; }
             var sale = current.FirstOrDefault(s => s.PlotId == plot.Id);
             if (sale == null && Lists.BlockedPlotStatuses.Contains(plot.Status)) { ModelState.AddModelError("", $"Plot {plot.Label} is '{plot.Status}' and cannot be allotted."); continue; }
+
+            if (sale is { Locked: true, NegotiatedPrice: > 0 })
+            {
+                // The page sends no price for a locked plot. A page opened before the plot was sold may send one.
+                var type = sale.CalculationType == PlotSale.CentBased ? PlotSale.CentBased : PlotSale.FixedAmount;
+                if (line.CalculationType != null && (line.CalculationType != type || (type == PlotSale.CentBased ? line.RatePerCent != sale.RatePerCent : line.Amount != sale.NegotiatedPrice)))
+                    ModelState.AddModelError("", $"Plot {plot.Label} is {(sale.RegistrationDate != null ? "registered" : "sold")}, so its price cannot be changed.");
+                continue;
+            }
 
             // The amount is always worked out here; the total shown in the browser is only a preview.
             decimal amount;
@@ -132,9 +166,27 @@ public class CustomerPlotMappingsController : LayoutController
             m.Remarks = form.Remarks;
             await RemovePlans(removed);
             Db.PlotSales.RemoveRange(removed);
-            if (m.Id == 0) Db.CustomerPlotMappings.Add(m);
-            if (await Commit(plotIds.Concat(removed.Select(s => s.PlotId)), m.CustomerId))
+            if (enquiry != null)
             {
+                // Saved in one go: customer, booking and enquiry, or nothing at all.
+                m.EnquiryId = enquiry.Id;
+                enquiry.Status = Enquiry.Booked;
+                if (created != null)
+                {
+                    m.Customer = created;
+                    foreach (var s in m.Sales) s.Customer = created;
+                }
+            }
+            if (m.Id == 0) Db.CustomerPlotMappings.Add(m);
+            // Nothing changed for a locked plot, so its status stays too (an old sale may be marked Sold without receipts).
+            var unchanged = current.Where(s => s is { Locked: true, NegotiatedPrice: > 0 }).Select(s => s.PlotId).ToList();
+            if (await Commit(plotIds.Except(unchanged).Concat(removed.Select(s => s.PlotId)), m.CustomerId))
+            {
+                if (enquiry != null)
+                {
+                    TempData["Message"] = $"Plot {string.Join(", ", plotIds.Select(p => plots[p].Label))} booked{(created == null ? "" : $" and customer {created.Name} added")}. If an advance was paid, press Record receipt.";
+                    return RedirectToAction("Details", "Customers", new { id = m.CustomerId });
+                }
                 TempData["Message"] = "Saved.";
                 // A changed price or agreement period may no longer fit a payment plan made earlier.
                 var check = (await DueLedger.PlotsAsync(Db, LayoutId, m.CustomerId)).Where(d => d.Line.MappingId == m.Id && d.Plan.Count > 0 && (d.PlanTooHigh || d.PlanOutsideAgreement)).Select(d => d.Line.PlotLabel).ToList();
@@ -142,29 +194,16 @@ public class CustomerPlotMappingsController : LayoutController
                 return RedirectToAction(nameof(Index));
             }
             DeleteStored(added);
-            ModelState.AddModelError("", "Could not save: one of these plots was just allotted to another customer, or a value is too large.");
+            if (enquiry != null && await Db.Enquiries.AsNoTracking().FirstOrDefaultAsync(e => e.Id == enquiry.Id) is { Status: Enquiry.Booked } taken) return AlreadyBooked(taken);
+            // Two people saved the same plot at the same moment: the unique index on ActivePlotId let only the first one through.
+            var lost = await Db.PlotSales.AsNoTracking().Where(s => plotIds.Contains(s.PlotId) && s.Status != SalesLedger.Cancelled && (form.Id == 0 || s.MappingId != form.Id))
+                .Select(s => new { s.PlotId, s.Customer.Name }).ToListAsync();
+            foreach (var x in lost) ModelState.AddModelError("", $"Plot {plots[x.PlotId].Label} was just booked by {x.Name}. Nothing was saved. Please choose another plot.");
+            if (lost.Count == 0) ModelState.AddModelError("", "Could not save. Somebody else may be saving the same plots now, or a value is too large. Please check and try again.");
         }
         if (form.Files?.Count > 0) ModelState.AddModelError("", "Choose the agreement files again before saving.");   // a browser never keeps chosen files
         Db.ChangeTracker.Clear();
         return await Form(form, form.Id == 0 ? null : await Mappings.AsNoTracking().Include(x => x.Sales).FirstOrDefaultAsync(x => x.Id == form.Id));
-    }
-
-    /// <summary>Cancels one allotment and releases the plot. Receipts are kept, so a refund can still be recorded.</summary>
-    [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> CancelPlot(int saleId)
-    {
-        var sale = await Db.PlotSales.Include(s => s.Plot).FirstOrDefaultAsync(s => s.Id == saleId && s.LayoutId == LayoutId && s.Status != SalesLedger.Cancelled);
-        if (sale == null) return NotFound();
-        if (sale.RegistrationDate != null)
-        {
-            TempData["Error"] = RegisteredMessage(sale.Plot.Label);
-            return RedirectToAction(nameof(Edit), new { id = sale.MappingId });
-        }
-        sale.Status = SalesLedger.Cancelled;
-        sale.ActivePlotId = null;
-        if (await Commit(new[] { sale.PlotId }, sale.CustomerId)) TempData["Message"] = $"Allotment of plot {sale.Plot.Label} cancelled.";
-        else TempData["Error"] = "Could not cancel the allotment.";
-        return RedirectToAction(nameof(Edit), new { id = sale.MappingId });
     }
 
     [HttpPost, ValidateAntiForgeryToken]
@@ -179,6 +218,8 @@ public class CustomerPlotMappingsController : LayoutController
         await RemovePlans(m.Sales);
         Db.PlotSales.RemoveRange(m.Sales);
         Db.CustomerPlotMappings.Remove(m);
+        // The enquiry can be converted again. The customer stays.
+        if (m.EnquiryId != null && await Db.Enquiries.FirstOrDefaultAsync(e => e.Id == m.EnquiryId) is { Status: Enquiry.Booked } enquiry) enquiry.Status = Enquiry.Contacted;
         if (await Commit(plotIds, m.CustomerId)) { DeleteStored(files); TempData["Message"] = "Deleted."; }
         else TempData["Error"] = "This mapping is used by other records and cannot be deleted.";
         return RedirectToAction(nameof(Index));
@@ -225,6 +266,11 @@ public class CustomerPlotMappingsController : LayoutController
     {
         var f = await Db.MappingFiles.FirstOrDefaultAsync(x => x.Id == fileId && x.Mapping.LayoutId == LayoutId);
         if (f == null) return NotFound();
+        if ((await Db.PlotSales.AsNoTracking().Where(s => s.MappingId == f.MappingId).ToListAsync()).Any(s => s.Locked))
+        {
+            TempData["Error"] = "This mapping has a sold or registered plot, so its agreement files cannot be removed. You can add another file.";
+            return RedirectToAction(nameof(Edit), new { id = f.MappingId });
+        }
         Db.MappingFiles.Remove(f);
         await Db.SaveChangesAsync();
         DeleteStored(new[] { f });
@@ -265,25 +311,37 @@ public class CustomerPlotMappingsController : LayoutController
         foreach (var f in files) UploadedFiles.Delete(_env, FileFolder, f.StoredPath);
     }
 
-    // ---------------------------------------------------------------- helpers
+    // ---------------------------------------------------------------- website enquiry
 
-    /// <summary>Saves, then refreshes the plot statuses and the customer's broker commission, as one unit.</summary>
-    private async Task<bool> Commit(IEnumerable<int> plotIds, int customerId)
+    private async Task<List<Contact>> Contacts() => await Db.Customers.AsNoTracking().OrderBy(c => c.Id).Select(c => new Contact(c.Id, c.Name, c.Mobile)).ToListAsync();
+
+    private IActionResult AlreadyBooked(Enquiry e)
     {
-        var ids = plotIds.ToList();
-        await using var tx = await Db.Database.BeginTransactionAsync();
-        try
-        {
-            await Db.SaveChangesAsync();
-            await SalesLedger.RefreshPlotsAsync(Db, ids);
-            await CommissionLedger.RefreshAsync(Db, LayoutId, customerId);
-            await tx.CommitAsync();
-            return true;
-        }
-        catch (DbUpdateException) { return false; }
+        TempData["Error"] = $"The enquiry from {e.Name} is already a booking.";
+        return RedirectToAction("Index", "Enquiries", new { status = Enquiry.Booked });
     }
 
-    private static string RegisteredMessage(string plot) => $"Plot {plot} is registered to this customer, so it cannot be cancelled or removed. If that is wrong, remove its date on the Registration page first.";
+    /// <summary>The customer to add with the booking. Same rules as Customer Master: name and mobile number are mandatory and unique.</summary>
+    private async Task<Customer> NewCustomerFrom(NewCustomer n, Enquiry e)
+    {
+        var all = await Contacts();
+        if (string.IsNullOrWhiteSpace(n.Name)) ModelState.AddModelError("", "Enter the customer name.");
+        else if (UniqueContact.SameName(all, 0, n.Name) is { } name) ModelState.AddModelError("", $"The customer name {name.Name} already exists. Select that customer in the list, or add an initial or place to the name.");
+        if (string.IsNullOrWhiteSpace(n.Mobile)) ModelState.AddModelError("", "Enter the mobile number.");
+        else if (UniqueContact.SameMobile(all, 0, n.Mobile) is { } mobile) ModelState.AddModelError("", $"This mobile number is already used by customer {mobile.Name}. Select that customer in the list.");
+        if (n.BrokerId != null && !await Db.Brokers.AnyAsync(b => b.Id == n.BrokerId)) ModelState.AddModelError("", "Select a valid agent, or leave it blank for a Direct Customer.");
+        return new Customer
+        {
+            CustomerCode = $"CUST{(all.Count == 0 ? 0 : all.Max(c => c.Id)) + 1:000}", Name = n.Name?.Trim(), Mobile = n.Mobile?.Trim(), Address = n.Address?.Trim(), BrokerId = n.BrokerId,
+            LeadSource = "Website", Notes = string.IsNullOrWhiteSpace(e.Email) ? null : "Email: " + e.Email.Trim(), CreatedBy = User.Identity?.Name, CreatedOn = DateTime.Now
+        };
+    }
+
+    // ---------------------------------------------------------------- helpers
+
+    private Task<bool> Commit(IEnumerable<int> plotIds, int customerId) => SalesLedger.CommitAsync(Db, LayoutId, plotIds, customerId);
+
+    internal static string RegisteredMessage(string plot) => $"Plot {plot} is registered to this customer, so it cannot be cancelled or removed. If that is wrong, remove its date on the Registration page first.";
 
     /// <summary>The payment plans go together with the allotments.</summary>
     private async Task RemovePlans(IEnumerable<PlotSale> sales)
@@ -299,10 +357,11 @@ public class CustomerPlotMappingsController : LayoutController
         {
             var label = await Db.Plots.Where(p => p.Id == s.PlotId).Select(p => p.PlotNo == null || p.PlotNo == "" ? p.PlotCode : p.PlotNo).FirstAsync();
             if (s.RegistrationDate != null && s.Status != SalesLedger.Cancelled) return RegisteredMessage(label);
+            if (s.SoldOn != null) return $"Plot {label} was sold on this mapping, so its price and agreement must be kept and it cannot be removed.{(s.Status == SalesLedger.Cancelled ? "" : " Use Cancel booking instead.")}";
             if (await Db.CustomerTransactions.AnyAsync(t => t.PlotId == s.PlotId && t.CustomerId == s.CustomerId))
-                return $"Plot {label} has receipts, so it cannot be removed. Use Cancel allotment instead.";
+                return $"Plot {label} has receipts, so it cannot be removed. Use Cancel booking instead.";
             if (await Db.BrokerCommissions.AnyAsync(c => c.PlotSaleId == s.Id))
-                return $"Plot {label} has an agent commission, so it cannot be removed. Use Cancel allotment instead.";
+                return $"Plot {label} has an agent commission, so it cannot be removed. Use Cancel booking instead.";
         }
         return null;
     }
@@ -321,13 +380,23 @@ public class CustomerPlotMappingsController : LayoutController
             .Select(x => new MappingPlot
             {
                 Id = x.Plot.Id, Label = x.Plot.Label, Name = x.Plot.PlotName, Cent = x.Plot.Cent, Rate = x.Plot.RatePerCent,
-                SaleId = x.Line?.SaleId, Paid = x.Line?.Paid ?? 0, Status = x.Line?.Status
+                SaleId = x.Line?.SaleId, Paid = x.Line?.Paid ?? 0, Status = x.Line?.Status,
+                Locked = x.Line?.PriceLocked == true, SaleType = x.Line?.CalculationType, SaleRate = x.Line?.RatePerCent, SaleAmount = x.Line?.Actual ?? 0
             }).ToList();
+        foreach (var p in ((List<MappingPlot>)ViewBag.Plots).Where(p => p.Locked)) p.Cent = own.First(l => l.SaleId == p.SaleId).Cent;   // the cent it was sold with
+        ViewBag.LockedPlots = own.Where(l => l.Locked).Select(l => l.PlotLabel).Distinct().ToList();
+        ViewBag.Saved = saved;
         ViewBag.Cancelled = own.Where(l => !l.Active).ToList();
         ViewBag.Files = saved == null ? new List<MappingFile>() : await Db.MappingFiles.AsNoTracking().Where(f => f.MappingId == saved.Id).OrderBy(f => f.Id).ToListAsync();
         ViewBag.LayoutName = await Db.PropertyLayouts.Where(l => l.Id == LayoutId).Select(l => l.Name).FirstOrDefaultAsync();
         ViewBag.Customers = new SelectList(await Db.Customers.AsNoTracking().OrderBy(c => c.Name)
             .Select(c => new { c.Id, Text = c.Name + " - " + (c.Mobile ?? c.CustomerCode ?? "") }).ToListAsync(), "Id", "Text");
+        if (saved == null && form.EnquiryId != null)
+        {
+            ViewBag.Enquiry = await Db.Enquiries.AsNoTracking().FirstOrDefaultAsync(e => e.Id == form.EnquiryId);
+            ViewBag.Brokers = new SelectList(await Db.Brokers.AsNoTracking().Where(b => b.IsActive).OrderBy(b => b.Name).ToListAsync(), "Id", "Name");
+            ViewBag.Layouts = new SelectList(await Db.PropertyLayouts.AsNoTracking().Where(l => l.IsActive).OrderBy(l => l.Name).ToListAsync(), "Id", "Name", LayoutId);
+        }
         return View("Edit", form);
     }
 }

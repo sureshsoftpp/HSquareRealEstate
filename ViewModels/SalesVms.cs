@@ -68,6 +68,28 @@ public class MappingForm
     public List<MappingLine> Lines { get; set; } = new();
     /// <summary>New agreement files to add.</summary>
     public List<IFormFile> Files { get; set; } = new();
+    /// <summary>New mappings only: the website enquiry that is converted. CustomerId 0 then means NewCustomer.</summary>
+    public int? EnquiryId { get; set; }
+    public NewCustomer NewCustomer { get; set; } = new();
+}
+
+/// <summary>Customer created together with the booking. The other details are entered later in Customer Master.</summary>
+public class NewCustomer
+{
+    [StringLength(150, ErrorMessage = "The customer name is too long.")] public string Name { get; set; }
+    [StringLength(100, ErrorMessage = "The mobile number is too long.")] public string Mobile { get; set; }
+    [StringLength(500, ErrorMessage = "The address is too long (max 500 characters).")] public string Address { get; set; }
+    public int? BrokerId { get; set; }
+}
+
+/// <summary>What became of a converted enquiry.</summary>
+public class EnquiryBooking
+{
+    public int CustomerId { get; set; }
+    public string CustomerName { get; set; }
+    public string LayoutName { get; set; }
+    /// <summary>For example "5, 6 (cancelled)".</summary>
+    public string Plots { get; set; }
 }
 
 public class MappingLine
@@ -91,6 +113,11 @@ public class MappingPlot
     public string Status { get; set; }
     /// <summary>Set when the plot is already saved on this mapping.</summary>
     public int? SaleId { get; set; }
+    /// <summary>Sold or registered: Cent, SaleType, SaleRate and SaleAmount are shown as saved and cannot be changed.</summary>
+    public bool Locked { get; set; }
+    public string SaleType { get; set; }
+    public decimal? SaleRate { get; set; }
+    public decimal SaleAmount { get; set; }
 }
 
 // ---------------------------------------------------------------- Registration
@@ -143,6 +170,8 @@ public class ReceiptPrint
     public decimal PaidSoFar { get; set; }
     public decimal Balance => Math.Max(0, (SaleAmount ?? 0) - PaidSoFar);
     public bool IsRefund => Receipt.Amount < 0;
+    /// <summary>The cancelled booking a refund was paid for, or null.</summary>
+    public PlotSale Cancelled { get; set; }
 }
 
 public class ReceiptLine

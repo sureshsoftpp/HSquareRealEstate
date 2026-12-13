@@ -44,6 +44,7 @@ public class HomeController : Controller
         var late = dues.Where(d => d.Overdue > 0).ToList();
         vm.OverdueAmount = late.Sum(d => d.Overdue);
         vm.OverdueCustomers = late.Select(d => d.Customer.Id).Distinct().Count();
+        vm.Refunds = (await SalesLedger.LinesAsync(_db, layoutId)).Where(l => l.RefundDue > 0).ToList();
         return View(vm);
     }
 

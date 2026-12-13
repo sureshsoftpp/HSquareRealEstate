@@ -30,6 +30,9 @@ public class CustomerTransaction : IEntity
     [StringLength(500)]
     public string Remarks { get; set; }
 
+    /// <summary>Refunds only: the cancelled booking (PlotSale) this money was returned for.</summary>
+    public int? CancelledSaleId { get; set; }
+
     /// <summary>The partner who keeps this money (or gave the refund). Null = joint fund.</summary>
     public int? PartnerId { get; set; }
     public Partner Partner { get; set; }

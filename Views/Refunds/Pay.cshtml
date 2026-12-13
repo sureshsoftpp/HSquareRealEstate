@@ -1,0 +1,36 @@
+@using HSquare.Web.ViewModels
+@model RefundPage
+@{
+    var l = Model.Line;
+    var partners = (SelectList)ViewBag.Partners;
+    ViewData["Title"] = "Record refund – Plot " + l.PlotLabel;
+}
+<h4 class="mb-1"><i class="bi bi-arrow-counterclockwise"></i> Record refund – Plot @l.PlotLabel</h4>
+<div class="text-muted small mb-3"><a asp-controller="Customers" asp-action="Details" asp-route-id="@Model.Customer.Id">@Model.Customer.Name</a> @(string.IsNullOrEmpty(Model.Customer.Mobile) ? "" : "· " + Model.Customer.Mobile) @(l.CancelledOn == null ? "" : "· Cancelled " + Fmt.Date(l.CancelledOn))</div>
+
+<div class="row g-2 mb-3">
+    <div class="col-6 col-lg-3"><div class="amount-box"><div class="label">Received from the customer</div><div class="value">₹ @Fmt.Money(l.Paid + l.Refunded)</div></div></div>
+    <div class="col-6 col-lg-3"><div class="amount-box"><div class="label">Cancellation charge</div><div class="value">₹ @Fmt.Money(l.CancelCharge)</div></div></div>
+    <div class="col-6 col-lg-3"><div class="amount-box"><div class="label">Refunded</div><div class="value">₹ @Fmt.Money(l.Refunded)</div></div></div>
+    <div class="col-6 col-lg-3"><div class="amount-box"><div class="label">Still to refund</div><div class="value text-danger">₹ @Fmt.Money(l.RefundDue)</div></div></div>
+</div>
+
+<form method="post" asp-action="Pay" asp-route-id="@l.SaleId" id="refundForm">
+    <div asp-validation-summary="All" class="text-danger"></div>
+    <div class="card shadow-sm mb-3"><div class="card-body"><div class="row g-3">
+        <div class="col-sm-6 col-lg-3"><label asp-for="Form.Date" class="form-label">Refund date <span class="text-danger">*</span></label><input asp-for="Form.Date" type="date" class="form-control" required /></div>
+        <div class="col-sm-6 col-lg-3"><label asp-for="Form.Amount" class="form-label">Amount (₹) <span class="text-danger">*</span></label><input asp-for="Form.Amount" type="number" step="0.01" min="0.01" class="form-control" required /><div class="form-text">For a part refund, enter less.</div></div>
+        <div class="col-sm-6 col-lg-3"><label asp-for="Form.PaymentMode" class="form-label">Payment mode <span class="text-danger">*</span></label><select asp-for="Form.PaymentMode" asp-items="@(new SelectList(Lists.PaymentModes))" class="form-select" required><option value="">-- select --</option></select></div>
+        <div class="col-sm-6 col-lg-3"><label asp-for="Form.Reference" class="form-label">Reference / UTR / cheque no.</label><input asp-for="Form.Reference" class="form-control" maxlength="100" /></div>
+        @if (partners.Any()) { <div class="col-sm-6 col-lg-3"><label asp-for="Form.PartnerId" class="form-label">Paid from</label><select asp-for="Form.PartnerId" asp-items="partners" class="form-select"><option value="">Joint fund</option></select></div> }
+        <div class="col-sm-6 col-lg-3"><label asp-for="Form.PaidBy" class="form-label">Paid by</label><input asp-for="Form.PaidBy" class="form-control" maxlength="150" /></div>
+        <div class="col-lg-6"><label asp-for="Form.Remarks" class="form-label">Remarks <span class="text-muted small">(not printed)</span></label><input asp-for="Form.Remarks" class="form-control" maxlength="500" /></div>
+    </div></div></div>
+    <button type="submit" class="btn btn-success" id="saveRefund">Save refund</button>
+    <a asp-controller="Cancellations" asp-action="Details" asp-route-id="@l.SaleId" class="btn btn-outline-secondary">Back</a>
+</form>
+<script>
+// A second click must not record the refund twice.
+document.getElementById('refundForm').addEventListener('submit', function () { document.getElementById('saveRefund').disabled = true; });
+window.addEventListener('pageshow', function () { document.getElementById('saveRefund').disabled = false; });
+</script>

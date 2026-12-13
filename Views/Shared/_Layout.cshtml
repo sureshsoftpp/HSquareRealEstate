@@ -80,6 +80,8 @@
         <a class="nav-link @Active("CustomerTransactions")" asp-controller="CustomerTransactions" asp-action="Index"><i class="bi bi-cash-coin"></i>Customer Transactions</a>
         <a class="nav-link @Active("PaymentDues")" asp-controller="PaymentDues" asp-action="Index"><i class="bi bi-calendar-check"></i>Payment Dues</a>
         <a class="nav-link @Active("Registrations")" asp-controller="Registrations" asp-action="Index"><i class="bi bi-journal-check"></i>Registration</a>
+        <a class="nav-link @Active("Cancellations")" asp-controller="Cancellations" asp-action="Index"><i class="bi bi-x-octagon"></i>Booking Cancellation</a>
+        <a class="nav-link @Active("Refunds")" asp-controller="Refunds" asp-action="Index"><i class="bi bi-arrow-counterclockwise"></i>Refunds</a>
       </details>
       <details class="menu-group" data-key="agents" open>
         <summary class="section">Agents</summary>
@@ -97,9 +99,13 @@
         @if (isAdmin) { <a class="nav-link @Active("Partners")" asp-controller="Partners" asp-action="Index"><i class="bi bi-person-vcard"></i>Partner Master</a> }
         <a class="nav-link @Active("Partnership")" asp-controller="Partnership" asp-action="Index"><i class="bi bi-pie-chart"></i>Partnership</a>
       </details>
+      <details class="menu-group" data-key="reports" open>
+        <summary class="section">Reports</summary>
+        <a class="nav-link @Active("Reports", "Index")" asp-controller="Reports" asp-action="Index"><i class="bi bi-file-earmark-bar-graph"></i>Income &amp; Expense</a>
+        @foreach (var r in HSquare.Web.Data.ReportData.All) { <a class="nav-link @(Active("Reports", "Show") != "" && r.Key == ViewContext.RouteData.Values["id"]?.ToString() ? "active" : "")" asp-controller="Reports" asp-action="Show" asp-route-id="@r.Key"><i class="bi @r.Icon"></i>@r.Title</a> }
+      </details>
       <details class="menu-group" data-key="settings" open>
-        <summary class="section">Reports &amp; Settings</summary>
-        <a class="nav-link @Active("Reports")" asp-controller="Reports" asp-action="Index"><i class="bi bi-file-earmark-bar-graph"></i>Reports</a>
+        <summary class="section">Settings</summary>
         @if (isAdmin) { <a class="nav-link @Active("Company")" asp-controller="Company" asp-action="Index"><i class="bi bi-building"></i>Company Info</a><a class="nav-link @Active("Users")" asp-controller="Users" asp-action="Index"><i class="bi bi-shield-lock"></i>User Management</a><a class="nav-link @Active("Backup")" asp-controller="Backup" asp-action="Index"><i class="bi bi-cloud-download"></i>Backup</a> }
         <a class="nav-link @Active("Layouts")" asp-controller="Layouts" asp-action="Select"><i class="bi bi-arrow-left-right"></i>Switch Layout</a>
       </details>

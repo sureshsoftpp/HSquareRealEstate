@@ -25,8 +25,8 @@ public class CustomerStatement
     public List<CustomerTransaction> Receipts { get; set; } = new();
     public List<PlotDues> Dues { get; set; } = new();
 
-    /// <summary>Active plots, and cancelled ones while money is still held for them.</summary>
-    public List<SaleLine> Plots => Totals.Lines.Where(l => l.Active || l.Paid != 0).ToList();
+    /// <summary>Active plots, and cancelled ones with money held or refunded.</summary>
+    public List<SaleLine> Plots => Totals.Lines.Where(l => l.Active || l.Paid != 0 || l.Refunded != 0).ToList();
     public decimal Received => Receipts.Sum(r => r.Amount);
     /// <summary>Received, but not for a plot the customer holds now (cancelled allotment, or a receipt without a plot). It does not reduce the balance.</summary>
     public decimal ForOtherPlots => Received - Totals.Paid;

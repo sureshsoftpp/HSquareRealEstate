@@ -29,6 +29,26 @@ public class PlotsController : CrudController<Plot>
             ModelState.AddModelError(nameof(m.PlotCode), "This Plot ID already exists.");
             return false;
         }
+        // The same plot entered twice under different Plot IDs could be booked by two customers. The number may repeat only in another block.
+        var number = m.Label?.Trim();
+        var block = m.Block?.Trim() ?? "";
+        var twin = await Set.AsNoTracking().Where(x => x.LayoutId == SelectedLayoutId && x.Id != m.Id && (x.Block ?? "").Trim() == block
+            && (x.PlotNo == null || x.PlotNo.Trim() == "" ? x.PlotCode : x.PlotNo).Trim() == number).Select(x => x.PlotCode).FirstOrDefaultAsync();
+        if (twin != null)
+        {
+            ModelState.AddModelError(nameof(m.PlotNo), $"Plot number {number} already exists{(block == "" ? "" : " in block " + block)} (Plot ID {twin}). If it is a different plot, enter its Block / Phase.");
+            return false;
+        }
+        // Sold or registered: the size and rate stay as they were sold. Empty values may be filled in.
+        if (m.Id != 0 && await ActiveSale(m.Id) is { Locked: true })
+        {
+            var old = await Set.AsNoTracking().Where(p => p.Id == m.Id).Select(p => new { p.Cent, p.AreaSqFt, p.RatePerCent }).FirstAsync();
+            if ((old.Cent > 0 && m.Cent != old.Cent) || (old.AreaSqFt > 0 && m.AreaSqFt != old.AreaSqFt) || (old.RatePerCent > 0 && m.RatePerCent != old.RatePerCent))
+            {
+                ModelState.AddModelError("", "This plot is sold or registered, so its cent, area and rate cannot be changed.");
+                return false;
+            }
+        }
         return true;
     }
 

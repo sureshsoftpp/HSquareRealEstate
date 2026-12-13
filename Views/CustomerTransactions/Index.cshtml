@@ -1,6 +1,7 @@
 @model IEnumerable<HSquare.Web.Models.CustomerTransaction>
 @{
     ViewData["Title"] = "Customer Transactions";
+    var adminOnly = (HashSet<(int, int?)>)ViewBag.AdminOnly;
     var savedIds = (TempData["SavedReceipts"] as string ?? "").Split(',');
     var saved = Model.Where(x => savedIds.Contains(x.Id.ToString())).OrderBy(x => x.Id).ToList();
 }
@@ -27,6 +28,11 @@
             <td>@item.TransactionType</td><td>@item.PaymentMode</td><td>@item.ReferenceUtr</td><td class="text-end">@Fmt.Money(item.Amount)</td><td>@item.ReceivedBy</td><td>@item.Remarks</td>
             <td class="text-nowrap">
                 <a asp-action="Receipt" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary"><i class="bi bi-printer"></i> Receipt</a>
+                @if (adminOnly.Contains((item.CustomerId, item.PlotId)))
+                {
+                    <span class="text-muted small ms-1" title="The plot is sold or registered. Only Admin can change or delete this receipt."><i class="bi bi-lock-fill"></i> Admin only</span>
+                    continue;
+                }
                 <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-secondary">Edit</a>
                 <form asp-action="Delete" asp-route-id="@item.Id" method="post" class="d-inline" onsubmit="return confirm('Delete this record?');">
                     <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>

@@ -3,14 +3,13 @@
     ViewData["Title"] = "Income & Expense Report";
     var f = Model.Filter;
 }
-<h4 class="mb-3">Income &amp; Expense Report</h4>
+<h4 class="mb-1"><i class="bi bi-file-earmark-bar-graph"></i> Income &amp; Expense Report <small class="text-muted fs-6">– @Context.Session.GetString("LayoutName")</small></h4>
+<p class="text-muted small mb-3"><strong>@HSquare.Web.Data.ReportTable.PeriodText("Date", f.From, f.To)</strong></p>
+@if (f.From > f.To) { <div class="alert alert-warning py-2">The From date is after the To date, so nothing is shown. Please check the dates.</div> }
 
 <form method="get" asp-action="Index" class="card card-body mb-3 no-print">
     <div class="row g-2">
-        <div class="col-6 col-md-2"><label class="form-label small mb-0">From</label>
-            <input type="date" name="From" value="@(f.From?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
-        <div class="col-6 col-md-2"><label class="form-label small mb-0">To</label>
-            <input type="date" name="To" value="@(f.To?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></div>
+        <partial name="_Dates" model="(f.From, f.To)" />
         <div class="col-6 col-md-2"><label class="form-label small mb-0">Type</label>
             <select name="Type" class="form-select form-select-sm">
                 @foreach (var t in new[] { "All", "Income", "Expense" })

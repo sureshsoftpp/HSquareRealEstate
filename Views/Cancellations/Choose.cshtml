@@ -1,0 +1,23 @@
+@using HSquare.Web.ViewModels
+@model List<BookingRow>
+@{ ViewData["Title"] = "Cancel a booking"; }
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <h4 class="mb-0"><i class="bi bi-x-octagon"></i> Cancel a booking <small class="text-muted fs-6">– choose the plot</small></h4>
+    <a asp-action="Index" asp-route-id="" class="btn btn-sm btn-outline-secondary">Back</a>
+</div>
+<div class="table-responsive">
+<table class="table table-sm table-striped table-hover align-middle">
+    <thead class="table-dark"><tr><th>Customer</th><th>Mobile</th><th>Plot</th><th>Booked on</th><th class="text-end">Sale amount (₹)</th><th class="text-end">Received (₹)</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    @foreach (var r in Model)
+    {
+        <tr>
+            <td>@r.Customer.Name</td><td class="text-nowrap">@r.Customer.Mobile</td><td>@r.Line.PlotLabel</td><td class="text-nowrap">@Fmt.Date(r.Line.SaleDate)</td>
+            <td class="text-end">@Fmt.Money(r.Line.Actual)</td><td class="text-end">@Fmt.Money(r.Line.Paid)</td><td>@r.Line.Status</td>
+            <td>@if (r.Line.Registered) { <span class="text-muted small">Registered @Fmt.Date(r.Line.RegistrationDate), cannot be cancelled</span> } else { <a asp-action="Create" asp-route-id="@r.Line.SaleId" class="btn btn-sm btn-outline-danger">Cancel booking</a> }</td>
+        </tr>
+    }
+    @if (Model.Count == 0) { <tr><td colspan="8" class="text-muted">No plot is booked in this layout.</td></tr> }
+    </tbody>
+</table>
+</div>

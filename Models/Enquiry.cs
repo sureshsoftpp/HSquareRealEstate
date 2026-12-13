@@ -11,6 +11,9 @@ public class Enquiry : IEntity
     public const string New = "New";
     public const string Contacted = "Contacted";
     public const string Closed = "Closed";
+    /// <summary>Set only by Convert to booking (see CustomerPlotMapping.EnquiryId), never by hand.</summary>
+    public const string Booked = "Booked";
+    /// <summary>Statuses that staff choose.</summary>
     public static readonly string[] Statuses = { New, Contacted, Closed };
 
     public int Id { get; set; }
@@ -23,6 +26,7 @@ public class Enquiry : IEntity
     public int? PlotId { get; set; }
     [StringLength(100)] public string PlotLabel { get; set; }
     [StringLength(1000)] public string Message { get; set; }
-    [Required, StringLength(20)] public string Status { get; set; } = New;
+    /// <summary>Checked on save, so that two people cannot convert the same enquiry at the same moment.</summary>
+    [Required, StringLength(20), ConcurrencyCheck] public string Status { get; set; } = New;
     [StringLength(500)] public string StaffNote { get; set; }
 }

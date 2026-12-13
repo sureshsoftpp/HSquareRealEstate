@@ -26,6 +26,7 @@
         <tr><td>@(Model.IsRefund ? "Paid to" : "Received from")</td><td><strong>@c.Name</strong>@(string.IsNullOrWhiteSpace(c.Mobile) ? "" : ", " + c.Mobile)@if (!string.IsNullOrWhiteSpace(c.Address)) { <div>@c.Address</div> }</td></tr>
         <tr><td>Amount in words</td><td>@Fmt.Words(amount)</td></tr>
         <tr><td>For</td><td>@string.Join(", ", new[] { t.TransactionType, plot == null ? null : "Plot " + plot, Model.LayoutName }.Where(x => !string.IsNullOrWhiteSpace(x)))</td></tr>
+        @if (Model.Cancelled?.CancelledOn != null) { <tr><td>Booking cancelled</td><td>@Fmt.Date(Model.Cancelled.CancelledOn)@(Model.Cancelled.CancelCharge > 0 ? $", cancellation charge ₹ {Fmt.Money(Model.Cancelled.CancelCharge)}" : "")</td></tr> }
         @if (!string.IsNullOrWhiteSpace(t.PaymentMode) || !string.IsNullOrWhiteSpace(t.ReferenceUtr))
         {
             <tr><td>Payment mode</td><td>@string.Join(", ", new[] { t.PaymentMode, string.IsNullOrWhiteSpace(t.ReferenceUtr) ? null : "Ref. " + t.ReferenceUtr }.Where(x => !string.IsNullOrWhiteSpace(x)))</td></tr>

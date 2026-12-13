@@ -49,7 +49,57 @@ public class ReportsController : Controller
         return File(Encoding.UTF8.GetBytes(BuildHtml(vm, false)), "text/html", FileName("html"));
     }
 
-    // ------------------------------------------------------------ query
+    // ------------------------------------------------------------ all other reports (Data/ReportData.cs): one page and one export for all
+    private int LayoutId => int.Parse(HttpContext.Session.GetString("LayoutId") ?? "0");
+
+    /// <param name="id">Key of the report in ReportData.All.</param>
+    [HttpGet]
+    public async Task<IActionResult> Show(string id, DateTime? from, DateTime? to, string search) =>
+        await ReportData.BuildAsync(_db, LayoutId, id, from, to, search) is { } report ? View(report) : NotFound();
+
+    [HttpGet]
+    public async Task<IActionResult> Export(string id, string format, DateTime? from, DateTime? to, string search)
+    {
+        if (await ReportData.BuildAsync(_db, LayoutId, id, from, to, search) is not { } r) return NotFound();
+        var name = $"{r.Info.Title.Replace(" ", "")}_{DateTime.Now:yyyyMMdd_HHmm}";
+        return format == "csv"
+            ? File(Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(TableCsv(r))).ToArray(), "text/csv", name + ".csv")
+            : File(Encoding.UTF8.GetBytes(TableHtml(r)), "application/vnd.ms-excel", name + ".xls");
+    }
+
+    /// <summary>A value as a spreadsheet can calculate with it.</summary>
+    private static string Plain(object v) => v switch
+    {
+        null => "",
+        DateTime d => d.ToString("yyyy-MM-dd"),
+        IFormattable n => n.ToString(v is decimal ? "0.00#" : null, CultureInfo.InvariantCulture),
+        _ => v.ToString()
+    };
+
+    private static string TableCsv(ReportTable r)
+    {
+        var sb = new StringBuilder();
+        sb.AppendLine(string.Join(",", r.Columns.Select(c => Csv(c.Title))));
+        foreach (var row in r.Rows) sb.AppendLine(string.Join(",", row.Select(v => v is string s ? Csv(s) : Plain(v))));
+        sb.AppendLine(string.Join(",", r.Columns.Select((c, i) => c.HasTotal ? Plain(r.Total(i)) : i == 0 ? "TOTAL" : "")));
+        return sb.ToString();
+    }
+
+    private static string TableHtml(ReportTable r)
+    {
+        static string H(string s) => WebUtility.HtmlEncode(s ?? "");
+        // mso-number-format "\@" keeps text as text: mobile numbers and plot numbers stay as they are, and nothing is run as a formula.
+        static string Cell(object v, bool right) => $"<td{(right ? " class=\"r\"" : v is string ? " class=\"s\"" : "")}>{H(Plain(v))}</td>";
+        var sb = new StringBuilder("<!DOCTYPE html><html><head><meta charset=\"utf-8\"><style>td,th{border:1px solid #999;vertical-align:top}th{background:#222;color:#fff}.r{text-align:right}.s{mso-number-format:\"\\@\"}.t td{font-weight:bold;background:#eee}</style></head><body>");
+        sb.Append($"<h2>{H(r.Info.Title)} Report</h2><div>{H(r.LayoutName)}</div><div>{H(r.Period)}</div>");
+        if (!string.IsNullOrEmpty(r.Search)) sb.Append($"<div>Search: {H(r.Search)}</div>");
+        sb.Append("<br/><table><tr>").Append(string.Concat(r.Columns.Select(c => $"<th>{H(c.Title)}</th>"))).Append("</tr>");
+        foreach (var row in r.Rows) sb.Append("<tr>").Append(string.Concat(row.Select((v, i) => Cell(v, r.Columns[i].Right)))).Append("</tr>");
+        sb.Append("<tr class=\"t\">").Append(string.Concat(r.Columns.Select((c, i) => c.HasTotal ? Cell(r.Total(i), true) : i == 0 ? "<td>TOTAL</td>" : "<td></td>"))).Append("</tr></table></body></html>");
+        return sb.ToString();
+    }
+
+    // ------------------------------------------------------------ Income and Expense: query
     private async Task<ReportVm> Build(ReportFilter f)
     {
         f ??= new ReportFilter();

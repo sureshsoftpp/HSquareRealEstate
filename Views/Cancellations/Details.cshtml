@@ -1,0 +1,60 @@
+@using HSquare.Web.ViewModels
+@inject SiteInfo company
+@model CancelPage
+@{
+    var l = Model.Line;
+    ViewData["Title"] = "Cancelled booking – Plot " + l.PlotLabel;
+    var chat = SiteInfo.WhatsAppUrl(Model.Customer.Mobile);
+    var message = $"Dear {Model.Customer.Name},\nYour booking of Plot {l.PlotLabel}, {l.LayoutName}, was cancelled on {Fmt.Date(l.CancelledOn)}.\nReceived: ₹ {Fmt.Money(l.Paid + l.Refunded)}"
+        + (l.CancelCharge > 0 ? $"\nCancellation charge: ₹ {Fmt.Money(l.CancelCharge)}" : "") + (l.Refunded > 0 ? $"\nRefunded: ₹ {Fmt.Money(l.Refunded)}" : "")
+        + (l.RefundDue > 0 ? $"\nTo be refunded: ₹ {Fmt.Money(l.RefundDue)}{(l.RefundBy == null ? "" : " by " + Fmt.Date(l.RefundBy))}" : "")
+        + $"\n- {company.Name}{(company.Phone == null ? "" : ", " + company.Phone)}";
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h4 class="mb-0"><i class="bi bi-x-octagon"></i> Cancelled booking – Plot @l.PlotLabel</h4>
+        <div class="text-muted small"><a asp-controller="Customers" asp-action="Details" asp-route-id="@Model.Customer.Id">@Model.Customer.Name</a> @(string.IsNullOrEmpty(Model.Customer.Mobile) ? "" : "· " + Model.Customer.Mobile) · Booked @Fmt.Date(l.SaleDate) for ₹ @Fmt.Money(l.AgreedPrice)@(l.SoldOn == null ? "" : " · Sold " + Fmt.Date(l.SoldOn)) · Layout: @l.LayoutName @(l.CancelledBy == null ? "" : "· Cancelled by " + l.CancelledBy)</div>
+    </div>
+    <div class="d-flex flex-wrap gap-2 no-print">
+        @if (l.RefundDue > 0) { <a asp-controller="Refunds" asp-action="Pay" asp-route-id="@l.SaleId" class="btn btn-sm btn-primary"><i class="bi bi-cash-coin"></i> Record refund</a> }
+        @if (chat != null && l.CancelledOn != null) { <a href="@(chat + "?text=" + Uri.EscapeDataString(message))" target="_blank" rel="noopener" class="btn btn-sm btn-outline-success"><i class="bi bi-whatsapp"></i> Inform customer</a> }
+        <a asp-action="Index" asp-route-id="" class="btn btn-sm btn-outline-secondary">Back</a>
+    </div>
+</div>
+
+<div class="row g-2 mb-3">
+    <div class="col-6 col-lg-3"><div class="amount-box"><div class="label">@(Model.BookedAgain ? "Kept or refunded" : "Received from the customer")</div><div class="value">₹ @Fmt.Money(l.Paid + l.Refunded)</div></div></div>
+    <div class="col-6 col-lg-3"><div class="amount-box"><div class="label">Cancellation charge</div><div class="value">₹ @Fmt.Money(l.CancelCharge)</div></div></div>
+    <div class="col-6 col-lg-3"><div class="amount-box"><div class="label">Refunded</div><div class="value text-success">₹ @Fmt.Money(l.Refunded)</div></div></div>
+    <div class="col-6 col-lg-3"><div class="amount-box"><div class="label">Still to refund</div><div class="value @(l.RefundDue > 0 ? "text-danger" : "")" id="refundDue">₹ @Fmt.Money(l.RefundDue)</div>@if (l.RefundDue > 0 && l.RefundBy != null) { <div class="small @(l.RefundLate ? "text-danger" : "text-muted")">@(l.RefundLate ? "Was promised by" : "Promised by") @Fmt.Date(l.RefundBy)</div> }</div></div>
+</div>
+@if (Model.BookedAgain) { <div class="alert alert-info py-2">The same customer has booked this plot again. Money that was not refunded or kept as a charge counts for the new booking.</div> }
+
+<h6>Refunds paid</h6>
+<div class="table-responsive mb-4">
+<table class="table table-sm table-striped align-middle" id="refunds">
+    <thead class="table-dark"><tr><th>Voucher</th><th>Date</th><th>Mode</th><th>Ref / UTR</th><th>Paid by</th><th>Remarks</th><th class="text-end">Amount (₹)</th><th class="no-print"></th></tr></thead>
+    <tbody>
+    @foreach (var t in Model.Refunds)
+    {
+        <tr><td>@t.ReceiptCode</td><td class="text-nowrap">@Fmt.Date(t.Date)</td><td>@t.PaymentMode</td><td>@t.ReferenceUtr</td><td>@t.ReceivedBy</td><td>@t.Remarks</td><td class="text-end">@Fmt.Money(-t.Amount)</td>
+            <td class="text-nowrap no-print"><a asp-controller="CustomerTransactions" asp-action="Receipt" asp-route-id="@t.Id" class="btn btn-sm btn-outline-primary"><i class="bi bi-printer"></i> Voucher</a>
+                <a asp-controller="CustomerTransactions" asp-action="Edit" asp-route-id="@t.Id" class="btn btn-sm btn-outline-secondary">Edit</a></td></tr>
+    }
+    @if (Model.Refunds.Count == 0) { <tr><td colspan="8" class="text-muted">No refund has been paid.</td></tr> }
+    </tbody>
+</table>
+</div>
+
+<form method="post" asp-action="Details" asp-route-id="@l.SaleId" id="detailsForm" class="card shadow-sm mb-3 no-print"><div class="card-body">
+    <h6>Cancellation details</h6>
+    <partial name="_CancelFields" model="Model" />
+    <button type="submit" class="btn btn-success mt-3">Save details</button>
+</div></form>
+
+@if (Model.Refunds.Count == 0 && !Model.BookedAgain)
+{
+    <form method="post" asp-action="Restore" asp-route-id="@l.SaleId" class="no-print" onsubmit="return confirm('Bring this booking back? The plot is given to the customer again at the same price.');">
+        <span class="text-muted">Cancelled by mistake?</span> <button type="submit" class="btn btn-sm btn-outline-secondary">Bring the booking back</button>
+    </form>
+}

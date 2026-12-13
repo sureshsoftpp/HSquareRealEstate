@@ -29,6 +29,16 @@ public class AppDbContext : DbContext
     public DbSet<LayoutPartner> LayoutPartners { get; set; }
     public DbSet<CompanyInfo> CompanyInfos { get; set; }
 
+    /// <summary>
+    /// When two people save the same records at the same moment, the database may stop one of them (deadlock). EF hides that DbUpdateException inside
+    /// an InvalidOperationException; it is passed on as DbUpdateException, so the pages show their normal "could not save" message.
+    /// </summary>
+    public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        try { return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken); }
+        catch (InvalidOperationException e) when (e.InnerException is DbUpdateException inner) { throw new DbUpdateException(inner.Message, e); }
+    }
+
     protected override void OnModelCreating(ModelBuilder b)
     {
         b.Entity<AppUser>().ToTable("AppUser");

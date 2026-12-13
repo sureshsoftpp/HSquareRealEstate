@@ -12,13 +12,28 @@ namespace HSquare.Web.Controllers;
 [Authorize(Roles = Roles.Finance)]
 public class CustomerTransactionsController : LayoutController
 {
-    private const string Refund = "Refund";
+    internal const string Refund = "Refund";
     public CustomerTransactionsController(AppDbContext db) : base(db) { }
 
     private IQueryable<CustomerTransaction> Receipts => Db.CustomerTransactions.Where(t => t.LayoutId == LayoutId);
 
-    public async Task<IActionResult> Index() =>
-        View(await Receipts.AsNoTracking().Include(t => t.Customer).Include(t => t.Plot).OrderByDescending(t => t.Date).ThenByDescending(t => t.Id).ToListAsync());
+    public async Task<IActionResult> Index()
+    {
+        ViewBag.AdminOnly = User.IsInRole(Roles.Admin) ? new HashSet<(int, int?)>()
+            : (await Final.Where(s => s.LayoutId == LayoutId).Select(s => new { s.CustomerId, s.PlotId }).ToListAsync()).Select(s => (s.CustomerId, (int?)s.PlotId)).ToHashSet();
+        return View(await Receipts.AsNoTracking().Include(t => t.Customer).Include(t => t.Plot).OrderByDescending(t => t.Date).ThenByDescending(t => t.Id).ToListAsync());
+    }
+
+    /// <summary>Bookings that are sold or registered (the rule of PlotSale.Locked). Only Admin may change or delete their receipts; new ones can be added by all.</summary>
+    private IQueryable<PlotSale> Final => Db.PlotSales.AsNoTracking().Where(s => s.SoldOn != null || s.RegistrationDate != null);
+
+    private async Task<bool> AdminOnly(CustomerTransaction t) => !User.IsInRole(Roles.Admin) && await Final.AnyAsync(s => s.PlotId == t.PlotId && s.CustomerId == t.CustomerId);
+
+    private IActionResult RefuseAdminOnly()
+    {
+        TempData["Error"] = "This receipt belongs to a sold or registered plot. Only Admin can change or delete it.";
+        return RedirectToAction(nameof(Index));
+    }
 
     /// <summary>The receipt to print, save as PDF or send. The amounts are those right after this payment, so an old receipt prints the same again.</summary>
     [HttpGet]
@@ -26,12 +41,16 @@ public class CustomerTransactionsController : LayoutController
     {
         var t = await Receipts.AsNoTracking().Include(x => x.Customer).Include(x => x.Plot).FirstOrDefaultAsync(x => x.Id == id);
         if (t == null) return NotFound();
+        var bookings = await Db.PlotSales.AsNoTracking().Where(s => s.PlotId == t.PlotId && s.CustomerId == t.CustomerId).ToListAsync();
+        var paid = await Receipts.Where(x => x.PlotId == t.PlotId && x.CustomerId == t.CustomerId && (x.Date < t.Date || (x.Date == t.Date && x.Id <= t.Id))).SumAsync(x => x.Amount);
         return View(new ReceiptPrint
         {
             Receipt = t,
             LayoutName = await Db.PropertyLayouts.Where(l => l.Id == LayoutId).Select(l => l.Name).FirstAsync(),
-            SaleAmount = await Db.PlotSales.Where(s => s.PlotId == t.PlotId && s.CustomerId == t.CustomerId && s.Status != SalesLedger.Cancelled && s.NegotiatedPrice > 0).Select(s => (decimal?)s.NegotiatedPrice).FirstOrDefaultAsync(),
-            PaidSoFar = await Receipts.Where(x => x.PlotId == t.PlotId && x.CustomerId == t.CustomerId && (x.Date < t.Date || (x.Date == t.Date && x.Id <= t.Id))).SumAsync(x => x.Amount)
+            SaleAmount = t.CancelledSaleId != null ? null : bookings.Where(s => s.Status != SalesLedger.Cancelled && s.NegotiatedPrice > 0).Select(s => (decimal?)s.NegotiatedPrice).FirstOrDefault(),
+            // A charge kept for an earlier, cancelled booking of the same plot is not a payment for this one.
+            PaidSoFar = Math.Max(0, paid - bookings.Where(s => s.Status == SalesLedger.Cancelled).Sum(s => s.CancelCharge ?? 0)),
+            Cancelled = bookings.FirstOrDefault(s => s.Id == t.CancelledSaleId)
         });
     }
 
@@ -51,6 +70,7 @@ public class CustomerTransactionsController : LayoutController
     {
         var t = await Receipts.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
         if (t == null) return NotFound();
+        if (await AdminOnly(t)) return RefuseAdminOnly();
         return await Form(new ReceiptForm
         {
             Id = id, Date = t.Date, CustomerId = t.CustomerId, PlotId = t.PlotId ?? 0,
@@ -64,6 +84,7 @@ public class CustomerTransactionsController : LayoutController
     {
         var t = await Receipts.FirstOrDefaultAsync(x => x.Id == id);
         if (t == null) return NotFound();
+        if (await AdminOnly(t)) return RefuseAdminOnly();
         form.Id = id;
         return await Save(form, t);
     }
@@ -80,6 +101,21 @@ public class CustomerTransactionsController : LayoutController
 
         foreach (var partnerId in form.Lines.Select(l => l.PartnerId).Distinct())
             if (!await PartnerLedger.IsPartnerAsync(Db, LayoutId, partnerId)) ModelState.AddModelError("", "Select a partner of this layout.");
+
+        // A refund for a plot the customer no longer holds belongs to the cancelled booking, and cannot be more than what is due for it.
+        int? cancelledSaleId = null;
+        if (ModelState.IsValid && form.Lines.Any(l => l.TransactionType == Refund))
+        {
+            var bookings = (await SalesLedger.LinesAsync(Db, LayoutId, form.CustomerId, existing?.Id)).Where(l => l.PlotId == form.PlotId).ToList();
+            if (existing?.CancelledSaleId != null && bookings.Any(l => l.SaleId == existing.CancelledSaleId)) cancelledSaleId = existing.CancelledSaleId;
+            else if (!bookings.Any(l => l.Active)) cancelledSaleId = bookings.Last().SaleId;
+            if (cancelledSaleId != null && !bookings.Any(l => l.Active))
+            {
+                var booking = bookings.First(l => l.SaleId == cancelledSaleId);
+                if (form.Lines.Sum(l => l.TransactionType == Refund ? l.Amount.Value : -l.Amount.Value) > booking.RefundDue)
+                    ModelState.AddModelError("", $"This booking is cancelled and only ₹ {Fmt.Money(booking.RefundDue)} is to be refunded. To refund more, first reduce the cancellation charge under Booking Cancellation.");
+            }
+        }
 
         // Next payment date: saved together with the receipt.
         if (existing == null && ModelState.IsValid && (form.NextDate != null || form.NextAmount != null))
@@ -108,6 +144,7 @@ public class CustomerTransactionsController : LayoutController
                 t.Amount = line.TransactionType == Refund ? -line.Amount.Value : line.Amount.Value;   // refunds are stored negative
                 t.ReceivedBy = !string.IsNullOrWhiteSpace(line.ReceivedBy) ? line.ReceivedBy : await PartnerLedger.NameAsync(Db, line.PartnerId);
                 t.PartnerId = line.PartnerId; t.Remarks = line.Remarks;
+                t.CancelledSaleId = line.TransactionType == Refund ? cancelledSaleId : null;
                 if (existing == null) Db.CustomerTransactions.Add(t);
                 saved.Add(t);
             }
@@ -130,6 +167,7 @@ public class CustomerTransactionsController : LayoutController
     {
         var t = await Receipts.FirstOrDefaultAsync(x => x.Id == id);
         if (t == null) return NotFound();
+        if (await AdminOnly(t)) return RefuseAdminOnly();
         Db.CustomerTransactions.Remove(t);
         if (await Commit(t.PlotId.HasValue ? new[] { t.PlotId.Value } : Array.Empty<int>())) TempData["Message"] = "Deleted.";
         else TempData["Error"] = "This receipt could not be deleted.";

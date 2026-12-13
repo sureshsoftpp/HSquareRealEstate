@@ -1,0 +1,54 @@
+@using HSquare.Web.ViewModels
+@model RefundList
+@{
+    ViewData["Title"] = "Refunds";
+    var late = Model.Due.Where(r => r.Line.RefundLate).Sum(r => r.Line.RefundDue);
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <h4 class="mb-0"><i class="bi bi-arrow-counterclockwise"></i> Refunds <small class="text-muted fs-6">– Layout: @Context.Session.GetString("LayoutName")</small></h4>
+    <div class="d-flex gap-2 no-print">
+        <a asp-controller="Cancellations" asp-action="Index" class="btn btn-outline-secondary">Booking Cancellation</a>
+        <button type="button" class="btn btn-outline-secondary" onclick="window.print()"><i class="bi bi-printer"></i> Print</button>
+    </div>
+</div>
+<div class="row g-2 mb-4">
+    <div class="col-6 col-lg-3"><div class="amount-box"><div class="label">Still to refund</div><div class="value @(Model.Due.Count > 0 ? "text-danger" : "")">₹ @Fmt.Money(Model.Due.Sum(r => r.Line.RefundDue))</div></div></div>
+    <div class="col-6 col-lg-3"><div class="amount-box"><div class="label">Past the promised date</div><div class="value @(late > 0 ? "text-danger" : "")">₹ @Fmt.Money(late)</div></div></div>
+    <div class="col-6 col-lg-3"><div class="amount-box"><div class="label">Refunded so far</div><div class="value">₹ @Fmt.Money(-Model.Paid.Sum(t => t.Amount))</div></div></div>
+    <div class="col-6 col-lg-3"><div class="amount-box"><div class="label">Cancellation charges kept</div><div class="value">₹ @Fmt.Money(Model.Charges)</div></div></div>
+</div>
+
+<h6>Still to refund</h6>
+<div class="table-responsive mb-4">
+<table class="table table-sm table-striped align-middle" id="due">
+    <thead class="table-dark"><tr><th>Customer</th><th>Mobile</th><th>Plot</th><th>Cancelled on</th><th>Promised by</th><th class="text-end">Received (₹)</th><th class="text-end">Charge (₹)</th><th class="text-end">Refunded (₹)</th><th class="text-end">To refund (₹)</th><th class="no-print"></th></tr></thead>
+    <tbody>
+    @foreach (var r in Model.Due)
+    {
+        var l = r.Line;
+        <tr>
+            <td><a asp-controller="Customers" asp-action="Details" asp-route-id="@r.Customer.Id">@r.Customer.Name</a></td><td class="text-nowrap">@r.Customer.Mobile</td><td><a asp-controller="Cancellations" asp-action="Details" asp-route-id="@l.SaleId">@l.PlotLabel</a></td>
+            <td class="text-nowrap">@(l.CancelledOn == null ? "Not recorded" : Fmt.Date(l.CancelledOn))</td><td class="text-nowrap">@(l.RefundBy == null ? "-" : Fmt.Date(l.RefundBy)) @if (l.RefundLate) { <span class="badge text-bg-danger">Late</span> }</td>
+            <td class="text-end">@Fmt.Money(l.Paid + l.Refunded)</td><td class="text-end">@Fmt.Money(l.CancelCharge)</td><td class="text-end">@Fmt.Money(l.Refunded)</td><td class="text-end fw-bold">@Fmt.Money(l.RefundDue)</td>
+            <td class="no-print"><a asp-action="Pay" asp-route-id="@l.SaleId" class="btn btn-sm btn-primary text-nowrap">Record refund</a></td>
+        </tr>
+    }
+    @if (Model.Due.Count == 0) { <tr><td colspan="10" class="text-muted">Nothing to refund.</td></tr> }
+    </tbody>
+</table>
+</div>
+
+<h6>Refunds paid</h6>
+<div class="table-responsive">
+<table class="table table-sm table-striped align-middle" id="paid">
+    <thead class="table-dark"><tr><th>Voucher</th><th>Date</th><th>Customer</th><th>Plot</th><th>Mode</th><th>Ref / UTR</th><th>Paid by</th><th class="text-end">Amount (₹)</th><th class="no-print"></th></tr></thead>
+    <tbody>
+    @foreach (var t in Model.Paid)
+    {
+        <tr><td>@t.ReceiptCode</td><td class="text-nowrap">@Fmt.Date(t.Date)</td><td>@t.Customer?.Name</td><td>@t.Plot?.Label</td><td>@t.PaymentMode</td><td>@t.ReferenceUtr</td><td>@t.ReceivedBy</td><td class="text-end">@Fmt.Money(-t.Amount)</td>
+            <td class="no-print"><a asp-controller="CustomerTransactions" asp-action="Receipt" asp-route-id="@t.Id" class="btn btn-sm btn-outline-primary text-nowrap"><i class="bi bi-printer"></i> Voucher</a></td></tr>
+    }
+    @if (Model.Paid.Count == 0) { <tr><td colspan="9" class="text-muted">No refund has been paid.</td></tr> }
+    </tbody>
+</table>
+</div>

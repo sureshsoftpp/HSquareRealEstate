@@ -45,6 +45,7 @@
                     if (d.Next != null) { <div>₹ @Fmt.Money(d.Next.Balance) on @Fmt.Date(d.Next.DueDate)</div> }
                     <a asp-controller="PaymentDues" asp-action="Plan" asp-route-id="@l.SaleId" class="small">@(d.Plan.Count > 0 ? "Payment plan" : "Set due date")</a>
                 }
+                @if (!l.Active) { <a asp-controller="Cancellations" asp-action="Details" asp-route-id="@l.SaleId" class="@(l.RefundDue > 0 ? "text-danger" : "")">@l.RefundStatus@(l.RefundDue > 0 ? " ₹ " + Fmt.Money(l.RefundDue) : "")</a> }
             </td>
             <td>@l.Status</td>
             <td class="text-nowrap">@if (l.Active) { <a asp-controller="Registrations" asp-action="Index">@(l.Registered ? Fmt.Date(l.RegistrationDate) : "Not registered")</a> }</td>

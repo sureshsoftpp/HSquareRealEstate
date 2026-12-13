@@ -1,0 +1,24 @@
+@using HSquare.Web.ViewModels
+@model CancelPage
+@{ var held = Math.Max(0, Model.Line.Paid); }
+<div asp-validation-summary="All" class="text-danger"></div>
+<div class="row g-3">
+    <div class="col-sm-6 col-lg-3"><label asp-for="Form.Date" class="form-label">Cancellation date <span class="text-danger">*</span></label><input asp-for="Form.Date" type="date" class="form-control" required /></div>
+    <div class="col-sm-6 col-lg-9"><label asp-for="Form.Reason" class="form-label">Reason <span class="text-danger">*</span></label>
+        <input asp-for="Form.Reason" class="form-control" maxlength="300" list="reasons" autocomplete="off" required /><datalist id="reasons">@foreach (var x in Lists.CancelReasons) { <option value="@x"></option> }</datalist></div>
+    @if (held > 0)
+    {
+        <div class="col-sm-6 col-lg-3"><label asp-for="Form.Charge" class="form-label">Cancellation charge you keep (₹)</label><input asp-for="Form.Charge" type="number" step="0.01" min="0" max="@held.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)" placeholder="0" class="form-control" /></div>
+        <div class="col-sm-6 col-lg-3"><div class="form-label">Refund to the customer</div><div class="fs-5 fw-bold" id="refundNow" data-held="@held.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)" role="status"></div></div>
+        <div class="col-sm-6 col-lg-3"><label asp-for="Form.RefundBy" class="form-label">Refund promised by <span class="text-muted small">(optional)</span></label><input asp-for="Form.RefundBy" type="date" class="form-control" /></div>
+    }
+</div>
+<script>
+(function () {
+    var out = document.getElementById('refundNow'), charge = document.getElementById('Form_Charge'), by = document.getElementById('Form_RefundBy');
+    if (!out) return;
+    var money = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    function show() { var r = Math.round((+out.dataset.held - (+charge.value || 0)) * 100) / 100; out.textContent = r < 0 ? 'Charge is too high' : '₹ ' + money.format(r); by.disabled = r <= 0; }
+    charge.addEventListener('input', show); show();
+})();
+</script>

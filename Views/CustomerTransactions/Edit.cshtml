@@ -14,7 +14,7 @@
         d.Overdue > 0 ? $"Overdue ₹ {Fmt.Money(d.Overdue)} since {Fmt.Date(d.OverdueSince)}" : null,
         d.Next != null ? $"Next ₹ {Fmt.Money(d.Next.Balance)} on {Fmt.Date(d.Next.DueDate)}" : null
     }.Where(x => x != null));
-    var plots = ((List<SaleLine>)ViewBag.Plots).Select(l => new { l.CustomerId, l.PlotId, label = l.PlotLabel + (string.IsNullOrEmpty(l.PlotName) ? "" : " – " + l.PlotName) + (l.Active ? "" : " (cancelled)"), l.Actual, l.Paid, l.Active, edit = l.Active && l.MappingId != null ? Url.Action("Edit", "CustomerPlotMappings", new { id = l.MappingId }) : null, due = DueText(l.SaleId), plan = dues.TryGetValue(l.SaleId, out var pd) && pd.Plan.Count > 0 });
+    var plots = ((List<SaleLine>)ViewBag.Plots).Select(l => new { l.CustomerId, l.PlotId, label = l.PlotLabel + (string.IsNullOrEmpty(l.PlotName) ? "" : " – " + l.PlotName) + (l.Active ? "" : " (cancelled)"), l.Actual, l.Paid, l.Active, edit = l.Active && !l.PriceLocked && l.MappingId != null ? Url.Action("Edit", "CustomerPlotMappings", new { id = l.MappingId }) : null, due = DueText(l.SaleId), plan = dues.TryGetValue(l.SaleId, out var pd) && pd.Plan.Count > 0 });
     var history = ((List<CustomerTransaction>)ViewBag.History).Select(t => new { t.CustomerId, t.PlotId, date = Fmt.Date(t.Date), t.ReceiptCode, t.TransactionType, t.PaymentMode, t.ReferenceUtr, t.Amount });
 }
 <h4 class="mb-3">@(isNew ? "Add" : "Edit") – Customer Transactions <small class="text-muted fs-6">– Layout: @Context.Session.GetString("LayoutName")</small></h4>
@@ -141,7 +141,8 @@
         var after = p ? p.actual - p.paid - sum : null;
         $('sumEntry').textContent = money.format(sum);
         $('sumAfter').textContent = p ? money.format(after) : '-';
-        $('over').textContent = p && after < -0.005 && sum > 0 ? 'More than the pending amount – please check.' : '';
+        $('over').textContent = !p || sum <= 0 ? '' : after < -0.005 ? 'More than the pending amount – please check.'
+            : after < 0.005 && p.edit && p.actual > 0 ? 'Full payment: the plot becomes Sold. Its price and agreement cannot be changed after you save, so please check them first.' : '';
     }
     function addLine(line) {
         var tr = $('lineTpl').content.firstElementChild.cloneNode(true), i = n++;

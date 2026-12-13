@@ -35,6 +35,7 @@ public class PaymentDuesController : LayoutController
     {
         var plot = await Find(id);
         if (plot == null) return NotFound();
+        if (plot.Line.PlanLocked) return Refuse(plot);
         form.Lines ??= new();
         if (ModelState.IsValid && Problem(plot, form.Lines) is { } problem) ModelState.AddModelError("", problem);
         if (!ModelState.IsValid)
@@ -59,6 +60,7 @@ public class PaymentDuesController : LayoutController
     {
         var plot = await Find(id);
         if (plot == null) return NotFound();
+        if (plot.Line.PlanLocked) return Refuse(plot);
         var problem = !ModelState.IsValid ? "Please check the date and the amount."
             : plot.Plan.Count > 0 ? "This plot has a payment plan. Change the dates in the plan."
             : DueLedger.SetNext(await Db.PlotSales.FirstAsync(s => s.Id == id), plot.Line.Paid, date, amount);
@@ -76,10 +78,18 @@ public class PaymentDuesController : LayoutController
     {
         var plot = await Find(id);
         if (plot == null) return NotFound();
+        if (plot.Line.PlanLocked) return Refuse(plot);
         Db.PlotInstallments.RemoveRange(await Db.PlotInstallments.Where(i => i.PlotSaleId == id).ToListAsync());
         await Db.SaveChangesAsync();
         TempData["Message"] = $"Payment plan of plot {plot.Line.PlotLabel} deleted. Receipts are not changed.";
         return RedirectToAction(nameof(Plan), new { id });
+    }
+
+    /// <summary>Sold and fully paid: the plan stays as it was agreed.</summary>
+    private IActionResult Refuse(PlotDues plot)
+    {
+        TempData["Error"] = $"Plot {plot.Line.PlotLabel} is sold and fully paid, so its payment dates cannot be changed.";
+        return RedirectToAction(nameof(Plan), new { id = plot.Line.SaleId });
     }
 
     private async Task<PlotDues> Find(int saleId) => (await DueLedger.PlotsAsync(Db, LayoutId, saleId: saleId)).FirstOrDefault();

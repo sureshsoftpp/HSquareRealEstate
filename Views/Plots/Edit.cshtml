@@ -7,6 +7,7 @@
 <form method="post" asp-action="@(Model.Id == 0 ? "Create" : "Edit")" asp-route-id="@Model.Id">
     <div asp-validation-summary="All" class="text-danger"></div>
     <input type="hidden" asp-for="Id" />
+    @if (sale?.Locked == true) { <div class="alert alert-info py-2"><i class="bi bi-lock-fill"></i> This plot is sold or registered. Its cent, area and rate cannot be changed once entered.</div> }
     <div class="row g-3">
       <div class="col-md-4"><label asp-for="PlotCode" class="form-label">Plot ID <span class="text-danger">*</span></label><input asp-for="PlotCode" class="form-control" required /></div>
       <div class="col-md-4"><label asp-for="PlotNo" class="form-label">Plot Number</label><input asp-for="PlotNo" class="form-control" /></div>

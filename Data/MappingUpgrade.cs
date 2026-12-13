@@ -15,6 +15,9 @@ namespace HSquare.Web.Data;
 ///  - MappingFile: the agreement files of a Customer and Plot Mapping;
 ///  - CustomerPlotMapping.AgreementStart / AgreementEnd and the PlotInstallment table (payment plan of a plot);
 ///  - PlotSale.RegistrationDate, and NextDueDate / NextDueTotal (next payment date);
+///  - PlotSale.Cancel… and RefundBy (booking cancellation), and CustomerTransaction.CancelledSaleId (refund of a cancelled booking);
+///  - CustomerPlotMapping.EnquiryId: the website enquiry that became this booking;
+///  - PlotSale.SoldOn: from this date the price and agreement are locked;
 ///  - CompanyInfo: our own address, contact and bank details (one row).
 /// Nothing is deleted.
 /// </summary>
@@ -33,6 +36,13 @@ public static class MappingUpgrade
         ("PlotSale", "RegistrationDate", "DATE NULL",         "date NULL"),
         ("PlotSale", "NextDueDate",     "DATE NULL",          "date NULL"),
         ("PlotSale", "NextDueTotal",    "DECIMAL(18,2) NULL", "decimal(18,2) NULL"),
+        ("PlotSale", "CancelledOn",     "DATE NULL",          "date NULL"),
+        ("PlotSale", "CancelReason",    "NVARCHAR(300) NULL", "varchar(300) NULL"),
+        ("PlotSale", "CancelCharge",    "DECIMAL(18,2) NULL", "decimal(18,2) NULL"),
+        ("PlotSale", "RefundBy",        "DATE NULL",          "date NULL"),
+        ("PlotSale", "CancelledBy",     "NVARCHAR(100) NULL", "varchar(100) NULL"),
+        ("PlotSale", "SoldOn",          "DATE NULL",          "date NULL"),
+        ("CustomerTransaction", "CancelledSaleId", "INT NULL", "int NULL"),
         ("BrokerCommission", "Basis",   "NVARCHAR(20) NULL",  "varchar(20) NULL"),
         ("Plot",           "Dimensions",    "NVARCHAR(100) NULL",     "varchar(100) NULL"),
         ("PropertyLayout", "ShowOnWebsite", "BIT NOT NULL DEFAULT 1", "tinyint(1) NOT NULL DEFAULT 1"),
@@ -71,7 +81,13 @@ public static class MappingUpgrade
                 Exec(db, "UPDATE Plot SET RatePerCent = ROUND(RatePerSqFt * 435.6, 2) WHERE RatePerSqFt > 0");
             if (c is ("BrokerCommission", "Basis", _, _))   // also brings the stored paid amount in step with the recorded payments, once
                 Exec(db, "UPDATE BrokerCommission SET Basis = 'Plot', PaidAmount = COALESCE((SELECT SUM(p.Amount) FROM BrokerCommissionPayment p WHERE p.BrokerCommissionId = BrokerCommission.Id), 0)");
-            if (c is ("FinancePerson", "IsOwn", _, _))      // people with only "Own Investment" entries: own money, not borrowed
+            if (c is ("PlotSale", "SoldOn", _, _))          // plots that are sold already: the date of the last receipt
+                Exec(db, "UPDATE PlotSale SET SoldOn = COALESCE((SELECT MAX(t.Date) FROM CustomerTransaction t WHERE t.PlotId = PlotSale.PlotId AND t.CustomerId = PlotSale.CustomerId), SaleDate) WHERE Status = 'Sold' AND NegotiatedPrice > 0");
+            if (c is ("CustomerTransaction", "CancelledSaleId", _, _))  // refunds recorded earlier for a cancelled plot, once
+                Exec(db, @"UPDATE CustomerTransaction SET CancelledSaleId = (SELECT MAX(s.Id) FROM PlotSale s WHERE s.PlotId = CustomerTransaction.PlotId AND s.CustomerId = CustomerTransaction.CustomerId AND s.Status = 'Cancelled')
+  WHERE TransactionType = 'Refund' AND PlotId IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM PlotSale a WHERE a.PlotId = CustomerTransaction.PlotId AND a.CustomerId = CustomerTransaction.CustomerId AND COALESCE(a.Status, '') <> 'Cancelled')");
+            if (c is ("FinancePerson", "IsOwn", _, _))     // people with only "Own Investment" entries: own money, not borrowed
                 Exec(db, @"UPDATE FinancePerson SET IsOwn = 1 WHERE PartnerId IS NULL
   AND EXISTS (SELECT 1 FROM FinanceTransaction t WHERE t.FinancePersonId = FinancePerson.Id)
   AND NOT EXISTS (SELECT 1 FROM FinanceTransaction t WHERE t.FinancePersonId = FinancePerson.Id AND COALESCE(t.FundingSource, '') <> 'Own Investment')");
@@ -79,8 +95,8 @@ public static class MappingUpgrade
 
         if (sql) SqlServerTables(db); else MySqlTables(db);
         // This table may have been created only just now, so its later columns come after it.
-        foreach (var column in new[] { "AgreementStart", "AgreementEnd" })
-            if (!ColumnExists(db, "CustomerPlotMapping", column)) Exec(db, $"ALTER TABLE CustomerPlotMapping ADD {column} DATE NULL");
+        foreach (var column in new[] { "AgreementStart DATE", "AgreementEnd DATE", "EnquiryId INT" })
+            if (!ColumnExists(db, "CustomerPlotMapping", column.Split(' ')[0])) Exec(db, $"ALTER TABLE CustomerPlotMapping ADD {column} NULL");
         foreach (var c in Columns.Where(c => c.Column == "PartnerId")) PartnerKey(db, c.Table);
         MoveOldSales(db);
     }

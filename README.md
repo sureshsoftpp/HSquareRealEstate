@@ -34,9 +34,11 @@ The site address (`/`) is open to everyone, without login. Staff and agents sign
 * **Project details:** Layout Master ▸ *Public website*: project stage (Ongoing / Upcoming / Completed), approval number, address, facilities and description. The number of plots is shown for every project, and the number available for ongoing ones. Plot lists, plot status and prices are not public.
 * **Layout drawing:** the uploaded plan is shown as a picture only (no plot marks, nothing to click). Untick *Show the layout drawing on the website* to hide it. The picture at the top of the page is `wwwroot/images/hero-layout.svg`.
 * **Google Map:** Layout Master ▸ *Google Map* takes a Google Maps link (also the short link shared from a phone), the *Embed a map* code, `latitude, longitude`, or an address, and shows a preview. No Google API key is needed. If it is empty, the layout address is used. The rules are in `Data/GoogleMap.cs`.
-* **Company details:** Reports & Settings ▸ **Company Info** (Admin only, the same for all layouts): name, contact person, phones, WhatsApp, email, address, map, about text, bank account, UPI, GST and PAN. Empty values are not shown. Without a WhatsApp number there are no WhatsApp buttons. Until this page is saved for the first time, the `Company` section of `appsettings.json` is used; after that only its `LogoUrl` is. All pages read it through `Models/SiteInfo.cs`.
+* **Company details:** Settings ▸ **Company Info** (Admin only, the same for all layouts): name, contact person, phones, WhatsApp, email, address, map, about text, bank account, UPI, GST and PAN. Empty values are not shown. Without a WhatsApp number there are no WhatsApp buttons. Until this page is saved for the first time, the `Company` section of `appsettings.json` is used; after that only its `LogoUrl` is. All pages read it through `Models/SiteInfo.cs`.
   Bank and tax details are never public: the bank account is printed only on the customer statement (when money is pending and the box is ticked), the GST number on receipts and statements, the PAN nowhere.
 * **Enquiries** arrive under **Website Enquiries** (Admin / Accountant, all layouts) with a counter in the menu. Mark them New, Contacted or Closed.
+  *Convert to booking* opens Customer and Plot Mapping filled in from the enquiry. One save creates the customer (or uses the existing one with the same mobile number), books the plots and sets the enquiry to *Booked*.
+  The link is `CustomerPlotMapping.EnquiryId`. An enquiry can be converted once; deleting the mapping sets it back to *Contacted*.
 * Public pages read data only through `Data/SiteData.cs`, which never selects customer, sale, receipt, owner or cost details. Keep it that way.
 * **Before going online:** change the default admin password, and use HTTPS.
 
@@ -62,7 +64,13 @@ full-height container (with a *Full screen* button). Click a status card to filt
 | Accountant | Selected-layout finance screens, plots, sales, receipts, expenses, owner payments, project funding and reports |
 | Agent | Separate login; can view only their assigned customers, customer payment details, own commissions and commission payment history |
 
-## Income & Expense report (Reports menu)
+## Reports menu
+Each report has its own menu link, for the selected layout (Website Enquiries: all layouts), with search, Excel, CSV and Print / PDF.
+*Income & Expense*, *Cash Book* (joint fund, with opening and running balance), *Partner Money*, *Sales*, *Customer Receipts*, *Payment Dues*, *Registrations*, *Cancellations*, *Expenses*, *Owner Payments*, *Agent Payments*, *Project Funding* and *Website Enquiries* have a date range
+(From / To, or a ready period such as *This month* or *This financial year*, April to March). *Customer Balance*, *Plot Status* and *Agent Commission* show the position of today, so they have none.
+All except Income & Expense are plain tables defined in `Data/ReportData.cs`; they use the same page and export.
+
+### Income & Expense report
 Filters: date range, type (income/expense), category, payment mode, customer, free-text search, and an option to leave out owner (land) payments.
 Shows totals, by-category and by-month summaries and full detail. Export: **CSV, Excel (.xls), standalone HTML, Print/PDF** – all honour the current filters.
 Income = customer receipts (refunds negative); Expense = expenses + owner payments + agent commission paid + extra paid to fund providers.
@@ -85,16 +93,26 @@ Without filters the totals equal those of *Partnership*. Borrowed money and its 
   A plot with a registration date cannot be cancelled or removed from its mapping until the date is removed.
 * **Status rule**: an allotted plot is *In Progress*, and becomes *Sold* when receipts reach the actual sale amount.
   It follows every mapping, receipt, refund and deletion, so it cannot be set by hand while the plot is allotted.
+* **Sold = locked**: the day a plot first becomes *Sold* is stored in `PlotSale.SoldOn` and never cleared. From then on (and while a plot has a registration date) its sale amount, rate, cent,
+  mapping date, agreement dates and, once fully paid, its payment plan cannot be changed, agreement files cannot be removed, and the mapping cannot be deleted. The server checks this on every save.
+  Empty values can be filled in once and files can be added. Deleting or refunding a receipt does not unlock the price. To correct a wrong price, cancel the booking and book the plot again:
+  the old record stays, and the money counts for the new booking. The agreement dates are shared by all plots of a mapping, so one sold plot locks them for all.
+* **Receipts of sold or registered plots** can be changed or deleted only by Admin. Accountants can still add receipts and refunds.
 * **Payment plan**: the agreement start and end dates are on the mapping; each plot has its own plan (advance + installments, made automatically and then editable).
   Receipts pay the oldest due date first, and what the plan does not cover is due on the agreement end date. Nothing is stored as "overdue": it is worked out in `Data/DueLedger.cs`.
 * **Next payment date**: for a plot without a plan, enter only the next date and amount, when saving a receipt or under Payment Dues ▸ *Set due date*. Receipts reduce it. A date after the agreement end is an extension.
 * **Alerts**: the dashboard shows payments due in the next 7 days and overdue payments, and the list *Customer next due* (late first, then by date, the first 8 plots).
 * **Payment Dues**: overdue customers, payments due in the next 30 days, and all plots. *Remind* opens WhatsApp with the message ready; it is sent only when you press send.
-* **One plot = one active customer**: checked on save, and enforced by the unique index `UX_PlotSale_ActivePlotId`.
-* A plot without receipts or commission can be removed from a mapping. Otherwise use *Cancel allotment*: the plot becomes
-  *Available* again and the receipts are kept, so a refund can be recorded.
+* **One plot = one active customer**: checked on save, and enforced by the unique index `UX_PlotSale_ActivePlotId`, so it also holds when two people save at the same moment: the first one gets the plot.
+  Plot Master refuses a plot number that already exists in the same layout and block, so one plot cannot be entered (and booked) twice.
+* A plot without receipts or commission can be removed from a mapping. Otherwise use *Cancel booking*.
+* **Booking Cancellation**: date, reason, cancellation charge (the part of the money you keep) and an optional date for the refund. The plot becomes
+  *Available* again and all receipts are kept. *Bring the booking back* undoes a mistake while no refund was paid and the plot is still free.
+* **Refunds**: what is still to be returned for cancelled bookings (received − charge − refunded) and every refund paid. A refund can be paid in parts and cannot be more than what is due.
+  Each one is a customer transaction with a negative amount and prints as a *Refund Voucher*, so income is reduced only when the money is paid; the charge stays in the income.
+  The dashboard shows refunds still to pay. If the same customer books the plot again, the money left (without the charge) counts for the new booking (`SalesLedger.Split`).
 
-## Backup (Reports & Settings ▸ Backup, Admin only)
+## Backup (Settings ▸ Backup, Admin only)
 *Download backup* gives one zip: the whole database (`database.sql` for MySQL, `database.bak` for SQL Server), the `App_Data` folder and `HOW TO RESTORE.txt`.
 The restore steps use a new database, so the current one is not touched. `appsettings.json` is not included. For SQL Server the database service must be on the same computer. Code: `Data/BackupService.cs`.
 

@@ -12,6 +12,8 @@ public class DashboardVm
     public decimal OutstandingFromCustomers { get; set; } // pending amount of all active plots
     public decimal OverdueAmount { get; set; }            // late by the payment plans / agreement end dates
     public int OverdueCustomers { get; set; }
+    /// <summary>Cancelled bookings with money still to return to the customer.</summary>
+    public List<HSquare.Web.Data.SaleLine> Refunds { get; set; } = new();
     /// <summary>Plots with money still to come: late ones first, then by next due date, plots without a date last.</summary>
     public List<HSquare.Web.Data.PlotDues> NextDues { get; set; } = new();
     public const int NextDuesShown = 8;

@@ -15,6 +15,7 @@ public class PartnerEntry
     public string Details { get; set; }
     /// <summary>The name typed as "Paid by" / "Received by".</summary>
     public string Person { get; set; }
+    public string Mode { get; set; }
     /// <summary>Receipts: refunds are negative. Partner money: money taken out is negative.</summary>
     public decimal Amount { get; set; }
     /// <summary>Null = joint fund.</summary>
@@ -77,30 +78,30 @@ public static class PartnerLedger
         var entries = new List<PartnerEntry>();
         entries.AddRange(await db.CustomerTransactions.AsNoTracking().Where(t => t.LayoutId == layoutId).Select(t => new PartnerEntry
         {
-            Kind = PartnerEntry.Receipt, Id = t.Id, Date = t.Date, Amount = t.Amount, PartnerId = t.PartnerId, Person = t.ReceivedBy,
+            Kind = PartnerEntry.Receipt, Id = t.Id, Date = t.Date, Amount = t.Amount, PartnerId = t.PartnerId, Person = t.ReceivedBy, Mode = t.PaymentMode,
             Details = t.Customer.Name + (t.TransactionType == null ? "" : " / " + t.TransactionType) + (t.ReceiptCode == null ? "" : " / " + t.ReceiptCode)
         }).ToListAsync());
         entries.AddRange(await db.Expenses.AsNoTracking().Where(e => e.LayoutId == layoutId).Select(e => new PartnerEntry
         {
-            Kind = PartnerEntry.Expense, Id = e.Id, Date = e.Date, Amount = e.Amount, PartnerId = e.PartnerId, Person = e.PaidBy,
+            Kind = PartnerEntry.Expense, Id = e.Id, Date = e.Date, Amount = e.Amount, PartnerId = e.PartnerId, Person = e.PaidBy, Mode = e.PaymentMode,
             Details = (e.Description ?? e.Category ?? "") + (e.Vendor == null ? "" : " / " + e.Vendor)
         }).ToListAsync());
         entries.AddRange(await db.OwnerPayments.AsNoTracking().Where(o => o.LayoutId == layoutId).Select(o => new PartnerEntry
         {
-            Kind = PartnerEntry.Land, Id = o.Id, Date = o.Date, Amount = o.Amount, PartnerId = o.PartnerId, Person = o.PaidBy,
+            Kind = PartnerEntry.Land, Id = o.Id, Date = o.Date, Amount = o.Amount, PartnerId = o.PartnerId, Person = o.PaidBy, Mode = o.PaymentMode,
             Details = (o.PaymentType ?? "") + (o.PaidTo == null ? "" : " / " + o.PaidTo)
         }).ToListAsync());
         entries.AddRange(await db.BrokerCommissionPayments.AsNoTracking().Where(p => p.LayoutId == layoutId).Select(p => new PartnerEntry
         {
-            Kind = PartnerEntry.Commission, Id = p.Id, Date = p.Date, Amount = p.Amount, PartnerId = p.PartnerId, Details = p.BrokerCommission.Broker.Name
+            Kind = PartnerEntry.Commission, Id = p.Id, Date = p.Date, Amount = p.Amount, PartnerId = p.PartnerId, Mode = p.PaymentMode, Details = p.BrokerCommission.Broker.Name
         }).ToListAsync());
 
         var people = await db.FinancePeople.AsNoTracking().Include(p => p.Transactions).Where(p => p.LayoutId == layoutId).ToListAsync();
         foreach (var p in people.Where(p => p.PartnerId != null))
             foreach (var t in p.Transactions)
             {
-                if (t.AmountReceived != 0) entries.Add(new PartnerEntry { Kind = PartnerEntry.Funding, Id = t.Id, Date = t.Date, Amount = t.AmountReceived, PartnerId = p.PartnerId, Person = p.PersonName, Details = "Paid in" + (t.Remarks == null ? "" : " / " + t.Remarks) });
-                if (t.AmountReturned != 0) entries.Add(new PartnerEntry { Kind = PartnerEntry.Funding, Id = t.Id, Date = t.Date, Amount = -t.AmountReturned, PartnerId = p.PartnerId, Person = p.PersonName, Details = "Paid out" + (t.Remarks == null ? "" : " / " + t.Remarks) });
+                if (t.AmountReceived != 0) entries.Add(new PartnerEntry { Kind = PartnerEntry.Funding, Id = t.Id, Date = t.Date, Amount = t.AmountReceived, PartnerId = p.PartnerId, Person = p.PersonName, Mode = t.PaymentMode, Details = "Paid in" + (t.Remarks == null ? "" : " / " + t.Remarks) });
+                if (t.AmountReturned != 0) entries.Add(new PartnerEntry { Kind = PartnerEntry.Funding, Id = t.Id, Date = t.Date, Amount = -t.AmountReturned, PartnerId = p.PartnerId, Person = p.PersonName, Mode = t.PaymentMode, Details = "Paid out" + (t.Remarks == null ? "" : " / " + t.Remarks) });
             }
         var lenders = people.Where(p => p.IsLender).ToList();
 

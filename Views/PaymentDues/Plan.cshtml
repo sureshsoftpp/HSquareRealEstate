@@ -35,6 +35,19 @@
     <div class="alert alert-warning">This plot has no sale amount. <a asp-controller="CustomerPlotMappings" asp-action="Edit" asp-route-id="@l.MappingId">Enter it in the mapping</a> first.</div>
     return;
 }
+@if (l.PlanLocked)
+{
+    <div class="alert alert-info py-2" id="lockNote"><i class="bi bi-lock-fill"></i> This plot is sold and fully paid@(l.SoldOn == null ? "" : " since " + Fmt.Date(l.SoldOn)). The price and payment dates are locked.</div>
+    if (Model.Plan.Count > 0)
+    {
+        <table class="table table-sm table-striped align-middle" id="lockedPlan">
+            <thead class="table-dark"><tr><th>No.</th><th>Due Date</th><th>Remarks</th><th class="text-end">Amount (₹)</th></tr></thead>
+            <tbody>@for (var i = 0; i < Model.Plan.Count; i++) { <tr><td>@(i + 1)</td><td>@Fmt.Date(Model.Plan[i].DueDate)</td><td>@Model.Plan[i].Remarks</td><td class="text-end">@Fmt.Money(Model.Plan[i].Amount)</td></tr> }</tbody>
+        </table>
+    }
+    else { <p class="text-muted">No payment plan was made for this plot.</p> }
+    return;
+}
 @if (Model.Plan.Count > 0 && (Model.PlanTooHigh || Model.PlanOutsideAgreement))
 {
     <div class="alert alert-warning py-2">This plan no longer matches the sale amount or the agreement dates. Please correct it and save.</div>

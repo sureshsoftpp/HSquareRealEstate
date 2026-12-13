@@ -1,0 +1,28 @@
+@* From / To with ready-made periods. Model: the chosen dates. Used inside the filter form of every report. *@
+@model (DateTime? From, DateTime? To)
+@{
+    var today = DateTime.Today;
+    var month = new DateTime(today.Year, today.Month, 1);
+    var year = new DateTime(today.Month >= 4 ? today.Year : today.Year - 1, 4, 1);   // financial year: April to March
+    var periods = new (string Name, DateTime? From, DateTime? To)[]
+    {
+        ("All dates", null, null), ("Today", today, today), ("Yesterday", today.AddDays(-1), today.AddDays(-1)), ("Last 7 days", today.AddDays(-6), today),
+        ("This month", month, month.AddMonths(1).AddDays(-1)), ("Last month", month.AddMonths(-1), month.AddDays(-1)), ("Next month", month.AddMonths(1), month.AddMonths(2).AddDays(-1)),
+        ("This financial year", year, year.AddYears(1).AddDays(-1)), ("Last financial year", year.AddYears(-1), year.AddDays(-1))
+    };
+    string Iso(DateTime? d) => d?.ToString("yyyy-MM-dd");
+    var known = periods.Any(p => p.From == Model.From && p.To == Model.To);
+}
+<div class="col-6 col-md-2"><label for="period" class="form-label small mb-0">Period</label>
+    <select id="period" class="form-select form-select-sm">
+        @if (!known) { <option selected>Chosen dates</option> }
+        @foreach (var p in periods) { <option data-from="@(Iso(p.From) ?? "")" data-to="@(Iso(p.To) ?? "")" selected="@(p.From == Model.From && p.To == Model.To)">@p.Name</option> }
+    </select></div>
+<div class="col-6 col-md-2"><label for="From" class="form-label small mb-0">From</label><input type="date" id="From" name="From" value="@Iso(Model.From)" class="form-control form-control-sm" /></div>
+<div class="col-6 col-md-2"><label for="To" class="form-label small mb-0">To</label><input type="date" id="To" name="To" value="@Iso(Model.To)" class="form-control form-control-sm" /></div>
+<script>
+document.getElementById('period').addEventListener('change', function () {
+    var o = this.selectedOptions[0]; if (o.dataset.from == null) return;
+    this.form.From.value = o.dataset.from; this.form.To.value = o.dataset.to; this.form.submit();
+});
+</script>

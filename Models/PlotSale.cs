@@ -45,12 +45,32 @@ public class PlotSale : IEntity
     [Column(TypeName = "date")]
     public DateTime? RegistrationDate { get; set; }
 
+    /// <summary>The day the plot first became Sold. Never cleared, so deleting a receipt later does not unlock the sale.</summary>
+    [Column(TypeName = "date")]
+    public DateTime? SoldOn { get; set; }
+    /// <summary>Sold or registered: price and agreement must stay as they are. Values that are still empty may be filled in once.</summary>
+    [NotMapped] public bool Locked => SoldOn != null || RegistrationDate != null;
+
     /// <summary>The next payment date agreed with the customer, for a plot without a payment plan. See DueLedger.SetNext.</summary>
     [Column(TypeName = "date")]
     public DateTime? NextDueDate { get; set; }
     /// <summary>What must be paid in total by <see cref="NextDueDate"/> (paid before + the next amount), so receipts reduce it by themselves. Null = the full sale amount.</summary>
     [Column(TypeName = "decimal(18,2)")]
     public decimal? NextDueTotal { get; set; }
+
+    // Booking cancellation. Filled only while Status is Cancelled; all empty for plots cancelled before this was recorded.
+    [Column(TypeName = "date")]
+    public DateTime? CancelledOn { get; set; }
+    [StringLength(300)]
+    public string CancelReason { get; set; }
+    /// <summary>The part of the customer's money that we keep. The rest is refunded.</summary>
+    [Column(TypeName = "decimal(18,2)")]
+    public decimal? CancelCharge { get; set; }
+    /// <summary>The refund is promised by this date.</summary>
+    [Column(TypeName = "date")]
+    public DateTime? RefundBy { get; set; }
+    [StringLength(100)]
+    public string CancelledBy { get; set; }
 
     public Plot Plot { get; set; }
     public Customer Customer { get; set; }

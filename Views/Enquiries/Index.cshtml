@@ -4,15 +4,16 @@
     ViewData["Title"] = "Website Enquiries";
     var status = (string)ViewBag.Status;
     var counts = (Dictionary<string, int>)ViewBag.Counts;
+    var bookings = (ILookup<int, HSquare.Web.ViewModels.EnquiryBooking>)ViewBag.Bookings;
 }
 <h4 class="mb-1"><i class="bi bi-chat-left-text"></i> Website Enquiries <small class="text-muted fs-6">– all layouts</small></h4>
-<p class="text-muted small">Sent from the Contact Us page of the <a asp-controller="Site" asp-action="Index" target="_blank">public website</a>.</p>
+<p class="text-muted small">Sent from the Contact Us page of the <a asp-controller="Site" asp-action="Index" target="_blank">public website</a>. When the customer confirms, press <strong>Convert to booking</strong>: the customer and the booking are created together.</p>
 @if (Site.WhatsAppBase == null)
 {
     <div class="alert alert-warning py-2">The WhatsApp number is not set, so the website shows no WhatsApp buttons. Enter it as <code>Company : WhatsApp</code> in appsettings.json (also Phone, Email, Address and About).</div>
 }
 <ul class="nav nav-tabs mb-3">
-    @foreach (var s in Enquiry.Statuses.Append("All"))
+    @foreach (var s in new[] { Enquiry.New, Enquiry.Contacted, Enquiry.Booked, Enquiry.Closed, "All" })
     {
         <li class="nav-item"><a class="nav-link @(s == status ? "active" : "")" asp-action="Index" asp-route-status="@s">@s (@(s == "All" ? counts.Values.Sum() : counts.GetValueOrDefault(s)))</a></li>
     }
@@ -31,15 +32,24 @@
                 @if (!string.IsNullOrEmpty(e.Email)) { <div class="small"><a href="mailto:@e.Email">@e.Email</a></div> }</td>
             <td>@(e.PlotLabel != null ? "Plot " + e.PlotLabel : "") <div class="small text-muted">@(e.LayoutName ?? "Any layout")</div></td>
             <td style="white-space:pre-line;max-width:26rem">@e.Message</td>
+            @if (e.Status == Enquiry.Booked)
+            {
+                <td colspan="2"><span class="badge text-bg-success">Booked</span>
+                    @foreach (var b in bookings[e.Id]) { <a asp-controller="Customers" asp-action="Details" asp-route-id="@b.CustomerId" class="fw-semibold">@b.CustomerName</a> <div class="small text-muted">Plot @b.Plots · @b.LayoutName</div> }
+                    @if (!string.IsNullOrEmpty(e.StaffNote)) { <div class="small">Note: @e.StaffNote</div> }</td>
+                @:</tr>
+                continue;
+            }
             <td>
-                <form asp-action="Update" asp-route-id="@e.Id" method="post" class="d-flex gap-1">
+                <form asp-action="Update"asp-route-id="@e.Id" method="post" class="d-flex gap-1">
                     <input type="hidden" name="back" value="@status" />
                     <select name="status" class="form-select form-select-sm" style="width:auto" aria-label="Status">@foreach (var s in Enquiry.Statuses) { <option selected="@(s == e.Status)">@s</option> }</select>
                     <input name="staffNote" value="@e.StaffNote" maxlength="500" class="form-control form-control-sm" style="min-width:9rem" placeholder="Note" aria-label="Note" />
                     <button class="btn btn-sm btn-success">Save</button>
                 </form>
             </td>
-            <td><form asp-action="Delete" asp-route-id="@e.Id" method="post" onsubmit="return confirm('Delete this enquiry?')"><input type="hidden" name="back" value="@status" /><button class="btn btn-sm btn-outline-danger">Delete</button></form></td>
+            <td class="text-nowrap"><form asp-action="Book" asp-route-id="@e.Id" method="post" class="d-inline"><button class="btn btn-sm btn-primary"><i class="bi bi-house-check"></i> Convert to booking</button></form>
+                <form asp-action="Delete" asp-route-id="@e.Id" method="post" class="d-inline" onsubmit="return confirm('Delete this enquiry?')"><input type="hidden" name="back" value="@status" /><button class="btn btn-sm btn-outline-danger">Delete</button></form></td>
         </tr>
     }
     @if (Model.Count == 0) { <tr><td colspan="7" class="text-muted">No enquiries here.</td></tr> }

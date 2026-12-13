@@ -28,6 +28,8 @@ public static class Lists
     public static readonly string[] OwnerPaymentTypes = new[] { "Advance", "Part Payment", "Final Payment", "Registration", "Other" };
     // Plot registration charges are paid by the customer and are not our income, so they are not a receipt type.
     public static readonly string[] CustomerTxnTypes = new[] { "Booking Advance", "Installment", "Final Payment", "Refund", "Other" };
+    // Suggestions only: any other reason can be typed.
+    public static readonly string[] CancelReasons = new[] { "Customer changed their mind", "Customer could not pay", "Bank loan not approved", "Changed to another plot", "Payment overdue", "Booked by mistake" };
     public static readonly string[] IdProofTypes = new[] { "Aadhaar", "PAN", "Passport", "Voter ID", "Driving License", "Other" };
     public static readonly string[] Facings = new[] { "East", "West", "North", "South", "North-East", "North-West", "South-East", "South-West" };
     public static readonly string[] PlotTypes = new[] { "Residential", "Commercial", "Corner", "Other" };

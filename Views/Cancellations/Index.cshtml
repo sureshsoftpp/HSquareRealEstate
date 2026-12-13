@@ -1,0 +1,31 @@
+@using HSquare.Web.ViewModels
+@model List<BookingRow>
+@{ ViewData["Title"] = "Booking Cancellation"; }
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <h4 class="mb-0"><i class="bi bi-x-octagon"></i> Booking Cancellation <small class="text-muted fs-6">– Layout: @Context.Session.GetString("LayoutName")</small></h4>
+    <div class="d-flex gap-2 no-print">
+        <a asp-controller="Refunds" asp-action="Index" class="btn btn-outline-secondary">Refunds</a>
+        <a asp-action="Create" asp-route-id="" class="btn btn-primary">Cancel a booking</a>
+    </div>
+</div>
+<div class="table-responsive">
+<table class="table table-sm table-striped table-hover align-middle" id="cancelled">
+    <thead class="table-dark"><tr><th>Cancelled on</th><th>Customer</th><th>Mobile</th><th>Plot</th><th>Reason</th><th class="text-end">Received (₹)</th><th class="text-end">Charge (₹)</th><th class="text-end">Refunded (₹)</th><th class="text-end">To refund (₹)</th><th>Refund</th><th class="no-print"></th></tr></thead>
+    <tbody>
+    @foreach (var r in Model)
+    {
+        var l = r.Line;
+        <tr>
+            <td class="text-nowrap">@(l.CancelledOn == null ? "Not recorded" : Fmt.Date(l.CancelledOn))</td>
+            <td><a asp-controller="Customers" asp-action="Details" asp-route-id="@r.Customer.Id">@r.Customer.Name</a></td><td class="text-nowrap">@r.Customer.Mobile</td><td>@l.PlotLabel</td><td>@l.CancelReason</td>
+            <td class="text-end">@Fmt.Money(l.Paid + l.Refunded)</td><td class="text-end">@Fmt.Money(l.CancelCharge)</td><td class="text-end">@Fmt.Money(l.Refunded)</td>
+            <td class="text-end @(l.RefundDue > 0 ? "fw-bold text-danger" : "")">@Fmt.Money(l.RefundDue)</td>
+            <td><span class="badge @(l.RefundDue > 0 ? "text-bg-warning" : l.Refunded > 0 ? "text-bg-success" : "text-bg-light")">@l.RefundStatus</span></td>
+            <td class="no-print"><a asp-action="Details" asp-route-id="@l.SaleId" class="btn btn-sm btn-outline-secondary">Open</a></td>
+        </tr>
+    }
+    @if (Model.Count == 0) { <tr><td colspan="11" class="text-muted">No booking has been cancelled in this layout.</td></tr> }
+    </tbody>
+    @if (Model.Count > 0) { <tfoot class="table-light fw-bold"><tr><td colspan="5">Total</td><td class="text-end">@Fmt.Money(Model.Sum(r => r.Line.Paid + r.Line.Refunded))</td><td class="text-end">@Fmt.Money(Model.Sum(r => r.Line.CancelCharge))</td><td class="text-end">@Fmt.Money(Model.Sum(r => r.Line.Refunded))</td><td class="text-end">@Fmt.Money(Model.Sum(r => r.Line.RefundDue))</td><td colspan="2"></td></tr></tfoot> }
+</table>
+</div>
