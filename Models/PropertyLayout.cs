@@ -40,6 +40,8 @@ public class PropertyLayout : IEntity
 
     // Public website (see SiteData for what visitors get).
     public bool ShowOnWebsite { get; set; } = true;
+    /// <summary>The plan drawing as a picture only: no plot marks, status or customers.</summary>
+    public bool ShowPlanOnWebsite { get; set; } = true;
     /// <summary>One of Lists.ProjectStages. Null (older records) = Ongoing.</summary>
     [StringLength(20)] public string ProjectStage { get; set; }
     [StringLength(500)] public string Address { get; set; }

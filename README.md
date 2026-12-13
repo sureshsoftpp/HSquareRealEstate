@@ -24,13 +24,15 @@ The site address (`/`) is open to everyone, without login. Staff and agents sign
 
 | Page | Address | Shows |
 |---|---|---|
-| Home | `/` | Introduction, number of ongoing / upcoming / completed projects, project cards |
-| Our Projects | `/our-projects` | Ongoing, upcoming and completed projects; each opens with its address, details, Google Map and directions |
+| Home | `/` | The main project from top to bottom (the ongoing one with the most available plots), cards of the other projects, about the company |
+| Our Projects | `/our-projects` | Ongoing, upcoming and completed projects |
+| One project | `/our-projects/{id}` | Enquiry form, description, facilities, layout drawing, Google Map and directions, how to book |
 | About Us | `/about-us` | Company text, how to book |
 | Contact Us | `/contact-us` | Enquiry form, WhatsApp, address, phone, email, office map |
 
 * **Which layouts:** layouts with *Show this layout on the website* ticked in Layout Master. Inactive layouts are hidden, except completed projects.
-* **Project details:** Layout Master ▸ *Public website*: project stage (Ongoing / Upcoming / Completed), approval number, address, facilities and description. The number of plots is shown for every project, and the number available for ongoing ones. Plans, plot lists and prices are not public.
+* **Project details:** Layout Master ▸ *Public website*: project stage (Ongoing / Upcoming / Completed), approval number, address, facilities and description. The number of plots is shown for every project, and the number available for ongoing ones. Plot lists, plot status and prices are not public.
+* **Layout drawing:** the uploaded plan is shown as a picture only (no plot marks, nothing to click). Untick *Show the layout drawing on the website* to hide it. The picture at the top of the page is `wwwroot/images/hero-layout.svg`.
 * **Google Map:** Layout Master ▸ *Google Map* takes a Google Maps link (also the short link shared from a phone), the *Embed a map* code, `latitude, longitude`, or an address, and shows a preview. No Google API key is needed. If it is empty, the layout address is used. The rules are in `Data/GoogleMap.cs`.
 * **Company details:** Reports & Settings ▸ **Company Info** (Admin only, the same for all layouts): name, contact person, phones, WhatsApp, email, address, map, about text, bank account, UPI, GST and PAN. Empty values are not shown. Without a WhatsApp number there are no WhatsApp buttons. Until this page is saved for the first time, the `Company` section of `appsettings.json` is used; after that only its `LogoUrl` is. All pages read it through `Models/SiteInfo.cs`.
   Bank and tax details are never public: the bank account is printed only on the customer statement (when money is pending and the box is ticked), the GST number on receipts and statements, the PAN nowhere.

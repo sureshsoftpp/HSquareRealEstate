@@ -1,0 +1,106 @@
+@using HSquare.Web.Data
+@using HSquare.Web.ViewModels
+@model PublicProject
+@inject SiteInfo Site
+@* One project from top to bottom. Used by the home page (main project) and by every project page. *@
+@{
+    var chat = Site.WhatsApp($"Hello {Site.Name}, I would like to know more about {Model.Name}.");
+    var drawing = Model.HasPlan ? Url.Action("Drawing", "Site", new { id = Model.Id, v = Model.PlanUpdatedOn?.Ticks }) : null;
+}
+<section class="land-hero">
+    <div class="container">
+        <div class="row g-4 g-lg-5">
+            <div class="col-lg-7">
+                <span class="stage @Model.StageCss">@Model.Stage project</span>
+                <h1>@(Model.Stage == Lists.Ongoing ? "Own a plot in" : "") <span class="d-inline-block">@Model.Name</span> @(Model.Stage == Lists.Upcoming ? "is opening soon" : "")</h1>
+                @if (Model.AddressText != null) { <p class="lead addr"><i class="bi bi-geo-alt-fill"></i> @Model.AddressText</p> }
+                <dl class="land-facts">
+                    @if (Model.PlotCount > 0) { <div><dt>plots in total</dt><dd>@Model.PlotCount</dd></div> }
+                    @if (Model.ShowAvailable) { <div><dt>plots available</dt><dd>@Model.AvailableCount</dd></div> }
+                    @if (!string.IsNullOrWhiteSpace(Model.ApprovalNo)) { <div class="text"><dt>approval</dt><dd>@Model.ApprovalNo</dd></div> }
+                </dl>
+            </div>
+            <div class="col-lg-5 col-xl-4 offset-xl-1">
+                <form method="post" asp-controller="Site" asp-action="Contact" class="land-form pub-form" id="enquire">
+                    <h2>Ask about this project</h2>
+                    <p>Leave your number and we will call you back.</p>
+                    <label for="Name" class="form-label">Name</label><input name="Name" id="Name" class="form-control" autocomplete="name" maxlength="150" required />
+                    <label for="Mobile" class="form-label mt-3">Mobile number</label><input name="Mobile" id="Mobile" type="tel" class="form-control" autocomplete="tel" maxlength="17" required />
+                    <input type="hidden" name="LayoutId" value="@Model.Id" />
+                    <div class="hp" aria-hidden="true"><label for="Website">Leave this empty</label><input name="Website" id="Website" tabindex="-1" autocomplete="off" /></div>
+                    <button type="submit" class="btn btn-accent btn-lg w-100 mt-3">Send enquiry</button>
+                    @if (chat != null) { <a href="@chat" target="_blank" rel="noopener" class="btn btn-wa btn-lg w-100 mt-2"><i class="bi bi-whatsapp"></i> WhatsApp us</a> }
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+
+<nav class="land-nav" aria-label="On this page">
+    <div class="container">
+        @if (!string.IsNullOrWhiteSpace(Model.About)) { <a href="#about-project">About</a> }
+        @if (Model.AmenityList.Length > 0) { <a href="#facilities">Facilities</a> }
+        @if (drawing != null) { <a href="#layout">Layout</a> }
+        @if (Model.MapPlace != null) { <a href="#location">Location</a> }
+        <a href="#booking">How to book</a>
+    </div>
+</nav>
+
+@if (!string.IsNullOrWhiteSpace(Model.About))
+{
+    <section class="land-section" id="about-project"><div class="container"><h2>About @Model.Name</h2><p class="pub-text mb-0">@Model.About</p></div></section>
+}
+
+@if (Model.AmenityList.Length > 0)
+{
+    <section class="land-section tint" id="facilities">
+        <div class="container">
+            <h2>Facilities</h2>
+            <ul class="land-facilities">@foreach (var a in Model.AmenityList) { <li><i class="bi @PublicProject.FacilityIcon(a)"></i><span>@a</span></li> }</ul>
+        </div>
+    </section>
+}
+
+@if (drawing != null)
+{
+    <section class="land-section" id="layout">
+        <div class="container">
+            <div class="row g-4 g-lg-5 align-items-center">
+                <div class="col-lg-5 order-lg-2">
+                    <h2>The layout</h2>
+                    <p>See how the roads and plots of @Model.Name are arranged.@(Model.ShowAvailable ? " We will show you the plots that are available now when you call or visit." : "")</p>
+                    <div class="d-flex flex-wrap gap-2 mt-4">
+                        <a href="@drawing" target="_blank" rel="noopener" class="btn btn-brand btn-lg"><i class="bi bi-zoom-in"></i> View larger</a>
+                        <a href="#enquire" class="btn btn-outline-primary btn-lg">Ask about a plot</a>
+                    </div>
+                </div>
+                <div class="col-lg-7 order-lg-1"><img class="land-plan" src="@drawing" width="@Model.PlanWidth" height="@Model.PlanHeight" loading="lazy" alt="Layout drawing of @Model.Name, showing its roads and plots" /></div>
+            </div>
+        </div>
+    </section>
+}
+
+@if (Model.MapPlace != null)
+{
+    <section class="land-section tint" id="location">
+        <div class="container">
+            <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
+                <div><h2 class="mb-1">Location</h2>@if (Model.AddressText != null) { <div class="addr">@Model.AddressText</div> }</div>
+                <a href="@GoogleMap.DirectionsUrl(Model.MapPlace)" target="_blank" rel="noopener" class="btn btn-brand"><i class="bi bi-signpost-2"></i> Get directions</a>
+            </div>
+            <iframe class="pub-map land-map" src="@GoogleMap.EmbedUrl(Model.MapPlace)" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen title="Map showing @Model.Name"></iframe>
+        </div>
+    </section>
+}
+
+<section class="land-section" id="booking">
+    <div class="container">
+        <h2>How to book a plot</h2>
+        <ol class="land-steps">
+            <li><strong>Contact us</strong>Send the form, call us@(chat != null ? " or message us on WhatsApp" : "").</li>
+            <li><strong>Visit the site</strong>See the roads and the plots for yourself.</li>
+            <li><strong>Choose your plot</strong>We tell you which plots are available and their price.</li>
+            <li><strong>Book and register</strong>Agree the payment plan, then complete the registration.</li>
+        </ol>
+    </div>
+</section>

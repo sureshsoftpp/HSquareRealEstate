@@ -3,50 +3,43 @@
 @inject SiteInfo Site
 @{
     ViewData["Title"] = "Home";
-    var chat = Site.WhatsApp($"Hello {Site.Name}, I would like to know more about your projects.");
-    var about = new Dictionary<string, string> { [Lists.Ongoing] = "Plots on sale now", [Lists.Upcoming] = "Opening soon", [Lists.Completed] = "Finished layouts" };
+    // The main project fills the page: an ongoing one first (the one with the most plots to sell), then an upcoming one.
+    var main = Model.Where(p => p.Stage != Lists.Completed).OrderBy(p => p.Stage == Lists.Ongoing ? 0 : 1).ThenByDescending(p => p.AvailableCount).FirstOrDefault();
+    var others = Model.Where(p => p != main).OrderBy(p => Array.IndexOf(Lists.ProjectStages, p.Stage)).ToList();
+    var about = Site.About?.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).FirstOrDefault();
+    if (main != null) { ViewData["Enquire"] = "#enquire"; }
 }
-<section class="hero">
-    <div class="container">
-        <div class="row align-items-center g-4 g-lg-5">
-            <div class="col-lg-7">
-                <h1>Find your plot with @Site.Name</h1>
-                <p class="lead">See where each of our projects is, get directions, and ask us about a plot.</p>
-                <div class="d-flex flex-wrap gap-2 mt-4">
-                    <a asp-controller="Site" asp-action="Projects" class="btn btn-accent btn-lg">See our projects</a>
-                    @if (chat != null) { <a href="@chat" target="_blank" rel="noopener" class="btn btn-outline-light btn-lg"><i class="bi bi-whatsapp"></i> WhatsApp us</a> }
-                    else { <a asp-controller="Site" asp-action="Contact" class="btn btn-outline-light btn-lg">Send an enquiry</a> }
-                </div>
-            </div>
-            <div class="col-lg-5">
-                <div class="stage-links">
-                    @foreach (var stage in Lists.ProjectStages)
-                    {
-                        <a asp-controller="Site" asp-action="Projects" asp-fragment="@stage.ToLowerInvariant()"><strong>@Model.Count(p => p.Stage == stage)</strong><span><b>@stage</b>@about[stage]</span></a>
-                    }
-                </div>
-            </div>
+@if (main != null) { <partial name="_ProjectLanding" model="main" /> }
+else
+{
+    <section class="land-hero">
+        <div class="container">
+            <h1>Find your plot with @Site.Name</h1>
+            <p class="lead">Ask us about our plots and projects.</p>
+            <a asp-controller="Site" asp-action="Contact" class="btn btn-accent btn-lg mt-2">Send an enquiry</a>
         </div>
-    </div>
-</section>
+    </section>
+}
 
-<div class="container pub-section">
-    @foreach (var stage in Lists.ProjectStages)
-    {
-        var projects = Model.Where(p => p.Stage == stage).ToList();
-        if (projects.Count == 0) { continue; }
-        <section class="stage-section">
-            <h2>@stage projects</h2>
-            <div class="row g-4">@foreach (var p in projects.Take(3)) { <div class="col-md-6 col-lg-4"><partial name="_ProjectCard" model="p" /></div> }</div>
-            @if (projects.Count > 3) { <a asp-controller="Site" asp-action="Projects" asp-fragment="@stage.ToLowerInvariant()" class="btn btn-outline-primary mt-4">See all @projects.Count @stage.ToLowerInvariant() projects</a> }
-        </section>
-    }
-    @if (Model.Count == 0) { <p class="text-muted">Our projects will be shown here soon. Please <a asp-controller="Site" asp-action="Contact">contact us</a> for details.</p> }
-</div>
+@if (others.Count > 0)
+{
+    <section class="land-section tint" id="projects">
+        <div class="container">
+            <h2>@(main == null ? "Our projects" : "Our other projects")</h2>
+            <div class="row g-4">@foreach (var p in others.Take(6)) { <div class="col-md-6 col-lg-4"><partial name="_ProjectCard" model="p" /></div> }</div>
+            @if (others.Count > 6) { <a asp-controller="Site" asp-action="Projects" class="btn btn-outline-primary mt-4">See all projects</a> }
+        </div>
+    </section>
+}
 
-<section class="pub-band">
-    <div class="container d-flex flex-wrap justify-content-between align-items-center gap-3">
-        <div><h2 class="h4 mb-1">Interested in a project?</h2><div>Send us your number and we will call you with the details.</div></div>
-        <a asp-controller="Site" asp-action="Contact" class="btn btn-brand btn-lg">Send an enquiry</a>
-    </div>
-</section>
+@if (about != null)
+{
+    <section class="land-section tint" id="company">
+        <div class="container">
+            <h2>About @Site.Name</h2>
+            <p class="pub-text">@about</p>
+            <a asp-controller="Site" asp-action="About" class="btn btn-outline-primary">More about us</a>
+        </div>
+    </section>
+}
+<partial name="_ContactBand" />

@@ -1,46 +1,9 @@
-@using HSquare.Web.Data
 @using HSquare.Web.ViewModels
 @model PublicProject
-@inject SiteInfo Site
 @{
     ViewData["Title"] = Model.Name;
     ViewData["Description"] = $"{Model.Name}: {Model.Stage.ToLowerInvariant()} project{(Model.AddressText == null ? "" : ", " + Model.AddressText.ReplaceLineEndings(", "))}.";
-    var chat = Site.WhatsApp($"Hello {Site.Name}, I would like to know more about {Model.Name}.");
+    ViewData["Enquire"] = "#enquire";
 }
-<section class="container pub-section">
-    <nav aria-label="breadcrumb"><ol class="breadcrumb small mb-2"><li class="breadcrumb-item"><a asp-action="Projects">Our Projects</a></li><li class="breadcrumb-item active">@Model.Name</li></ol></nav>
-    <div class="row g-4 g-lg-5">
-        <div class="col-lg-5">
-            <span class="stage @Model.StageCss">@Model.Stage project</span>
-            <h1 class="mt-2">@Model.Name</h1>
-            @if (!string.IsNullOrWhiteSpace(Model.About)) { <p class="pub-text">@Model.About</p> }
-
-            <dl class="facts">
-                @if (Model.AddressText != null) { <dt>Address</dt><dd class="addr">@Model.AddressText</dd> }
-                @if (!string.IsNullOrWhiteSpace(Model.Location) && Model.Location != Model.AddressText) { <dt>Location</dt><dd>@Model.Location</dd> }
-                @if (!string.IsNullOrWhiteSpace(Model.ApprovalNo)) { <dt>Approval</dt><dd>@Model.ApprovalNo</dd> }
-                @if (Model.PlotCount > 0) { <dt>Total plots</dt><dd>@Model.PlotCount</dd> }
-                @if (Model.ShowAvailable) { <dt>Available now</dt><dd>@Model.AvailableCount plots</dd> }
-            </dl>
-
-            @if (Model.AmenityList.Length > 0)
-            {
-                <h2 class="h5 mt-4">Facilities</h2>
-                <ul class="facilities">@foreach (var a in Model.AmenityList) { <li>@a</li> }</ul>
-            }
-
-            <div class="d-flex flex-wrap gap-2 mt-4">
-                <a asp-action="Contact" asp-route-project="@Model.Id" class="btn btn-brand btn-lg">Send an enquiry</a>
-                @if (chat != null) { <a href="@chat" target="_blank" rel="noopener" class="btn btn-wa btn-lg"><i class="bi bi-whatsapp"></i> WhatsApp</a> }
-            </div>
-        </div>
-        <div class="col-lg-7">
-            @if (Model.MapPlace != null)
-            {
-                <iframe class="pub-map map-tall" src="@GoogleMap.EmbedUrl(Model.MapPlace)" referrerpolicy="no-referrer-when-downgrade" allowfullscreen title="Map showing @Model.Name"></iframe>
-                <a href="@GoogleMap.DirectionsUrl(Model.MapPlace)" target="_blank" rel="noopener" class="btn btn-outline-primary mt-3"><i class="bi bi-signpost-2"></i> Get directions</a>
-            }
-            else { <div class="pub-map map-tall map-none"><span class="fs-6">Contact us for the location</span></div> }
-        </div>
-    </div>
-</section>
+<partial name="_ProjectLanding" model="Model" />
+<partial name="_ContactBand" />

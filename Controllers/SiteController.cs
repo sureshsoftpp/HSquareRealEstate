@@ -13,7 +13,8 @@ namespace HSquare.Web.Controllers;
 public class SiteController : Controller
 {
     private readonly AppDbContext _db;
-    public SiteController(AppDbContext db) { _db = db; }
+    private readonly IWebHostEnvironment _env;
+    public SiteController(AppDbContext db, IWebHostEnvironment env) { _db = db; _env = env; }
 
     [HttpGet("/")]
     public async Task<IActionResult> Index() => View(await SiteData.ProjectsAsync(_db));
@@ -26,6 +27,16 @@ public class SiteController : Controller
     {
         var project = (await SiteData.ProjectsAsync(_db, id)).FirstOrDefault();
         return project == null ? NotFoundPage() : View(project);
+    }
+
+    /// <summary>The layout drawing as a picture. The staff copy (LayoutPlan/Image) still needs a login.</summary>
+    [HttpGet("/our-projects/{id:int}/layout")]
+    public async Task<IActionResult> Drawing(int id)
+    {
+        var full = UploadedFiles.Find(_env, "plans", await SiteData.PlanPathAsync(_db, id));
+        if (full == null) return NotFound();
+        Response.Headers.CacheControl = "public, max-age=3600";
+        return PhysicalFile(full, UploadedFiles.ContentType(full));
     }
 
     [HttpGet("/about-us")]

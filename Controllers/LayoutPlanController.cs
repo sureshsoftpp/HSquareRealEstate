@@ -101,7 +101,7 @@ public class LayoutPlanController : Controller
 
     // ---------------------------------------------------------------- files
 
-    /// <summary>The plan image, for signed-in users only. The public website does not show plans.</summary>
+    /// <summary>The plan image, for signed-in users only. The public website has its own action (SiteController.Drawing).</summary>
     [HttpGet]
     public async Task<IActionResult> Image(int id)
     {

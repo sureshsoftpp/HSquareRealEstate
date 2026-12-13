@@ -1,0 +1,14 @@
+@inject SiteInfo Site
+@{
+    var chat = Site.WhatsApp($"Hello {Site.Name}, I would like to know more about your projects.");
+}
+<section class="land-band">
+    <div class="container d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div><h2>Come and see the site</h2><div>Tell us a day that suits you and we will show you around.</div></div>
+        <div class="d-flex flex-wrap gap-2">
+            @if (Site.Phone != null) { <a href="tel:@Site.Phone.Replace(" ", "")" class="btn btn-accent btn-lg"><i class="bi bi-telephone-fill"></i> @Site.Phone</a> }
+            @if (chat != null) { <a href="@chat" target="_blank" rel="noopener" class="btn btn-outline-light btn-lg"><i class="bi bi-whatsapp"></i> WhatsApp</a> }
+            @if (Site.Phone == null && chat == null) { <a asp-controller="Site" asp-action="Contact" class="btn btn-accent btn-lg">Send an enquiry</a> }
+        </div>
+    </div>
+</section>

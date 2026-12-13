@@ -24,6 +24,7 @@
             <div class="card-body">
                 <h5 class="card-title">@(Model.HasPlan ? "Replace plan" : "Upload plan")</h5>
                 <p class="text-muted small">Upload the layout drawing as a <strong>PDF</strong> or an image (<strong>PNG / JPG / WEBP</strong>). For a PDF, choose the page that has the layout; it is converted to a sharp image here in your browser. Use the clearest copy you have (the original PDF is best).</p>
+                @if (Model.ShowOnWebsite && Model.ShowPlanOnWebsite) { <p class="small"><i class="bi bi-globe"></i> <strong>Website visitors also see this drawing.</strong> Do not upload one with customer names or prices on it, or untick <em>Show the layout drawing on the website</em> in <a asp-controller="Property" asp-action="Edit" asp-route-id="@Model.Id">Layout Master</a>.</p> }
                 <form id="planForm">
                     @Html.AntiForgeryToken()
                     <div class="mb-3"><input type="file" id="planFile" class="form-control" accept=".pdf,.png,.jpg,.jpeg,.webp,application/pdf,image/png,image/jpeg,image/webp" required /></div>
