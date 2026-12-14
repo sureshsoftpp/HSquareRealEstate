@@ -135,9 +135,9 @@ body { background: #f4f6fa; }
 
 /* Printable documents: receipt and customer statement (also the picture for the PDF) */
 .print-doc { max-width: 760px; background: #fff; border: 1px solid #b9c4d0; padding: 28px 32px; color: #111; }
-.print-doc .doc-head { display: flex; gap: 16px; align-items: center; border-bottom: 3px solid #0f4c81; padding-bottom: 14px; }
-.print-doc .doc-head img { height: 64px; width: 64px; object-fit: contain; }
-.print-doc .doc-head .company { font-size: 1.4rem; font-weight: 700; color: #0a3559; line-height: 1.2; }
+.print-doc .doc-head { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; border-bottom: 3px solid #0f4c81; padding-bottom: 14px; }
+.print-doc .doc-head img { height: 68px; width: auto; }
+.print-doc .doc-head > div { flex: 1 1 260px; }   /* on a phone the address goes below the logo */
 .print-doc .doc-head .small-text { font-size: .85rem; color: #444; }
 .print-doc h1 { font-size: 1.15rem; font-weight: 700; text-align: center; text-transform: uppercase; letter-spacing: .06em; margin: 16px 0; }
 .print-doc h2 { font-size: .95rem; font-weight: 700; color: #0a3559; margin: 20px 0 6px; break-after: avoid; }

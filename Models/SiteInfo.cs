@@ -1,4 +1,5 @@
 using HSquare.Web.Data;
+using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.EntityFrameworkCore;
 
 namespace HSquare.Web.Models;
@@ -12,9 +13,13 @@ public class SiteInfo
     private readonly IConfiguration _config;
     private readonly Lazy<CompanyInfo> _info;
 
-    public SiteInfo(IConfiguration config, AppDbContext db)
+    public SiteInfo(IConfiguration config, AppDbContext db, IFileVersionProvider versions)
     {
         _config = config;
+        string Picture(string key, string file) => versions.AddFileVersionToPath("", Get(key) ?? "/images/" + file);
+        LogoUrl = Picture("LogoUrl", "logo.svg");
+        LogoMarkUrl = Picture("LogoMarkUrl", "logo-mark.svg");
+        LogoIconUrl = Picture("LogoIconUrl", "logo-icon.svg");
         _info = new(() => db.CompanyInfos.AsNoTracking().FirstOrDefault() ?? FromSettings());
     }
 
@@ -30,7 +35,13 @@ public class SiteInfo
     public CompanyInfo Company => _info.Value;
 
     public string Name => Company.Name;
-    public string LogoUrl => Get("LogoUrl") ?? "/images/logo.svg";
+    // The logo addresses have a version number that changes with the file, so a browser never shows an old logo.
+    /// <summary>The full logo with the company name in it: login page, receipt and statement.</summary>
+    public string LogoUrl { get; }
+    /// <summary>The logo without the name, for places that show the name next to it.</summary>
+    public string LogoMarkUrl { get; }
+    /// <summary>The picture on the browser tab.</summary>
+    public string LogoIconUrl { get; }
     public string ContactPerson => Company.ContactPerson;
     public string Phone => Company.Phone;
     public string Phone2 => Company.Phone2;

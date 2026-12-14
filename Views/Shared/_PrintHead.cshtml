@@ -1,16 +1,15 @@
 @inject SiteInfo company
 @{
-    // The address may start with the company name, which is already the heading.
+    // The address may start with the company name, which is already in the logo.
     var address = company.Address;
     if (address != null && address.StartsWith(company.Name, StringComparison.OrdinalIgnoreCase)) address = address[company.Name.Length..].TrimStart(',', ' ', '\r', '\n');
-    string Line(params (string Label, string Value)[] parts) => string.Join("  |  ", parts.Where(p => !string.IsNullOrEmpty(p.Value)).Select(p => p.Label + p.Value));
+    string Line(params (string Label, string Value)[] parts) => string.Join("  |  ", parts.Where(p => !string.IsNullOrEmpty(p.Value)).Select(p => (p.Label + p.Value).Replace(' ', ' ')));   // a new line only starts between the parts
     var contact = Line(("Contact: ", company.ContactPerson), ("Phone: ", string.Join(", ", new[] { company.Phone, company.Phone2 }.Where(x => x != null))), ("Email: ", company.Email));
     var other = Line(("", company.Company.Website), ("GST No: ", company.Company.GstNo));
 }
 <div class="doc-head" data-keep>
-    <img src="@company.LogoUrl" alt="" crossorigin="anonymous" />
+    <img src="@company.LogoUrl" alt="@company.Name" crossorigin="anonymous" />
     <div>
-        <div class="company">@company.Name</div>
         @if (!string.IsNullOrEmpty(address)) { <div class="small-text">@address</div> }
         @if (contact.Length > 0) { <div class="small-text">@contact</div> }
         @if (other.Length > 0) { <div class="small-text">@other</div> }

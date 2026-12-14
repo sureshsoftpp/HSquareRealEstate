@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 6 112 112" width="112" height="112">
+  <!-- Browser tab: only the pin, the small "2" cannot be read there -->
+  <path d="M56 116 C40 94 14 76 14 50 A42 42 0 0 1 98 50 C98 76 72 94 56 116 Z" fill="#0B2A66"/>
+  <rect x="31" y="25" width="50" height="50" rx="5" fill="none" stroke="#2E8B22" stroke-width="5"/>
+  <path d="M42 36h9v10h10v-10h9v28h-9v-10h-10v10h-9Z" fill="#fff"/>
+</svg>

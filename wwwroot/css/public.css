@@ -9,6 +9,8 @@
 .pub-nav { background: #fff; border-bottom: 3px solid var(--brand); }
 .pub-nav .navbar-brand { font-weight: 700; color: var(--brand-dark); }
 .pub-nav .navbar-brand img { height: 42px; width: auto; }
+@media (max-width: 399.98px) { .pub-nav .navbar-brand { font-size: 1.05rem; margin-right: 0; } .pub-nav .navbar-brand img { height: 38px; } }   /* logo, name and menu button on one row */
+.pub-footer a { overflow-wrap: anywhere; }
 .pub-nav .nav-link { color: #33475b; font-weight: 500; padding: .6rem .9rem; }
 .pub-nav .nav-link:hover { color: var(--brand); }
 .pub-nav .nav-link.active { color: var(--brand); box-shadow: inset 0 -3px 0 var(--accent); }

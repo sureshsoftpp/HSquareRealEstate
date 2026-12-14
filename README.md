@@ -34,7 +34,7 @@ The site address (`/`) is open to everyone, without login. Staff and agents sign
 * **Project details:** Layout Master ▸ *Public website*: project stage (Ongoing / Upcoming / Completed), approval number, address, facilities and description. The number of plots is shown for every project, and the number available for ongoing ones. Plot lists, plot status and prices are not public.
 * **Layout drawing:** the uploaded plan is shown as a picture only (no plot marks, nothing to click). Untick *Show the layout drawing on the website* to hide it. The picture at the top of the page is `wwwroot/images/hero-layout.svg`.
 * **Google Map:** Layout Master ▸ *Google Map* takes a Google Maps link (also the short link shared from a phone), the *Embed a map* code, `latitude, longitude`, or an address, and shows a preview. No Google API key is needed. If it is empty, the layout address is used. The rules are in `Data/GoogleMap.cs`.
-* **Company details:** Settings ▸ **Company Info** (Admin only, the same for all layouts): name, contact person, phones, WhatsApp, email, address, map, about text, bank account, UPI, GST and PAN. Empty values are not shown. Without a WhatsApp number there are no WhatsApp buttons. Until this page is saved for the first time, the `Company` section of `appsettings.json` is used; after that only its `LogoUrl` is. All pages read it through `Models/SiteInfo.cs`.
+* **Company details:** Settings ▸ **Company Info** (Admin only, the same for all layouts): name, contact person, phones, WhatsApp, email, address, map, about text, bank account, UPI, GST and PAN. Empty values are not shown. Without a WhatsApp number there are no WhatsApp buttons. Until this page is saved for the first time, the `Company` section of `appsettings.json` is used; after that only its logo settings are. All pages read it through `Models/SiteInfo.cs`.
   Bank and tax details are never public: the bank account is printed only on the customer statement (when money is pending and the box is ticked), the GST number on receipts and statements, the PAN nowhere.
 * **Enquiries** arrive under **Website Enquiries** (Admin / Accountant, all layouts) with a counter in the menu. Mark them New, Contacted or Closed.
   *Convert to booking* opens Plot Booking filled in from the enquiry. One save creates the customer (or uses the existing one with the same mobile number), books the plots and sets the enquiry to *Booked*.
@@ -43,13 +43,17 @@ The site address (`/`) is open to everyone, without login. Staff and agents sign
 * **Before going online:** change the default admin password, and use HTTPS.
 
 ## Company logo
-The logo shown at the top of every page (and on the login page / browser tab) is `wwwroot/images/logo.svg`.
-Replace that file with your own logo, or put your file (e.g. `wwwroot/images/company-logo.png`) and set
-`Company:LogoUrl` to `/images/company-logo.png`. The name next to it comes from Company Info.
+Three pictures in `wwwroot/images`. To change the logo, replace the files:
+* `logo.svg`: the full logo with the company name in it. Login page, receipt and customer statement; the name is not printed again next to it.
+* `logo-mark.svg`: only the pin. Top of every page and the plan print page; the name next to it comes from Company Info.
+* `logo-icon.svg`: the browser tab.
+
+To use files with other names, set `Company:LogoUrl`, `Company:LogoMarkUrl` and `Company:LogoIconUrl` in `appsettings.json` (e.g. `/images/company-logo.png`).
+If the company name changes in Company Info, `logo.svg` must be changed too.
 
 ## Colours and look
 Staff pages, agent pages and the login page: `wwwroot/css/theme.css` (colours are at the top of the file), loaded after `site.css`. The public website uses `site.css` and `public.css` only.
-The links of the website menu are also at the top of the staff and agent pages, next to the user name (on small screens inside the user menu). They open in a new tab.
+*Customer Portal*, next to the user name on staff and agent pages (on small screens inside the user menu), opens the public website in a new tab.
 
 ## Dashboard
 After login, Admin / Accountant always start on the Layout Selection page; the menu appears once a layout is open.

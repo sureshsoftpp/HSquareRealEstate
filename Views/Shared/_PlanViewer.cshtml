@@ -8,7 +8,7 @@
         imageUrl = Model.ImageUrl,
         layoutName = Model.LayoutName,
         companyName = Site.Name,
-        logoUrl = Site.LogoUrl.StartsWith("/") ? Url.Content("~" + Site.LogoUrl) : Site.LogoUrl,
+        logoUrl = Site.LogoMarkUrl.StartsWith("/") ? Url.Content("~" + Site.LogoMarkUrl) : Site.LogoMarkUrl,
         baseUrl = Url.Content("~/"),
         canManage = Model.CanManage,
         isBroker = Model.IsBroker,
