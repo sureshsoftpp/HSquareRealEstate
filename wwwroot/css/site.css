@@ -20,6 +20,12 @@ body { background: #f4f6fa; }
   .app-header:has(.layout-pill) .brand .logo-mark { display: block; height: 44px; }
 }
 
+/* Date boxes: js/date-input.js puts the date as dd-MMM-yyyy in data-date, shown in place of the browser's own text */
+.date-box { position: relative; }
+.date-box:not(.date-typing)::before { content: attr(data-date); position: absolute; color: #212529; white-space: nowrap; pointer-events: none; }
+.date-box.date-empty:not(.date-typing)::before { color: #6c757d; }
+.date-box:not(.date-typing)::-webkit-datetime-edit, .date-box:not(.date-typing)::-webkit-date-and-time-value { opacity: 0; }
+
 /* Sidebar navigation */
 .app-sidebar { width: var(--sidebar-w); background: var(--brand-dark); min-height: calc(100vh - 70px); flex-shrink: 0; }
 .app-sidebar .section { color: #8fb3d9; font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; padding: 1rem 1.25rem .35rem; font-weight: 600; }

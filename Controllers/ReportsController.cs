@@ -28,7 +28,7 @@ public class ReportsController : Controller
         var sb = new StringBuilder();
         sb.AppendLine("Date,Type,Category,Party,Payment Mode,Reference,Remarks,Income,Expense");
         foreach (var r in vm.Rows)
-            sb.AppendLine(string.Join(",", Csv(r.Date.ToString("yyyy-MM-dd")), Csv(r.Kind), Csv(r.Category), Csv(r.Party), Csv(r.Mode),
+            sb.AppendLine(string.Join(",", Csv(Fmt.Date(r.Date)), Csv(r.Kind), Csv(r.Category), Csv(r.Party), Csv(r.Mode),
                 Csv(r.Reference), Csv(r.Remarks), r.Income.ToString("0.00", inv), r.Expense.ToString("0.00", inv)));
         sb.AppendLine(string.Join(",", "", "", "", "", "", "", "TOTAL", vm.TotalIncome.ToString("0.00", inv), vm.TotalExpense.ToString("0.00", inv)));
         sb.AppendLine(string.Join(",", "", "", "", "", "", "", "NET (Income - Expense)", vm.Net.ToString("0.00", inv), ""));
@@ -71,10 +71,13 @@ public class ReportsController : Controller
     private static string Plain(object v) => v switch
     {
         null => "",
-        DateTime d => d.ToString("yyyy-MM-dd"),
+        DateTime d => Fmt.Date(d),
         IFormattable n => n.ToString(v is decimal ? "0.00#" : null, CultureInfo.InvariantCulture),
         _ => v.ToString()
     };
+
+    /// <summary>Excel shows the date cells as dd-MMM-yyyy; without it the year has two digits.</summary>
+    private const string ExcelDate = ".d{white-space:nowrap;mso-number-format:\"dd\\-mmm\\-yyyy\"}";
 
     private static string TableCsv(ReportTable r)
     {
@@ -89,8 +92,8 @@ public class ReportsController : Controller
     {
         static string H(string s) => WebUtility.HtmlEncode(s ?? "");
         // mso-number-format "\@" keeps text as text: mobile numbers and plot numbers stay as they are, and nothing is run as a formula.
-        static string Cell(object v, bool right) => $"<td{(right ? " class=\"r\"" : v is string ? " class=\"s\"" : "")}>{H(Plain(v))}</td>";
-        var sb = new StringBuilder("<!DOCTYPE html><html><head><meta charset=\"utf-8\"><style>td,th{border:1px solid #999;vertical-align:top}th{background:#222;color:#fff}.r{text-align:right}.s{mso-number-format:\"\\@\"}.t td{font-weight:bold;background:#eee}</style></head><body>");
+        static string Cell(object v, bool right) => $"<td{(right ? " class=\"r\"" : v is string ? " class=\"s\"" : v is DateTime ? " class=\"d\"" : "")}>{H(Plain(v))}</td>";
+        var sb = new StringBuilder("<!DOCTYPE html><html><head><meta charset=\"utf-8\"><style>td,th{border:1px solid #999;vertical-align:top}th{background:#222;color:#fff}.r{text-align:right}.s{mso-number-format:\"\\@\"}" + ExcelDate + ".t td{font-weight:bold;background:#eee}</style></head><body>");
         sb.Append($"<h2>{H(r.Info.Title)} Report</h2><div>{H(r.LayoutName)}</div><div>{H(r.Period)}</div>");
         if (!string.IsNullOrEmpty(r.Search)) sb.Append($"<div>Search: {H(r.Search)}</div>");
         sb.Append("<br/><table><tr>").Append(string.Concat(r.Columns.Select(c => $"<th>{H(c.Title)}</th>"))).Append("</tr>");
@@ -191,9 +194,8 @@ public class ReportsController : Controller
             .Select(g => new CategoryTotal { Kind = g.Key.Kind, Category = g.Key.Category, Total = g.Sum(x => x.Income + x.Expense) })
             .OrderBy(x => x.Kind).ThenByDescending(x => x.Total).ToList();
         vm.ByMonth = rows
-            .GroupBy(r => r.Date.ToString("yyyy-MM"))
-            .Select(g => new MonthTotal { Month = g.Key, Income = g.Sum(x => x.Income), Expense = g.Sum(x => x.Expense) })
-            .OrderBy(x => x.Month).ToList();
+            .GroupBy(r => new DateTime(r.Date.Year, r.Date.Month, 1)).OrderBy(g => g.Key)
+            .Select(g => new MonthTotal { Month = g.Key.ToString("MMM-yyyy", CultureInfo.InvariantCulture), Income = g.Sum(x => x.Income), Expense = g.Sum(x => x.Expense) }).ToList();
 
         vm.Customers = await _db.Customers.AsNoTracking().Where(c => c.Sales.Any(s => s.LayoutId == layoutId) || c.Transactions.Any(t => t.LayoutId == layoutId)).OrderBy(c => c.Name).ToListAsync();
         vm.Categories = Lists.CustomerTxnTypes.Concat(Lists.ExpenseCategories).Append(OwnerCategory).Append(CommissionCategory).Append(ExtraCategory).Distinct().OrderBy(x => x).ToList();
@@ -234,9 +236,9 @@ public class ReportsController : Controller
         var sb = new StringBuilder();
         sb.Append("<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Income and Expense Report</title>");
         sb.Append("<style>body{font-family:Arial,sans-serif;font-size:13px;margin:20px}h2{margin-bottom:2px}table{border-collapse:collapse;width:100%;margin-bottom:18px}");
-        sb.Append("th,td{border:1px solid #999;padding:4px 6px;vertical-align:top}th{background:#222;color:#fff}.r{text-align:right}.inc{color:#0a7a2f}.exp{color:#b00020}.t td{font-weight:bold;background:#eee}</style></head><body>");
+        sb.Append("th,td{border:1px solid #999;padding:4px 6px;vertical-align:top}th{background:#222;color:#fff}.r{text-align:right}.inc{color:#0a7a2f}.exp{color:#b00020}.t td{font-weight:bold;background:#eee}" + ExcelDate + "</style></head><body>");
         sb.Append("<h2>H Square – Income and Expense Report</h2>");
-        sb.Append("<div>" + H(string.Join("  |  ", crit)) + "</div><div>Generated: " + DateTime.Now.ToString("dd-MMM-yyyy HH:mm") + "</div><br/>");
+        sb.Append("<div>" + H(string.Join("  |  ", crit)) + "</div><div>Generated: " + DateTime.Now.ToString("dd-MMM-yyyy HH:mm", CultureInfo.InvariantCulture) + "</div><br/>");
 
         sb.Append("<table style=\"width:auto\"><tr><th>Total Income</th><th>Total Expense</th><th>Net</th></tr>");
         sb.Append($"<tr><td class=\"r inc\">{M(vm.TotalIncome)}</td><td class=\"r exp\">{M(vm.TotalExpense)}</td><td class=\"r\">{M(vm.Net)}</td></tr></table>");
@@ -251,7 +253,7 @@ public class ReportsController : Controller
 
         sb.Append("<h3>Details</h3><table><tr><th>Date</th><th>Type</th><th>Category</th><th>Party</th><th>Mode</th><th>Reference</th><th>Remarks</th><th>Income</th><th>Expense</th></tr>");
         foreach (var r in vm.Rows)
-            sb.Append($"<tr><td>{r.Date:yyyy-MM-dd}</td><td>{H(r.Kind)}</td><td>{H(r.Category)}</td><td>{H(r.Party)}</td><td>{H(r.Mode)}</td><td>{H(r.Reference)}</td><td>{H(r.Remarks)}</td><td class=\"r\">{(r.Income == 0 ? "" : M(r.Income))}</td><td class=\"r\">{(r.Expense == 0 ? "" : M(r.Expense))}</td></tr>");
+            sb.Append($"<tr><td class=\"d\">{Fmt.Date(r.Date)}</td><td>{H(r.Kind)}</td><td>{H(r.Category)}</td><td>{H(r.Party)}</td><td>{H(r.Mode)}</td><td>{H(r.Reference)}</td><td>{H(r.Remarks)}</td><td class=\"r\">{(r.Income == 0 ? "" : M(r.Income))}</td><td class=\"r\">{(r.Expense == 0 ? "" : M(r.Expense))}</td></tr>");
         sb.Append($"<tr class=\"t\"><td colspan=\"7\" class=\"r\">TOTAL</td><td class=\"r\">{M(vm.TotalIncome)}</td><td class=\"r\">{M(vm.TotalExpense)}</td></tr>");
         sb.Append($"<tr class=\"t\"><td colspan=\"7\" class=\"r\">NET (Income - Expense)</td><td class=\"r\" colspan=\"2\">{M(vm.Net)}</td></tr></table></body></html>");
         return sb.ToString();

@@ -74,6 +74,5 @@
 
 .pub-footer { background: var(--brand-dark); color: #d3e0ec; padding: 2.5rem 0 5rem; }
 .pub-footer a { display: block; color: #fff; text-decoration: none; padding: .25rem 0; } .pub-footer a:hover { text-decoration: underline; }
-.pub-footnote { border-top: 1px solid rgba(255,255,255,.2); padding-top: 1rem; }
 .wa-float { position: fixed; right: 18px; bottom: 18px; width: 56px; height: 56px; border-radius: 50%; background: #107a41; color: #fff; font-size: 1.8rem; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 14px rgba(0,0,0,.3); z-index: 1020; }
 .wa-float:hover { background: #0b5f32; color: #fff; }

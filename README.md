@@ -54,6 +54,7 @@ If the company name changes in Company Info, `logo.svg` must be changed too.
 ## Colours and look
 Staff pages, agent pages and the login page: `wwwroot/css/theme.css` (colours are at the top of the file), loaded after `site.css`. The public website uses `site.css` and `public.css` only.
 *Customer Portal*, next to the user name on staff and agent pages (on small screens inside the user menu), opens the public website in a new tab.
+Dates are shown as dd-MMM-yyyy everywhere (14-Dec-2026), also in the Excel, CSV and HTML files: `Fmt.Date` in the pages, `wwwroot/js/date-input.js` for the date boxes. Use a normal `<input type="date">`; the script finds it on every staff page. (Firefox shows its own format in the boxes.)
 
 ## Dashboard
 After login, Admin / Accountant always start on the Layout Selection page; the menu appears once a layout is open.

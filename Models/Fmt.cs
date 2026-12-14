@@ -8,7 +8,7 @@ public static class Fmt
     public static string Money(decimal? v) => v.HasValue ? v.Value.ToString("N2", IN) : "";
     public static string Num(decimal? v) => v.HasValue ? v.Value.ToString("0.##", IN) : "";
     public static string Cent(decimal? v) => v.HasValue ? v.Value.ToString("0.###", IN) : "";
-    public static string Date(DateTime? d) => d.HasValue ? d.Value.ToString("dd-MMM-yyyy") : "";
+    public static string Date(DateTime? d) => d.HasValue ? d.Value.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture) : "";
 
     private static readonly string[] Ones = { "", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen" };
     private static readonly string[] Tens = { "", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety" };

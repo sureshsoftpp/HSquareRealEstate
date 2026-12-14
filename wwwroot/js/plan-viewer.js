@@ -19,7 +19,8 @@
     function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
     function rs(v) { return v == null ? '-' : '₹ ' + money.format(v); }
     function el(tag, attrs, parent) { var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
-    function fmtDate(d) { if (!d) return '-'; var x = new Date(d); return isNaN(x) ? d : x.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }); }
+    var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    function fmtDate(d) { if (!d) return '-'; var x = new Date(d); return isNaN(x) ? d : String(x.getDate()).padStart(2, '0') + '-' + MONTHS[x.getMonth()] + '-' + x.getFullYear(); }   // 14-Dec-2026
 
     function geometry(pts, W, H) {
         var abs = pts.map(function (p) { return [p[0] * W, p[1] * H]; });
@@ -206,7 +207,7 @@
                     x.fillStyle = '#fff'; x.font = 'bold ' + Math.round(head * 0.38) + 'px Segoe UI, Arial'; x.textBaseline = 'middle';
                     x.fillText((data.companyName ? data.companyName + ' – ' : '') + data.layoutName, head * 0.3, head * 0.42);
                     x.font = Math.round(head * 0.22) + 'px Segoe UI, Arial';
-                    x.fillText('Plot availability as on ' + new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }), head * 0.3, head * 0.8);
+                    x.fillText('Plot availability as on ' + fmtDate(new Date()), head * 0.3, head * 0.8);
                     x.drawImage(img, 0, head, cw, ch);
                     plots.forEach(function (p) {
                         var c = groupOf(p).color;
@@ -245,7 +246,7 @@
                 var counts = api.counts(), legend = Object.keys(GROUPS).map(function (gk) {
                     return '<span><i style="background:' + GROUPS[gk].color + '"></i>' + esc(GROUPS[gk].text) + ': <b>' + (counts[gk] || 0) + '</b></span>';
                 }).join('');
-                var today = new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+                var today = fmtDate(new Date());
                 var logo = data.logoUrl ? '<img src="' + esc(new URL(data.logoUrl, location.href).href) + '" alt="">' : '';
                 w.document.open();
                 w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + esc(data.layoutName) + ' – Plot availability</title><style>' +
