@@ -3,7 +3,7 @@
 @using System.Text.Json
 @model MappingForm
 @{
-    ViewData["Title"] = "Customer and Plot Mapping";
+    ViewData["Title"] = "Plot Booking";
     var isNew = Model.Id == 0;
     var layoutName = (string)ViewBag.LayoutName;
     var cancelled = (List<SaleLine>)ViewBag.Cancelled;
@@ -15,7 +15,7 @@
     bool lockStart = locked && saved.AgreementStart != null, lockEnd = locked && saved.AgreementEnd != null;
     var enquiry = (Enquiry)ViewBag.Enquiry;
 }
-<h4 class="mb-3">@(isNew ? "Add" : "Edit") – Customer and Plot Mapping <small class="text-muted fs-6">– Layout: @layoutName</small></h4>
+<h4 class="mb-3">@(isNew ? "Add" : "Edit") – Plot Booking <small class="text-muted fs-6">– Layout: @layoutName</small></h4>
 @if (enquiry != null)
 {
     var layouts = (SelectList)ViewBag.Layouts;
@@ -40,7 +40,7 @@
     @if (enquiry != null) { <input type="hidden" asp-for="EnquiryId" /> }
     @if (locked)
     {
-        <div class="alert alert-info py-2" id="lockNote"><i class="bi bi-lock-fill"></i> <strong>Plot @string.Join(", ", lockedPlots) is sold or registered.</strong> The price, mapping date, agreement dates and agreement files are locked.
+        <div class="alert alert-info py-2" id="lockNote"><i class="bi bi-lock-fill"></i> <strong>Plot @string.Join(", ", lockedPlots) is sold or registered.</strong> The price, booking date, agreement dates and agreement files are locked.
             @(lockStart && lockEnd ? "" : "Agreement dates that are still empty can be entered once. ")You can add more agreement files.</div>
     }
 
@@ -65,7 +65,7 @@
                     <input id="CustomerId" class="form-control" value="@(((SelectList)ViewBag.Customers).FirstOrDefault(x => x.Value == Model.CustomerId.ToString())?.Text)" readonly />
                 }
             </div>
-            <div class="col-md-3"><label asp-for="MappingDate" class="form-label">Mapping Date</label><input asp-for="MappingDate" type="date" class="form-control" required readonly="@locked" /></div>
+            <div class="col-md-3"><label asp-for="MappingDate" class="form-label">Booking Date</label><input asp-for="MappingDate" type="date" class="form-control" required readonly="@locked" /></div>
             <div class="col-md-4"><label asp-for="Remarks" class="form-label">Remarks</label><input asp-for="Remarks" class="form-control" maxlength="500" /></div>
         </div>
         @if (enquiry != null)

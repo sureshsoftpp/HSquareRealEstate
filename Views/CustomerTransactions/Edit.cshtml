@@ -26,7 +26,7 @@
             <div class="col-md-3"><label asp-for="Date" class="form-label">Transaction Date</label><input asp-for="Date" type="date" class="form-control" required /></div>
             <div class="col-md-5"><label asp-for="CustomerId" class="form-label">Customer <span class="text-danger">*</span></label>
                 <select asp-for="CustomerId" asp-items="@((SelectList)ViewBag.Customers)" class="form-select" required><option value="">-- select --</option></select>
-                <div class="form-text">Customers with plots in this layout. <a asp-controller="CustomerPlotMappings" asp-action="Create">Map a plot first</a> if a customer is missing.</div></div>
+                <div class="form-text">Customers with plots in this layout. <a asp-controller="CustomerPlotMappings" asp-action="Create">Book a plot first</a> if a customer is missing.</div></div>
             <div class="col-md-4"><label asp-for="PlotId" class="form-label">Plot <span class="text-danger">*</span></label><select name="PlotId" id="PlotId" class="form-select" required></select></div>
             <div class="col-md-4"><div class="amount-box"><div class="label">Actual Amount</div><div class="value" id="hActual">-</div><div class="small"><a id="hActualEdit" hidden>Change sale amount</a></div></div></div>
             <div class="col-md-4"><div class="amount-box"><div class="label">Paid Amount@(isNew ? "" : " (without this receipt)")</div><div class="value text-success" id="hPaid">-</div><div class="small text-muted">Total of the receipts. Enter a payment in Payment details below.</div></div></div>

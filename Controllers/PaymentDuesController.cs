@@ -97,7 +97,7 @@ public class PaymentDuesController : LayoutController
     /// <summary>Why this plan cannot be saved, or null when it can.</summary>
     private static string Problem(PlotDues plot, List<PlanLine> lines)
     {
-        if (plot.Line.Actual <= 0) return "Enter the sale amount of this plot in Customer and Plot Mapping first.";
+        if (plot.Line.Actual <= 0) return "Enter the sale amount of this plot in Plot Booking first.";
         if (lines.Count == 0) return "Add at least one payment, or use Make plan.";
         if (lines.Count > MaxLines) return $"A plan can have up to {MaxLines} payments.";
         if (lines.Any(l => l.DueDate == null)) return "Enter the due date of every payment.";
@@ -107,7 +107,7 @@ public class PaymentDuesController : LayoutController
         if (lines.Any(l => l.DueDate.Value.Year is < 2000 or > 2100)) return "Please check the year of the due dates.";
         var difference = plot.Line.Actual - lines.Sum(l => l.Amount.Value);
         if (difference < 0) return $"The plan is ₹ {Fmt.Money(-difference)} more than the sale amount.";
-        if (difference > 0 && plot.End == null) return $"The plan is ₹ {Fmt.Money(difference)} less than the sale amount. Add a payment for it, or enter the agreement end date in the mapping.";
+        if (difference > 0 && plot.End == null) return $"The plan is ₹ {Fmt.Money(difference)} less than the sale amount. Add a payment for it, or enter the agreement end date in the booking.";
         return null;
     }
 }

@@ -93,7 +93,7 @@ public class CancellationsController : LayoutController
         if (page == null) return NotFound();
         var sale = await Db.PlotSales.Include(s => s.Plot).FirstAsync(s => s.Id == id);
         string error = null;
-        if (page.Refunds.Count > 0) error = "A refund was already paid for this booking. Delete the refund first if it was a mistake, or make a new mapping.";
+        if (page.Refunds.Count > 0) error = "A refund was already paid for this booking. Delete the refund first if it was a mistake, or make a new booking.";
         else if (await Db.PlotSales.AnyAsync(s => s.PlotId == sale.PlotId && s.Status != SalesLedger.Cancelled)) error = $"Plot {page.Line.PlotLabel} is booked again, so this booking cannot be brought back.";
         else if (Lists.BlockedPlotStatuses.Contains(sale.Plot.Status)) error = $"Plot {page.Line.PlotLabel} is '{sale.Plot.Status}' in Plot Master. Change that first.";
         else

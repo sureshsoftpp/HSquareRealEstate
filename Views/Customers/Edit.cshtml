@@ -6,7 +6,7 @@
 <form method="post" asp-action="@(Model.Id == 0 ? "Create" : "Edit")" asp-route-id="@Model.Id">
     <div asp-validation-summary="All" class="text-danger"></div>
     <input type="hidden" asp-for="Id" />
-    <div class="alert alert-info py-2 small">Customers are common to all layouts, so enter each customer only once.@(User.IsInRole(Roles.Broker) ? "" : " Plots are allotted in Customer and Plot Mapping.")</div>
+    <div class="alert alert-info py-2 small">Customers are common to all layouts, so enter each customer only once.@(User.IsInRole(Roles.Broker) ? "" : " Plots are booked in Plot Booking.")</div>
     <div class="row g-3">
       <div class="col-md-4"><label asp-for="CustomerCode" class="form-label">Customer ID</label><input asp-for="CustomerCode" readonly placeholder="Automatic" class="form-control bg-body-secondary" /><span asp-validation-for="CustomerCode" class="text-danger small"></span></div>
       @if (!User.IsInRole(Roles.Broker)) { <div class="col-md-4"><label asp-for="BrokerId" class="form-label">Agent (leave blank for Direct Customer)</label><select asp-for="BrokerId" asp-items="@((SelectList)ViewBag.Brokers)" class="form-select"><option value="">Direct Customer</option></select></div>

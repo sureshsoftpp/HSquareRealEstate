@@ -102,7 +102,7 @@ else
                 <td class="no-print"><a asp-action="Plan" asp-route-id="@p.Line.SaleId" class="btn btn-sm btn-outline-secondary text-nowrap">@(p.Plan.Count > 0 ? "Payment plan" : "Set due date")</a></td>
             </tr>
         }
-        @if (!Model.Plots.Any()) { <tr><td colspan="9" class="text-muted">No plots have been mapped to customers in this layout yet.</td></tr> }
+        @if (!Model.Plots.Any()) { <tr><td colspan="9" class="text-muted">No plots are booked in this layout yet.</td></tr> }
         </tbody>
     </table>
 }

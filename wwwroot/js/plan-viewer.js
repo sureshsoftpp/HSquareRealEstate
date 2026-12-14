@@ -151,12 +151,12 @@
                 var a = function (href, icon, text, cls) { return '<a class="btn btn-sm ' + (cls || 'btn-outline-primary') + '" href="' + base + href + '"><i class="bi bi-' + icon + '"></i> ' + text + '</a>'; };
                 h += '<div class="d-grid gap-2">';
                 if (!p.customerId && (p.group === 'Available' || p.group === 'Advance / Booked')) {
-                    h += a('CustomerPlotMappings/Create?plotId=' + p.id, 'house-check', 'Allot this plot to a customer', 'btn-success');
+                    h += a('CustomerPlotMappings/Create?plotId=' + p.id, 'house-check', 'Book this plot', 'btn-success');
                     h += a('Customers/Create', 'person-plus', 'Add a new customer');
                 }
                 if (p.customerId) {
                     h += a('CustomerTransactions/Create?customerId=' + p.customerId + '&plotId=' + p.id, 'cash-coin', 'Record receipt', 'btn-success');
-                    if (p.mappingId) h += a('CustomerPlotMappings/Edit/' + p.mappingId, 'house-check', 'Open plot mapping');
+                    if (p.mappingId) h += a('CustomerPlotMappings/Edit/' + p.mappingId, 'house-check', 'Open booking');
                     h += a('Customers/Details/' + p.customerId, 'person', 'Open customer');
                 }
                 h += a('Plots/Edit/' + p.id, 'pencil', 'Edit plot details', 'btn-outline-secondary') + '</div>';

@@ -17,7 +17,7 @@ Prefer SQL scripts? Set `Database:AutoCreate` to `false`, then
 - SQL Server: run `Database/01_Schema.sql` then `02_SeedData.sql`;
 - MySQL / phpMyAdmin: import `Database/MySQL_Schema.sql` into the `hsquare` database.
 
-The scripts hold the base schema; the app brings it up to date (Cent, Customer and Plot Mapping, …) on its first start.
+The scripts hold the base schema; the app brings it up to date (Cent, Plot Booking, …) on its first start.
 
 ## Public website
 The site address (`/`) is open to everyone, without login. Staff and agents sign in at `/Account/Login` (link in the footer); the staff dashboard is `/Home`.
@@ -37,7 +37,7 @@ The site address (`/`) is open to everyone, without login. Staff and agents sign
 * **Company details:** Settings ▸ **Company Info** (Admin only, the same for all layouts): name, contact person, phones, WhatsApp, email, address, map, about text, bank account, UPI, GST and PAN. Empty values are not shown. Without a WhatsApp number there are no WhatsApp buttons. Until this page is saved for the first time, the `Company` section of `appsettings.json` is used; after that only its `LogoUrl` is. All pages read it through `Models/SiteInfo.cs`.
   Bank and tax details are never public: the bank account is printed only on the customer statement (when money is pending and the box is ticked), the GST number on receipts and statements, the PAN nowhere.
 * **Enquiries** arrive under **Website Enquiries** (Admin / Accountant, all layouts) with a counter in the menu. Mark them New, Contacted or Closed.
-  *Convert to booking* opens Customer and Plot Mapping filled in from the enquiry. One save creates the customer (or uses the existing one with the same mobile number), books the plots and sets the enquiry to *Booked*.
+  *Convert to booking* opens Plot Booking filled in from the enquiry. One save creates the customer (or uses the existing one with the same mobile number), books the plots and sets the enquiry to *Booked*.
   The link is `CustomerPlotMapping.EnquiryId`. An enquiry can be converted once; deleting the mapping sets it back to *Contacted*.
 * Public pages read data only through `Data/SiteData.cs`, which never selects customer, sale, receipt, owner or cost details. Keep it that way.
 * **Before going online:** change the default admin password, and use HTTPS.
@@ -85,7 +85,7 @@ Without filters the totals equal those of *Partnership*. Borrowed money and its 
 * **More details** on the customer and plot forms holds fields that are seldom used. It is open when one of them is filled in. The plot list shows those columns only when they have a value.
 * **Plot Master** belongs to the selected layout. *Cent* drives cent-based pricing; *Plot Rate per Cent* is only an optional guide.
   **Import sizes** fills the cent and sq.ft of existing plots from an Excel (.xlsx) or CSV file with the headings *Plot No.* and *Cent* (or *Sq.Ft.*), after a preview. It never adds plots, and does not change the size of a sold or registered plot. The files are read by `Data/Sheet.cs`.
-* **Customer and Plot Mapping** allots one or more plots of the selected layout to a customer. Each plot is priced either
+* **Plot Booking** books one or more plots of the selected layout for a customer. In the code, database tables and page addresses it is still called `CustomerPlotMapping` ("mapping" below). Each plot is priced either
   *Cent-Based* (Cent × rate per cent) or *Fixed Amount*.
 * **Agreement files** (PDF, JPG, PNG or WEBP, up to 20 MB each, several per mapping) are uploaded on the mapping page and open from the mapping list.
   Only Admin / Accountant can open them. The files are in `App_Data/agreements/`, not in the database or in git: **include the `App_Data` folder in your backups** (the *Backup* page does).
@@ -151,7 +151,7 @@ This version supports multiple layouts. Admin users maintain layouts under **Lay
 The screens say **Agent**. In the code, database tables, stored role and page addresses the same thing is still called `Broker`.
 - Admin creates an agent under **Agent Master** and sets the agent's login username and temporary password.
 - Admin assigns the agent to customer records using the optional Agent field. Leave it blank for a Direct Customer. Customers created by an agent are assigned to that agent automatically.
-- Admin allots the plots in Customer and Plot Mapping, then adds the commission under **Agent Commission**, based on either
+- Admin allots the plots in Plot Booking, then adds the commission under **Agent Commission**, based on either
   - **Plot** – one plot of the customer; or
   - **Customer** – all plots of the customer in the layout, including plots mapped later. The page also shows each plot's share, split by sale amount.
 
@@ -161,11 +161,11 @@ The screens say **Agent**. In the code, database tables, stored role and page ad
 - Agents sign in separately and can see only their customers, those customers' payment details, their commissions and commission payment history.
 
 ### Database tables
-The existing workbook tables are retained for compatibility. `PropertyLayout` is the Layouts master; `AppUser` is Users; `Broker`, `Plot`, `Customer`, `CustomerTransaction`, `BrokerCommission`, `BrokerCommissionPayment`, `OwnerPayment` and `Expense` cover the requested tables. `CustomerPlotMapping` is the header and `PlotSale` the detail (one row per plot) of Customer and Plot Mapping. `FinancePerson` and `FinanceTransaction` together provide the Project Funding ledger. Every layout-owned record carries `LayoutId`; `Customer` and `Broker` do not, as they are common.
+The existing workbook tables are retained for compatibility. `PropertyLayout` is the Layouts master; `AppUser` is Users; `Broker`, `Plot`, `Customer`, `CustomerTransaction`, `BrokerCommission`, `BrokerCommissionPayment`, `OwnerPayment` and `Expense` cover the requested tables. `CustomerPlotMapping` is the header and `PlotSale` the detail (one row per plot) of Plot Booking. `FinancePerson` and `FinanceTransaction` together provide the Project Funding ledger. Every layout-owned record carries `LayoutId`; `Customer` and `Broker` do not, as they are common.
 
 ### Upgrade / run
 - For an existing database, back it up first, then start the application with `Database:AutoCreate` enabled so the idempotent upgrade runs, or execute `Database/03_MultiLayoutBrokerUpgrade.sql`. Existing rows are assigned to Layout ID 1 by the upgrade script. `01_Schema.sql` is for a new database.
-- Upgrade to Customer and Plot Mapping (automatic, once): Cent and rate per cent are worked out from the old sq.ft values; each old plot sale gets a mapping (Fixed Amount); a plot that was only assigned on the old customer form becomes a mapping with amount 0, so **open it and enter the selling rate**. Reserved / Advance / Booked sales become In Progress or Sold by the status rule; sales already marked Sold stay Sold until their next receipt or edit.
+- Upgrade to Plot Booking (automatic, once): Cent and rate per cent are worked out from the old sq.ft values; each old plot sale gets a mapping (Fixed Amount); a plot that was only assigned on the old customer form becomes a mapping with amount 0, so **open it and enter the selling rate**. Reserved / Advance / Booked sales become In Progress or Sold by the status rule; sales already marked Sold stay Sold until their next receipt or edit.
 - On a fresh database, `Database:AutoCreate=true` creates the EF Core schema and seeds the initial `H Square Layout`.
 - Change the default Admin password immediately after first login. Create agent logins from Agent Master; do not share Admin credentials.
 
@@ -189,4 +189,4 @@ Each layout can have its own plan drawing, with every plot coloured by status:
    (for WhatsApp); **Print / PDF** opens a print page with logo, legend and counts.
 4. **Agents** see *Layout Plan* in the Agent Portal for every active layout: availability for all plots, customer details only for their own customers.
 
-Colours change automatically: the plot status follows Customer and Plot Mapping and the receipts.
+Colours change automatically: the plot status follows Plot Booking and the receipts.

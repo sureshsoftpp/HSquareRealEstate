@@ -24,7 +24,7 @@
             <div class="col-md-7">
                 <div class="form-label">Commission based on</div>
                 <div class="form-check"><input class="form-check-input" type="radio" name="Basis" id="basisPlot" value="@BrokerCommission.PerPlot" checked="@(!Model.IsPerCustomer)" /><label class="form-check-label" for="basisPlot"><strong>Plot</strong> – one plot of the customer</label></div>
-                <div class="form-check"><input class="form-check-input" type="radio" name="Basis" id="basisCustomer" value="@BrokerCommission.PerCustomer" checked="@Model.IsPerCustomer" /><label class="form-check-label" for="basisCustomer"><strong>Customer</strong> – all plots of the customer in this layout, including plots mapped later</label></div>
+                <div class="form-check"><input class="form-check-input" type="radio" name="Basis" id="basisCustomer" value="@BrokerCommission.PerCustomer" checked="@Model.IsPerCustomer" /><label class="form-check-label" for="basisCustomer"><strong>Customer</strong> – all plots of the customer in this layout, including plots booked later</label></div>
             </div>
             <div class="col-md-5" id="plotBox"><label for="PlotSaleId" class="form-label">Plot <span class="text-danger">*</span></label><select name="PlotSaleId" id="PlotSaleId" class="form-select" required></select></div>
             <div class="col-md-3"><label asp-for="CommissionType" class="form-label">Commission Type</label>

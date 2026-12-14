@@ -61,7 +61,7 @@ public class BrokerCommissionsController : LayoutController
 
         if (customer == null) ModelState.AddModelError("", "Select a customer.");
         else if (form.Id == 0 && customer.BrokerId == null) ModelState.AddModelError("", "This is a Direct Customer (no agent), so no commission applies.");
-        else if (covered.Count == 0) ModelState.AddModelError("", form.IsPerCustomer ? "This customer has no plots in the current layout." : "Select a plot that is mapped to this customer.");
+        else if (covered.Count == 0) ModelState.AddModelError("", form.IsPerCustomer ? "This customer has no plots in the current layout." : "Select a plot that is booked by this customer.");
 
         // One plot earns commission only once.
         if (others.Any(o => o.IsPerCustomer)) ModelState.AddModelError("", "This customer already has a commission that covers all plots. Edit that commission instead.");

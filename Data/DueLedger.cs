@@ -84,7 +84,7 @@ public static class DueLedger
             return null;
         }
         if (date.Value.Year is < 2000 or > 2100) return "Please check the year of the next payment due date.";
-        if (sale.NegotiatedPrice <= 0) return "This plot has no sale amount, so a next payment cannot be set. Enter the sale amount in Customer and Plot Mapping first.";
+        if (sale.NegotiatedPrice <= 0) return "This plot has no sale amount, so a next payment cannot be set. Enter the sale amount in Plot Booking first.";
         if (pending <= 0) return "Nothing is pending for this plot, so leave the next payment empty.";
         if (amount is { } a && (a <= 0 || decimal.Round(a, 2) != a)) return "The next amount must be greater than zero (up to 2 decimals).";
         if (amount > pending) return $"The next amount is more than the pending amount (₹ {Fmt.Money(pending)}).";

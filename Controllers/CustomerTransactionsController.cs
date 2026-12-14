@@ -96,7 +96,7 @@ public class CustomerTransactionsController : LayoutController
         if (existing != null && form.Lines.Count > 1) ModelState.AddModelError("", "Edit one receipt at a time.");
         if (form.CustomerId == 0) ModelState.AddModelError("", "Select a customer.");
         else if (!await Db.PlotSales.AnyAsync(s => s.LayoutId == LayoutId && s.CustomerId == form.CustomerId && s.PlotId == form.PlotId))
-            ModelState.AddModelError("", "Select a plot that is mapped to this customer in the current layout.");
+            ModelState.AddModelError("", "Select a plot that is booked by this customer in the current layout.");
         if (form.Lines.Any(l => !(l.Amount > 0))) ModelState.AddModelError("", "Enter an amount greater than zero for every payment (for a refund choose the type Refund).");
 
         foreach (var partnerId in form.Lines.Select(l => l.PartnerId).Distinct())
@@ -121,7 +121,7 @@ public class CustomerTransactionsController : LayoutController
         if (existing == null && ModelState.IsValid && (form.NextDate != null || form.NextAmount != null))
         {
             var due = (await DueLedger.PlotsAsync(Db, LayoutId, form.CustomerId)).FirstOrDefault(d => d.Line.PlotId == form.PlotId);
-            var problem = due == null ? "This plot is no longer allotted to the customer, so leave the next payment empty."
+            var problem = due == null ? "This plot is no longer booked by the customer, so leave the next payment empty."
                 : due.Plan.Count > 0 ? "This plot has a payment plan. Change the next date in the plan."
                 : form.NextDate < form.Date ? "The next payment due date is before the transaction date."
                 : DueLedger.SetNext(await Db.PlotSales.FirstAsync(s => s.Id == due.Line.SaleId), due.Line.Paid + form.Lines.Sum(l => l.TransactionType == Refund ? -l.Amount.Value : l.Amount.Value), form.NextDate, form.NextAmount);

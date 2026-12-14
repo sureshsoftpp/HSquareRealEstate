@@ -14,17 +14,17 @@
       <div class="col-md-4"><label asp-for="PlotNo" class="form-label">Plot No. <span class="text-danger">*</span></label><input asp-for="PlotNo" class="form-control" required /></div>
       <div class="col-md-4"><label asp-for="Cent" class="form-label">Cent</label><input asp-for="Cent" type="number" step="0.001" min="0" class="form-control" /><div class="form-text">Needed for cent-based pricing. 1 cent = 435.6 sq.ft.</div></div>
       <div class="col-md-4"><label asp-for="AreaSqFt" class="form-label">Plot Area (Sq.Ft.)</label><input asp-for="AreaSqFt" type="number" step="0.01" min="0" class="form-control" /><div class="form-text">Filled from Cent (or the other way round) when the other box is empty.</div></div>
-      <div class="col-md-4"><label asp-for="RatePerCent" class="form-label">Plot Rate per Cent (₹) – optional</label><input asp-for="RatePerCent" type="number" step="0.01" min="0" class="form-control" /><div class="form-text">A guide only. The selling rate is entered in Customer and Plot Mapping.</div></div>
+      <div class="col-md-4"><label asp-for="RatePerCent" class="form-label">Plot Rate per Cent (₹) – optional</label><input asp-for="RatePerCent" type="number" step="0.01" min="0" class="form-control" /><div class="form-text">A guide only. The selling rate is entered in Plot Booking.</div></div>
       <div class="col-md-4"><label asp-for="Status" class="form-label">Plot Status</label>
         @if (sale != null)
         {
             <input class="form-control" value="@sale.Status" readonly />
-            <div class="form-text">Allotted to <a asp-controller="Customers" asp-action="Details" asp-route-id="@sale.CustomerId">@sale.Customer.Name</a>. The status follows the mapping and receipts.</div>
+            <div class="form-text">Booked by <a asp-controller="Customers" asp-action="Details" asp-route-id="@sale.CustomerId">@sale.Customer.Name</a>. The status follows the booking and receipts.</div>
         }
         else
         {
             <select asp-for="Status" asp-items="@((SelectList)ViewBag.Statuses)" class="form-select"></select>
-            <div class="form-text">Changes to In Progress / Sold by itself when the plot is mapped to a customer.</div>
+            <div class="form-text">Changes to In Progress / Sold by itself when the plot is booked by a customer.</div>
         }
       </div>
     </div>

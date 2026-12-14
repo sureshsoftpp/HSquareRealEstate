@@ -62,7 +62,7 @@ public class SaleTotals
         var active = Lines.Where(l => l.Active).ToList();
         Actual = active.Sum(l => l.Actual);
         Paid = active.Sum(l => l.Paid);
-        Status = active.Count == 0 ? "Not Mapped" : active.All(l => l.Status == SalesLedger.Sold) ? SalesLedger.Sold : SalesLedger.InProgress;
+        Status = active.Count == 0 ? "Not Booked" : active.All(l => l.Status == SalesLedger.Sold) ? SalesLedger.Sold : SalesLedger.InProgress;
     }
     public List<SaleLine> Lines { get; }
     public decimal Actual { get; }

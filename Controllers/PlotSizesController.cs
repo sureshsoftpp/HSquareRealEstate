@@ -168,7 +168,7 @@ public class PlotSizesController : LayoutController
     {
         if (sale == null || (plot.Cent == cent && plot.AreaSqFt == area)) return null;
         if (sale.Locked && ((plot.Cent > 0 && plot.Cent != cent) || (plot.AreaSqFt > 0 && plot.AreaSqFt != area))) return "Sold or registered: the size cannot be changed.";
-        if (sale.CalculationType == PlotSale.CentBased && plot.Cent > 0 && plot.Cent != cent) return "Booked with a price per cent. Change the cent in Plot Master, and then check the price in Customer and Plot Mapping.";
+        if (sale.CalculationType == PlotSale.CentBased && plot.Cent > 0 && plot.Cent != cent) return "Booked with a price per cent. Change the cent in Plot Master, and then check the price in Plot Booking.";
         return null;
     }
 

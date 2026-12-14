@@ -21,7 +21,7 @@
         <tr>
             <th>Customer ID</th><th>Name</th><th>Mobile</th>
             @if (!broker) { <th>Plots</th><th class="text-end">Actual Amount (₹)</th><th class="text-end">Paid Amount (₹)</th><th class="text-end">Pending Amount (₹)</th><th>Sales Status</th> }
-            <th>Agent / Customer Type</th><th>Lead Source</th><th>Added By</th><th></th>
+            <th>Agent / Customer Type</th><th></th>
         </tr>
     </thead>
     <tbody>
@@ -39,8 +39,7 @@
                 <td class="text-end">@Fmt.Money(t.Pending)</td>
                 <td><span class="badge @Badge(t.Status)">@t.Status</span></td>
             }
-            <td>@(c.Broker?.Name ?? "Direct Customer")</td><td>@c.LeadSource</td><td>@c.CreatedBy</td>
-            <td class="text-nowrap">
+            <td>@(c.Broker?.Name ?? "Direct Customer")</td>            <td class="text-nowrap">
                 @if (!broker) { <a asp-action="Details" asp-route-id="@c.Id" class="btn btn-sm btn-outline-primary">View</a> }
                 <a asp-action="Edit" asp-route-id="@c.Id" class="btn btn-sm btn-outline-secondary">Edit</a>
                 @if (!broker)
@@ -60,7 +59,7 @@
             <td class="text-end">@Fmt.Money(Model.Sum(x => x.Totals.Actual))</td>
             <td class="text-end">@Fmt.Money(Model.Sum(x => x.Totals.Paid))</td>
             <td class="text-end">@Fmt.Money(Model.Sum(x => x.Totals.Pending))</td>
-            <td colspan="5"></td></tr></tfoot>
+            <td colspan="3"></td></tr></tfoot>
     }
 </table>
 </div>

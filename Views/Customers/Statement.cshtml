@@ -22,7 +22,7 @@
 <partial name="_PrintActions" model="@(new PrintActions { Title = "Statement " + c.Name, FileName = $"Statement {c.Name} {today:dd-MMM-yyyy}", Customer = c, Message = message, BackUrl = Url.Action("Details", new { id = c.Id }) })" />
 @if (noAmount.Any())
 {
-    <div class="alert alert-warning py-2 no-print">Plot @string.Join(", ", noAmount) has no sale amount, so the balance is not correct yet. Enter it in Customer and Plot Mapping before giving this statement.</div>
+    <div class="alert alert-warning py-2 no-print">Plot @string.Join(", ", noAmount) has no sale amount, so the balance is not correct yet. Enter it in Plot Booking before giving this statement.</div>
 }
 
 <div class="print-doc" id="statement">

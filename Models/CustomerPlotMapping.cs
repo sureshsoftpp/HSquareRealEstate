@@ -24,7 +24,7 @@ public class CustomerPlotMapping : IEntity
     /// <summary>The website enquiry this booking came from. A plain value without a foreign key, like the layout and plot of <see cref="Enquiry"/>.</summary>
     public int? EnquiryId { get; set; }
 
-    [NotMapped] public string Code => $"MAP{Id:000}";
+    [NotMapped] public string Code => $"BOOK{Id:000}";
 
     public PropertyLayout Layout { get; set; }
     public Customer Customer { get; set; }
