@@ -30,6 +30,9 @@ public static class Lists
     public static readonly string[] CustomerTxnTypes = new[] { "Booking Advance", "Installment", "Final Payment", "Refund", "Other" };
     // Suggestions only: any other reason can be typed.
     public static readonly string[] CancelReasons = new[] { "Customer changed their mind", "Customer could not pay", "Bank loan not approved", "Changed to another plot", "Payment overdue", "Booked by mistake" };
+    // How a direct customer came to us. A customer of an agent has none. "Website" is set by Convert to booking.
+    public const string Website = "Website";
+    public static readonly string[] LeadSources = new[] { Website, "Facebook / Instagram", "Google", "WhatsApp", "Newspaper", "Site Board / Banner", "Friend / Relative", "Walk-in", "Other" };
     public static readonly string[] IdProofTypes = new[] { "Aadhaar", "PAN", "Passport", "Voter ID", "Driving License", "Other" };
     public static readonly string[] Facings = new[] { "East", "West", "North", "South", "North-East", "North-West", "South-East", "South-West" };
     public static readonly string[] PlotTypes = new[] { "Residential", "Commercial", "Corner", "Other" };

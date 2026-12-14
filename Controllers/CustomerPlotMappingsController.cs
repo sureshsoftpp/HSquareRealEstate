@@ -333,7 +333,7 @@ public class CustomerPlotMappingsController : LayoutController
         return new Customer
         {
             CustomerCode = $"CUST{(all.Count == 0 ? 0 : all.Max(c => c.Id)) + 1:000}", Name = n.Name?.Trim(), Mobile = n.Mobile?.Trim(), Address = n.Address?.Trim(), BrokerId = n.BrokerId,
-            LeadSource = "Website", Notes = string.IsNullOrWhiteSpace(e.Email) ? null : "Email: " + e.Email.Trim(), CreatedBy = User.Identity?.Name, CreatedOn = DateTime.Now
+            LeadSource = n.BrokerId == null ? Lists.Website : null, Notes = string.IsNullOrWhiteSpace(e.Email) ? null : "Email: " + e.Email.Trim(), CreatedBy = User.Identity?.Name, CreatedOn = DateTime.Now
         };
     }
 

@@ -17,6 +17,7 @@ public class PropertyLayout : IEntity
     public string OwnerName { get; set; }
     [StringLength(100)]
     public string OwnerContact { get; set; }
+    /// <summary>In cent (100 cent = 1 acre).</summary>
     [Column(TypeName = "decimal(18,2)")]
     public decimal? TotalLandArea { get; set; }
     [Column(TypeName = "decimal(18,2)")]

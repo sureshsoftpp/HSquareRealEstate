@@ -25,6 +25,7 @@ public class Customer : IEntity
     public string IdProofType { get; set; }
     [StringLength(100)]
     public string IdProof { get; set; }
+    /// <summary>One of Lists.LeadSources. Direct customers only: empty when there is an agent.</summary>
     [StringLength(100)]
     public string LeadSource { get; set; }
     [StringLength(500)]

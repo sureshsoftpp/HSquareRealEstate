@@ -9,13 +9,13 @@
     <div class="alert alert-info py-2 small">Customers are common to all layouts, so enter each customer only once.@(User.IsInRole(Roles.Broker) ? "" : " Plots are allotted in Customer and Plot Mapping.")</div>
     <div class="row g-3">
       <div class="col-md-4"><label asp-for="CustomerCode" class="form-label">Customer ID (auto if blank)</label><input asp-for="CustomerCode" class="form-control" /><span asp-validation-for="CustomerCode" class="text-danger small"></span></div>
-      @if (!User.IsInRole(Roles.Broker)) { <div class="col-md-4"><label asp-for="BrokerId" class="form-label">Agent (leave blank for Direct Customer)</label><select asp-for="BrokerId" asp-items="@((SelectList)ViewBag.Brokers)" class="form-select"><option value="">Direct Customer</option></select></div> }
+      @if (!User.IsInRole(Roles.Broker)) { <div class="col-md-4"><label asp-for="BrokerId" class="form-label">Agent (leave blank for Direct Customer)</label><select asp-for="BrokerId" asp-items="@((SelectList)ViewBag.Brokers)" class="form-select"><option value="">Direct Customer</option></select></div>
+      <div class="col-md-4" id="leadSourceBox"><label asp-for="LeadSource" class="form-label">Lead Source</label><select asp-for="LeadSource" asp-items="@(new SelectList(Lists.LeadSources.Append(Model.LeadSource).Where(s => !string.IsNullOrEmpty(s)).Distinct()))" class="form-select"><option value="">-- select --</option></select><div class="form-text">How this direct customer came to know about us.</div></div> }
       <div class="col-md-4"><label asp-for="Name" class="form-label">Customer Name <span class="text-danger">*</span></label><input asp-for="Name" class="form-control" required /><span asp-validation-for="Name" class="text-danger small"></span></div>
       <div class="col-md-4"><label asp-for="Mobile" class="form-label">Mobile No. <span class="text-danger">*</span></label><input asp-for="Mobile" type="tel" class="form-control" required /><span asp-validation-for="Mobile" class="text-danger small"></span></div>
       <div class="col-md-8"><label asp-for="Address" class="form-label">Address</label><textarea asp-for="Address" class="form-control" rows="2"></textarea><span asp-validation-for="Address" class="text-danger small"></span></div>
       <div class="col-md-4"><label asp-for="IdProofType" class="form-label">ID Proof Type</label><select asp-for="IdProofType" asp-items="@(new SelectList(Lists.IdProofTypes))" class="form-select"><option value="">-- select --</option></select><span asp-validation-for="IdProofType" class="text-danger small"></span></div>
       <div class="col-md-4"><label asp-for="IdProof" class="form-label">ID Proof</label><input asp-for="IdProof" class="form-control" /><span asp-validation-for="IdProof" class="text-danger small"></span></div>
-      <div class="col-md-4"><label asp-for="LeadSource" class="form-label">Lead Source</label><input asp-for="LeadSource" class="form-control" /><span asp-validation-for="LeadSource" class="text-danger small"></span></div>
       <div class="col-md-8"><label asp-for="Notes" class="form-label">Notes</label><textarea asp-for="Notes" class="form-control" rows="2"></textarea><span asp-validation-for="Notes" class="text-danger small"></span></div>
     </div>
     <div class="mt-4">
@@ -23,3 +23,12 @@
         <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
     </div>
 </form>
+<script>
+(function () {
+    // Lead source is only for direct customers. Hidden = not sent, so it is saved empty.
+    var agent = document.getElementById('BrokerId'), box = document.getElementById('leadSourceBox');
+    if (!agent) return;
+    function show() { box.hidden = document.getElementById('LeadSource').disabled = agent.value !== ''; }
+    agent.addEventListener('change', show); show();
+})();
+</script>

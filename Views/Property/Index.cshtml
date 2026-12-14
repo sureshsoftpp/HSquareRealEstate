@@ -6,7 +6,7 @@
 </div>
 <div class="card shadow-sm"><div class="table-responsive">
 <table class="table table-hover align-middle mb-0">
-    <thead class="table-dark"><tr><th>ID</th><th>Layout</th><th>Location</th><th>Owner</th><th class="text-end">Plots</th><th>Available</th><th>Advance / Booked</th><th>In Progress</th><th>Sold</th><th>Status</th><th>Website</th><th>Active</th><th></th></tr></thead>
+    <thead class="table-dark"><tr><th>ID</th><th>Layout</th><th>Location</th><th>Owner</th><th class="text-end">Land (Cent)</th><th class="text-end">Plots</th><th>Available</th><th>Advance / Booked</th><th>In Progress</th><th>Sold</th><th>Status</th><th>Website</th><th>Active</th><th></th></tr></thead>
     <tbody>
     @foreach (var x in Model)
     {
@@ -14,6 +14,7 @@
         int C(string g) => plots.Count(p => Lists.PlotGroup(p.Status) == g);
         <tr>
             <td>@x.Id</td><td class="fw-semibold">@x.Name</td><td>@x.Location @if (x.MapLocation != null) { <a href="@HSquare.Web.Data.GoogleMap.OpenUrl(x.MapLocation)" target="_blank" rel="noopener" title="Open in Google Maps" aria-label="Open @x.Name in Google Maps"><i class="bi bi-geo-alt-fill"></i></a> }</td><td>@x.OwnerName</td>
+            <td class="text-end">@x.TotalLandArea?.ToString("0.##")</td>
             <td class="text-end">@plots.Count</td>
             <td><span class="badge" style="background:#16a34a">@C("Available")</span></td>
             <td><span class="badge" style="background:#d97706">@C("Advance / Booked")</span></td>

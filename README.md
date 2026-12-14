@@ -77,8 +77,9 @@ Income = customer receipts (refunds negative); Expense = expenses + owner paymen
 Without filters the totals equal those of *Partnership*. Borrowed money and its return are neither income nor expense.
 
 ## Customers, plots and payments
-* **Customer Master** and **Agent Master** are common to all layouts. A customer without an agent is a *Direct Customer*.
+* **Customer Master** and **Agent Master** are common to all layouts. A customer without an agent is a *Direct Customer*; only then a *Lead Source* can be selected (the list is `Lists.LeadSources`).
   Customer Master shows Actual, Paid, Pending and Sales Status for the selected layout.
+* **Layout Master**: *Total Land Area* is in cent (100 cent = 1 acre); the form shows the same area in acre.
 * **Plot Master** belongs to the selected layout. *Cent* drives cent-based pricing; *Plot Rate per Cent* is only an optional guide.
 * **Customer and Plot Mapping** allots one or more plots of the selected layout to a customer. Each plot is priced either
   *Cent-Based* (Cent × rate per cent) or *Fixed Amount*.

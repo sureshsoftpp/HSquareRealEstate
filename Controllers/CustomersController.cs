@@ -103,6 +103,7 @@ public class CustomersController : CrudController<Customer>
         m.Name = m.Name.Trim();
         m.Mobile = m.Mobile?.Trim();
         if (IsBroker) m.BrokerId = OwnBrokerId;
+        if (m.BrokerId != null || string.IsNullOrWhiteSpace(m.LeadSource)) m.LeadSource = null;   // the agent is the source
         if (string.IsNullOrWhiteSpace(m.CustomerCode)) m.CustomerCode = await NextCode("CUST");
 
         if (m.Id == 0)
