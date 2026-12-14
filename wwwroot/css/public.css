@@ -7,9 +7,9 @@
 .pub-text { max-width: 68ch; white-space: pre-line; }
 
 .pub-nav { background: #fff; border-bottom: 3px solid var(--brand); }
-.pub-nav .navbar-brand { font-weight: 700; color: var(--brand-dark); }
-.pub-nav .navbar-brand img { height: 42px; width: auto; }
-@media (max-width: 399.98px) { .pub-nav .navbar-brand { font-size: 1.05rem; margin-right: 0; } .pub-nav .navbar-brand img { height: 38px; } }   /* logo, name and menu button on one row */
+.pub-nav .navbar-brand { padding: 0; }
+.pub-nav .navbar-brand img { display: block; height: 64px; width: auto; margin-left: -7px; }   /* the picture has an empty edge on the left */
+@media (max-width: 575.98px) { .pub-nav .navbar-brand { margin-right: 0; } .pub-nav .navbar-brand img { height: 56px; } }
 .pub-footer a { overflow-wrap: anywhere; }
 .pub-nav .nav-link { color: #33475b; font-weight: 500; padding: .6rem .9rem; }
 .pub-nav .nav-link:hover { color: var(--brand); }

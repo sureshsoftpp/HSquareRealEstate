@@ -36,10 +36,8 @@
 <header class="app-header">
   <div class="container-fluid d-flex align-items-center justify-content-between py-2 gap-3">
     @if (showSidebar) { <button type="button" id="menuToggle" class="btn d-none d-lg-inline-block no-print" aria-controls="sidebar"><i class="bi bi-list"></i></button> }
-    <a class="brand d-flex align-items-center gap-2 text-decoration-none me-auto" asp-controller="Home" asp-action="Index">
-      <img src="@Site.LogoMarkUrl" alt="@companyName logo" />
-      <div><div class="name">@companyName</div><div class="tag">@(isBroker ? "Agent Portal" : "Layout Sales Manager")</div></div>
-    </a>
+    @* The full logo has the company name in it. On a phone with a layout name in this bar only the pin fits. *@
+    <a class="brand me-auto" asp-controller="Home" asp-action="Index"><img class="logo-full" src="@Site.LogoUrl" alt="@companyName" /><img class="logo-mark" src="@Site.LogoMarkUrl" alt="@companyName" /></a>
     <div class="d-flex align-items-center gap-2">
       @* The public website, in a new tab so that unsaved work stays open. On small screens the link is in the user menu. *@
       <a class="site-link no-print" asp-controller="Site" asp-action="Index" target="_blank"><i class="bi bi-globe"></i> Customer Portal</a>

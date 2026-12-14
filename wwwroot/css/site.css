@@ -3,25 +3,21 @@ body { background: #f4f6fa; }
 
 /* Header with company logo */
 .app-header { background: #fff; border-bottom: 3px solid var(--brand); position: sticky; top: 0; z-index: 1030; }
-.app-header .brand img { height: 46px; width: auto; }
-.app-header .brand .name { font-weight: 700; color: var(--brand-dark); font-size: 1.15rem; line-height: 1.1; }
-.app-header .brand .tag { font-size: .75rem; color: #6c757d; }
+.app-header .brand img { height: 56px; width: auto; }
+.app-header .brand .logo-full { display: block; } .app-header .brand .logo-mark { display: none; }
 .layout-pill { background: #eef4fb; color: var(--brand-dark); border: 1px solid #cfe0f3; border-radius: 20px; padding: .25rem .75rem; font-size: .85rem; }
 /* Phone: one row that fits the screen. Long names are cut with "…" and the user name is inside the user menu. */
 @media (max-width: 767.98px) {
   .app-header .container-fluid { gap: .5rem !important; }
   .app-header .container-fluid > div { flex-shrink: 0; }
-  .app-header .brand { min-width: 0; }
-  .app-header .brand img { height: 36px; flex-shrink: 0; }
-  .app-header .brand > div { min-width: 0; }
-  .app-header .brand .name { font-size: .95rem; }
-  .app-header .brand .tag { display: none; }
+  .app-header .brand { flex-shrink: 0; }
+  .app-header .brand img { height: 48px; }
   .layout-pill { display: inline-flex; align-items: center; gap: .25rem; padding: .25rem .6rem; }
   .layout-pill .pill-name { max-width: 24vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 @media (max-width: 575.98px) {
-  .app-header:has(.layout-pill) .brand .name { display: none; }   /* only the logo, so the layout name can be read */
-  .layout-pill .pill-name { max-width: calc(100vw - 230px); }
+  .app-header:has(.layout-pill) .brand .logo-full { display: none; }   /* only the pin, so the layout name can be read */
+  .app-header:has(.layout-pill) .brand .logo-mark { display: block; height: 44px; }
 }
 
 /* Sidebar navigation */

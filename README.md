@@ -44,8 +44,8 @@ The site address (`/`) is open to everyone, without login. Staff and agents sign
 
 ## Company logo
 Three pictures in `wwwroot/images`. To change the logo, replace the files:
-* `logo.svg`: the full logo with the company name in it. Login page, receipt and customer statement; the name is not printed again next to it.
-* `logo-mark.svg`: only the pin. Top of every page and the plan print page; the name next to it comes from Company Info.
+* `logo.svg`: the full logo with the company name in it. Public website, staff and agent pages, login page, receipt and customer statement; the name is not printed again next to it.
+* `logo-mark.svg`: only the pin. Staff pages on a phone, and the plan print page with the name from Company Info next to it.
 * `logo-icon.svg`: the browser tab.
 
 To use files with other names, set `Company:LogoUrl`, `Company:LogoMarkUrl` and `Company:LogoIconUrl` in `appsettings.json` (e.g. `/images/company-logo.png`).

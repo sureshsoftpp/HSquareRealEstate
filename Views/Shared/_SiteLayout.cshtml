@@ -21,7 +21,7 @@
 <body class="pub">
 <nav class="navbar navbar-expand-lg pub-nav sticky-top">
     <div class="container">
-        <a class="navbar-brand d-flex align-items-center gap-2" asp-controller="Site" asp-action="Index"><img src="@Site.LogoMarkUrl" alt="" /> <span>@Site.Name</span></a>
+        <a class="navbar-brand" asp-controller="Site" asp-action="Index"><img src="@Site.LogoUrl" alt="@Site.Name" /></a>
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#pubMenu" aria-controls="pubMenu" aria-expanded="false" aria-label="Menu"><span class="navbar-toggler-icon"></span></button>
         <div class="collapse navbar-collapse" id="pubMenu">
             <ul class="navbar-nav ms-auto align-items-lg-center">
@@ -53,7 +53,7 @@
                 @if (Site.Phone != null) { <a href="tel:@Site.Phone.Replace(" ", "")"><i class="bi bi-telephone"></i> @Site.Phone</a> }
                 @if (Site.Email != null) { <a href="mailto:@Site.Email"><i class="bi bi-envelope"></i> @Site.Email</a> }
                 @if (chat != null) { <a href="@chat" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i> WhatsApp</a> }
-                @if (signedIn) { <a asp-controller="Home" asp-action="Index"><i class="bi bi-speedometer2"></i> Open dashboard</a> }
+                @if (signedIn) { <a asp-controller="Home" asp-action="Index"><i class="bi bi-speedometer2"></i> @(User.IsInRole(Roles.Broker) ? "Agent Portal" : "Admin Portal")</a> }
                 else { <a asp-controller="Account" asp-action="Login"><i class="bi bi-lock"></i> Staff / agent login</a> }
             </div>
         </div>

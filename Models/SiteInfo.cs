@@ -36,9 +36,9 @@ public class SiteInfo
 
     public string Name => Company.Name;
     // The logo addresses have a version number that changes with the file, so a browser never shows an old logo.
-    /// <summary>The full logo with the company name in it: login page, receipt and statement.</summary>
+    /// <summary>The full logo with the company name in it: all pages, receipt and statement.</summary>
     public string LogoUrl { get; }
-    /// <summary>The logo without the name, for places that show the name next to it.</summary>
+    /// <summary>The logo without the name, for the plan print page and the staff pages on a phone.</summary>
     public string LogoMarkUrl { get; }
     /// <summary>The picture on the browser tab.</summary>
     public string LogoIconUrl { get; }

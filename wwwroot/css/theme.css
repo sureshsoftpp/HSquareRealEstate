@@ -4,7 +4,7 @@
   /* the greens of the public website: the light one of its "Ongoing" label, the strong one of its WhatsApp button */
   --deep: #0b4a26; --brand: #107a41; --brand-dark: #0b4a26; --accent: #f2a900; --light: #dcf5e5;
   --ink: #1b2a21; --soft: #56655c; --line: #d5e0d9; --ground: #f5f9f6; --tint: #dcf5e5; --head: #e6f6ec; --head-line: #c4e2cf;
-  --header-h: 62px; --sidebar-w: 236px;
+  --header-h: 73px; --sidebar-w: 236px;
   --bs-body-font-family: "Anek Latin Variable", "Segoe UI", system-ui, sans-serif;
   --bs-body-color: var(--ink); --bs-body-color-rgb: 27, 42, 33;
   --bs-secondary-color: var(--soft);
@@ -23,10 +23,7 @@ a { text-underline-offset: 3px; text-decoration-color: rgba(16, 122, 65, .4); }
 
 /* Top bar */
 .app-header { background: var(--light); border-bottom: 1px solid #b5dec5; }
-.app-header .container-fluid { min-height: calc(var(--header-h) - 1px); }
-.app-header .brand img { height: 42px; }
-.app-header .brand .name { color: var(--deep); font-weight: 650; }
-.app-header .brand .tag { color: #3f6650; }
+@media (min-width: 992px) { .app-header .container-fluid { min-height: calc(var(--header-h) - 1px); } }   /* the side menu starts below it */
 .app-header .btn, .layout-pill { background: #fff; border: 1px solid #a5d3b7; color: var(--deep); border-radius: 8px; font-size: .9rem; padding: .35rem .75rem; }
 .app-header .btn:hover, .app-header .btn.show, .layout-pill:hover { background: #f1fbf5; border-color: var(--brand); color: var(--deep); }
 .app-header .badge { background: var(--light) !important; color: var(--deep) !important; }
@@ -34,7 +31,7 @@ a { text-underline-offset: 3px; text-decoration-color: rgba(16, 122, 65, .4); }
 .site-link { color: var(--deep); text-decoration: none; font-weight: 550; padding: .35rem .6rem; border-radius: 8px; white-space: nowrap; }
 .site-link:hover { background: #c6ebd3; color: var(--deep); }
 @media (max-width: 991.98px) { .site-link { display: none; } }   /* there the link is in the user menu */
-@media (max-width: 575.98px) { .app-header .brand img { height: 38px; } .app-header .btn, .layout-pill { padding: .35rem .6rem; } .layout-pill .pill-name { max-width: calc(100vw - 240px); } }
+@media (max-width: 575.98px) { .app-header .btn, .layout-pill { padding: .35rem .6rem; } .layout-pill .pill-name { max-width: calc(100vw - 246px); } }
 
 /* Menu */
 .app-sidebar { background: #e6f7ec; border-right: 1px solid #b5dec5; min-height: 0; padding-bottom: 1rem; }
@@ -128,7 +125,7 @@ main .nav-tabs .nav-link.active { color: var(--deep); border-bottom-color: var(-
 .print-doc { font-family: "Segoe UI", system-ui, sans-serif; font-variant-numeric: normal; }
 .app-main .print-doc .table > :not(caption) > * > * { padding: 5px 8px; }
 
-@media print { body { background: #fff; } .app-header .brand .name { color: #000; } .app-header { background: #fff; } .app-main .table-responsive { border: 0; overflow: visible; } .app-sidebar { display: none !important; } }
+@media print { body { background: #fff; } .app-header { background: #fff; } .app-main .table-responsive { border: 0; overflow: visible; } .app-sidebar { display: none !important; } }
 
 /* Login */
 .login { min-height: 100vh; margin: 0; display: flex; align-items: center; background: #123a58 url(../images/hero-layout.svg) bottom center / auto 62vh no-repeat; }
