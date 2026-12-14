@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using HSquare.Web.Data;
 using HSquare.Web.Models;
 using Microsoft.AspNetCore.Mvc;
@@ -145,9 +146,12 @@ public abstract class CrudController<T> : Controller where T : class, IEntity, n
         }
     }
 
-    protected async Task<string> NextCode(string prefix)
+    /// <summary>The automatic ID (CUST001, EXP001). It is given once and never changes, so what the form sends is not used.</summary>
+    protected async Task<string> AutoCode(string prefix, int id, Expression<Func<T, string>> code)
     {
-        var next = (await Set.MaxAsync(x => (int?)x.Id) ?? 0) + 1;
-        return $"{prefix}{next:000}";
+        var saved = id == 0 ? null : await Set.AsNoTracking().Where(x => x.Id == id).Select(code).FirstOrDefaultAsync();
+        if (!string.IsNullOrWhiteSpace(saved)) return saved;
+        var number = id != 0 ? id : (await Set.MaxAsync(x => (int?)x.Id) ?? 0) + 1;
+        return $"{prefix}{number:000}";
     }
 }

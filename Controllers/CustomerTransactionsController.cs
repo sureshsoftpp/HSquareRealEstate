@@ -139,7 +139,7 @@ public class CustomerTransactionsController : LayoutController
             {
                 var t = existing ?? new CustomerTransaction { LayoutId = LayoutId };
                 t.Date = form.Date; t.CustomerId = form.CustomerId; t.PlotId = form.PlotId;
-                t.ReceiptCode = !string.IsNullOrWhiteSpace(line.ReceiptCode) ? line.ReceiptCode.Trim() : existing?.ReceiptCode ?? $"RCP{next++:000}";
+                if (string.IsNullOrWhiteSpace(t.ReceiptCode)) t.ReceiptCode = $"RCP{(existing != null ? existing.Id : next++):000}";   // automatic, never taken from the form
                 t.TransactionType = line.TransactionType; t.PaymentMode = line.PaymentMode; t.ReferenceUtr = line.ReferenceUtr;
                 t.Amount = line.TransactionType == Refund ? -line.Amount.Value : line.Amount.Value;   // refunds are stored negative
                 t.ReceivedBy = !string.IsNullOrWhiteSpace(line.ReceivedBy) ? line.ReceivedBy : await PartnerLedger.NameAsync(Db, line.PartnerId);

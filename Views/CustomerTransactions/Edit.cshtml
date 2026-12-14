@@ -39,7 +39,7 @@
             @if (isNew) { <button type="button" class="btn btn-sm btn-outline-primary" id="lineAdd"><i class="bi bi-plus-lg"></i> Add payment</button> }</div>
         <div class="table-responsive">
         <table class="table table-sm align-middle detail-table mb-0">
-            <thead class="table-dark"><tr><th>Receipt ID (auto if blank)</th><th>Type</th><th>Payment Mode</th><th>Reference / UTR</th><th>Amount (₹)</th>@if (partners.Any()) { <th title="A partner who keeps the money, or the joint fund">Kept by</th> }<th>Received By</th><th>Remarks</th><th></th></tr></thead>
+            <thead class="table-dark"><tr><th>Receipt ID</th><th>Type</th><th>Payment Mode</th><th>Reference / UTR</th><th>Amount (₹)</th>@if (partners.Any()) { <th title="A partner who keeps the money, or the joint fund">Kept by</th> }<th>Received By</th><th>Remarks</th><th></th></tr></thead>
             <tbody id="lines"></tbody>
             <tfoot class="table-light fw-bold">
                 <tr><td colspan="4" class="text-end">This entry (refunds deducted)</td><td class="text-end" id="sumEntry"></td><td colspan="@tail"></td></tr>
@@ -69,7 +69,7 @@
 
 <template id="lineTpl">
     <tr>
-        <td><input data-f="ReceiptCode" maxlength="100" class="form-control form-control-sm" aria-label="Receipt ID" /></td>
+        <td><input data-f="ReceiptCode" readonly placeholder="Automatic" class="form-control form-control-sm bg-body-secondary" aria-label="Receipt ID" /></td>
         <td><select data-f="TransactionType" class="form-select form-select-sm" aria-label="Type"><option value="">-- select --</option>@foreach (var x in Lists.CustomerTxnTypes) { <option>@x</option> }</select></td>
         <td><select data-f="PaymentMode" class="form-select form-select-sm" aria-label="Payment mode"><option value="">-- select --</option>@foreach (var x in Lists.PaymentModes) { <option>@x</option> }</select></td>
         <td><input data-f="ReferenceUtr" maxlength="100" class="form-control form-control-sm" aria-label="Reference / UTR" /></td>

@@ -31,7 +31,7 @@ public class ExpensesController : CrudController<Expense>
     protected override async Task BeforeSave(Expense m)
     {
         if (SelectedLayoutId.HasValue) m.LayoutId = SelectedLayoutId.Value;
-        if (string.IsNullOrWhiteSpace(m.ExpenseCode)) m.ExpenseCode = await NextCode("EXP");
+        m.ExpenseCode = await AutoCode("EXP", m.Id, e => e.ExpenseCode);
         if (string.IsNullOrWhiteSpace(m.PaidBy)) m.PaidBy = await PartnerLedger.NameAsync(Db, m.PartnerId);
     }
 }

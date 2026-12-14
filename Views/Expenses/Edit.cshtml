@@ -7,7 +7,7 @@
     <div asp-validation-summary="All" class="text-danger"></div>
     <input type="hidden" asp-for="Id" />
     <div class="row g-3">
-      <div class="col-md-4"><label asp-for="ExpenseCode" class="form-label">Expense ID (auto if blank)</label><input asp-for="ExpenseCode" class="form-control" /><span asp-validation-for="ExpenseCode" class="text-danger small"></span></div>
+      <div class="col-md-4"><label asp-for="ExpenseCode" class="form-label">Expense ID</label><input asp-for="ExpenseCode" readonly placeholder="Automatic" class="form-control bg-body-secondary" /><span asp-validation-for="ExpenseCode" class="text-danger small"></span></div>
       <div class="col-md-4"><label asp-for="Date" class="form-label">Date</label><input asp-for="Date" type="date" class="form-control" /><span asp-validation-for="Date" class="text-danger small"></span></div>
       <div class="col-md-4"><label asp-for="LayoutName" class="form-label">Layout Name</label><input asp-for="LayoutName" class="form-control" /><span asp-validation-for="LayoutName" class="text-danger small"></span></div>
       <div class="col-md-8"><label asp-for="Description" class="form-label">Description</label><textarea asp-for="Description" class="form-control" rows="2"></textarea><span asp-validation-for="Description" class="text-danger small"></span></div>
