@@ -47,6 +47,10 @@ The logo shown at the top of every page (and on the login page / browser tab) is
 Replace that file with your own logo, or put your file (e.g. `wwwroot/images/company-logo.png`) and set
 `Company:LogoUrl` to `/images/company-logo.png`. The name next to it comes from Company Info.
 
+## Colours and look
+Staff pages, agent pages and the login page: `wwwroot/css/theme.css` (colours are at the top of the file), loaded after `site.css`. The public website uses `site.css` and `public.css` only.
+The links of the website menu are also at the top of the staff and agent pages, next to the user name (on small screens inside the user menu). They open in a new tab.
+
 ## Dashboard
 After login, Admin / Accountant always start on the Layout Selection page; the menu appears once a layout is open.
 Open Layout on that page shows the selected layout's dashboard: plot counts for **Available**, **Advance / Booked** (reserved by hand),
