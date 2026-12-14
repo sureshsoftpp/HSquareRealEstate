@@ -11,6 +11,8 @@
     var ctrl = ViewContext.RouteData.Values["controller"]?.ToString();
     var act = ViewContext.RouteData.Values["action"]?.ToString();
     string Active(string c, string a = null) => (string.Equals(c, ctrl, StringComparison.OrdinalIgnoreCase) && (a == null || string.Equals(a, act, StringComparison.OrdinalIgnoreCase))) ? "active" : "";
+    var userName = User.FindFirst("FullName")?.Value ?? User.Identity?.Name;
+    var roleName = Roles.Label(User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value);
     var layoutName = Context.Session.GetString("LayoutName");
     // Admin / Accountant: the menu appears only once a layout has been selected (and not on the selection page itself).
     var selecting = string.Equals(ctrl, "Layouts", StringComparison.OrdinalIgnoreCase);
@@ -38,7 +40,7 @@
     <div class="d-flex align-items-center gap-2">
       @if (layoutName != null && isFinance)
       {
-        <a asp-controller="Layouts" asp-action="Select" class="layout-pill text-decoration-none no-print" title="Switch layout"><i class="bi bi-geo-alt-fill"></i> @layoutName <i class="bi bi-arrow-left-right ms-1"></i></a>
+        <a asp-controller="Layouts" asp-action="Select" class="layout-pill text-decoration-none no-print" title="Switch layout: @layoutName"><i class="bi bi-geo-alt-fill"></i> <span class="pill-name">@layoutName</span> <i class="bi bi-arrow-left-right ms-1"></i></a>
       }
       else if (isFinance && !selecting)
       {
@@ -47,14 +49,15 @@
       @if (User.Identity?.IsAuthenticated == true)
       {
         <div class="dropdown no-print">
-          <button class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown"><i class="bi bi-person-circle"></i> @(User.FindFirst("FullName")?.Value ?? User.Identity.Name) <span class="badge text-bg-light">@Roles.Label(User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value)</span></button>
+          <button class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-label="User menu: @userName"><i class="bi bi-person-circle"></i> <span class="d-none d-md-inline">@userName <span class="badge text-bg-light">@roleName</span></span></button>
           <ul class="dropdown-menu dropdown-menu-end">
+            <li class="d-md-none"><span class="dropdown-item-text small text-muted">@userName (@roleName)</span></li>
             <li><a class="dropdown-item" asp-controller="Site" asp-action="Index" target="_blank"><i class="bi bi-globe"></i> View website</a></li>
             <li><a class="dropdown-item" asp-controller="Account" asp-action="ChangePassword"><i class="bi bi-key"></i> Change password</a></li>
             <li><form asp-controller="Account" asp-action="Logout" method="post"><button type="submit" class="dropdown-item"><i class="bi bi-box-arrow-right"></i> Logout</button></form></li>
           </ul>
         </div>
-        @if (showSidebar) { <button class="btn btn-sm btn-outline-primary d-lg-none no-print" type="button" data-bs-toggle="collapse" data-bs-target="#sidebar"><i class="bi bi-list"></i></button> }
+        @if (showSidebar) { <button class="btn btn-sm btn-outline-primary d-lg-none no-print" type="button" data-bs-toggle="collapse" data-bs-target="#sidebar" aria-label="Menu"><i class="bi bi-list"></i></button> }
       }
     </div>
   </div>
