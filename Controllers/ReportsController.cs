@@ -124,7 +124,7 @@ public class ReportsController : Controller
                 });
         }
 
-        // Expenses (not shown when filtering by a customer). Without filters the totals are those of Partnership (PartnerLedger).
+        // Expenses (not shown when filtering by a customer). Without filters the totals are those of Partners (PartnerLedger).
         if (f.Type != "Income" && !f.CustomerId.HasValue)
         {
             var q = _db.Expenses.AsNoTracking().Where(e => e.LayoutId == layoutId).AsQueryable();

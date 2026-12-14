@@ -1,5 +1,22 @@
 @using HSquare.Web.Data
 @model List<CommissionRow>
-@{ ViewData["Title"] = "My Commission"; }
+@{
+    ViewData["Title"] = "My Commission";
+    var payments = (List<BrokerCommissionPayment>)ViewBag.Payments;
+}
 <h4 class="mb-3">My Commission</h4>
 <partial name="_CommissionTable" model="Model" />
+
+<h5 class="mt-4">Payments received</h5>
+<div class="table-responsive">
+<table class="table table-sm table-striped align-middle" id="payments">
+    <thead class="table-dark"><tr><th>Date</th><th>Customer</th><th>Plot</th><th class="text-end">Amount (₹)</th><th>Mode</th><th>Reference</th><th>Remarks</th></tr></thead>
+    <tbody>
+    @foreach (var p in payments)
+    {
+        <tr><td class="text-nowrap">@Fmt.Date(p.Date)</td><td>@p.BrokerCommission.Customer.Name</td><td>@(p.BrokerCommission.Plot?.Label ?? "All plots")</td><td class="text-end">@Fmt.Money(p.Amount)</td><td>@p.PaymentMode</td><td>@p.Reference</td><td>@p.Remarks</td></tr>
+    }
+    @if (payments.Count == 0) { <tr><td colspan="7" class="text-muted">No payment yet.</td></tr> }
+    </tbody>
+</table>
+</div>

@@ -74,7 +74,7 @@ All except Income & Expense are plain tables defined in `Data/ReportData.cs`; th
 Filters: date range, type (income/expense), category, payment mode, customer, free-text search, and an option to leave out owner (land) payments.
 Shows totals, by-category and by-month summaries and full detail. Export: **CSV, Excel (.xls), standalone HTML, Print/PDF** – all honour the current filters.
 Income = customer receipts (refunds negative); Expense = expenses + owner payments + agent commission paid + extra paid to fund providers.
-Without filters the totals equal those of *Partnership*. Borrowed money and its return are neither income nor expense.
+Without filters the totals equal those of *Partners*. Borrowed money and its return are neither income nor expense.
 
 ## Customers, plots and payments
 * **Customer Master** and **Agent Master** are common to all layouts. A customer without an agent is a *Direct Customer*; only then a *Lead Source* can be selected (the list is `Lists.LeadSources`).
@@ -111,7 +111,7 @@ Without filters the totals equal those of *Partnership*. Borrowed money and its 
 * **One plot = one active customer**: checked on save, and enforced by the unique index `UX_PlotSale_ActivePlotId`, so it also holds when two people save at the same moment: the first one gets the plot.
   Plot Master refuses a plot number that already exists in the same layout and block, so one plot cannot be entered (and booked) twice.
 * A plot without receipts or commission can be removed from a mapping. Otherwise use *Cancel booking*.
-* **Booking Cancellation**: date, reason, cancellation charge (the part of the money you keep) and an optional date for the refund. The plot becomes
+* **Cancellation & Refunds** is one page with three tabs: *Cancelled bookings*, *To refund* and *Refunds paid*. A cancellation has a date, reason, cancellation charge (the part of the money you keep) and an optional date for the refund. The plot becomes
   *Available* again and all receipts are kept. *Bring the booking back* undoes a mistake while no refund was paid and the plot is still free.
 * **Refunds**: what is still to be returned for cancelled bookings (received − charge − refunded) and every refund paid. A refund can be paid in parts and cannot be more than what is due.
   Each one is a customer transaction with a negative amount and prints as a *Refund Voucher*, so income is reduced only when the money is paid; the charge stays in the income.
@@ -130,12 +130,13 @@ One page per layout for the fund providers: people the project borrowed from, wh
 * *Return by* is an optional date; after it the person shows as *Overdue*.
 * A return first reduces the borrowed money, then the extra. Choose *Only extra* for interest or profit paid while the borrowed money stays. Interest and profit share may be paid in advance.
 * The page also shows the layout's profit so far (income − expenses). Borrowed money is never income; extra paid on top of it is an expense.
-* Money of partners is listed separately and belongs to *Partnership*.
+* Money of partners is listed separately and belongs to *Partners*.
 
-## Partnership (sharing income and expenses per layout)
-1. **Partner Master** (Admin): the partners, common to all layouts. Name and mobile number are mandatory and unique.
-2. **Partnership ▸ Set / Change shares** (Admin): the partners of the selected layout and their share %. The total must be 100%. A change applies to the whole layout, also to earlier entries. A partner with payments in the layout cannot be removed.
-3. **Who paid / who collected:** expenses, owner payments, commission payments and customer receipts are *Joint fund*, or the own money of one partner. Choose it on the entry itself, or for many entries together on the Partnership page.
+## Partners (sharing income and expenses per layout)
+One menu item with two tabs: *Shares & balance* of the selected layout (`PartnershipController`) and, for Admin only, the *Partner list* (`PartnersController`).
+1. **Partner list** (Admin): the partners, common to all layouts. Name and mobile number are mandatory and unique.
+2. **Shares & balance ▸ Set / Change shares** (Admin): the partners of the selected layout and their share %. The total must be 100%. A change applies to the whole layout, also to earlier entries. A partner with payments in the layout cannot be removed.
+3. **Who paid / who collected:** expenses, owner payments, commission payments and customer receipts are *Joint fund*, or the own money of one partner. Choose it on the entry itself, or for many entries together on the Partners page.
 4. **Record partner payment:** money a partner pays into the joint fund, or is paid from it. It is stored in Project Funding under a funding person linked to the partner. Other people there are fund providers (loans) or own money; own money counts in a balance only after it is linked to the partner (Project Funding ▸ Edit).
 
 Calculation (`Data/PartnerLedger.cs`, always from the recorded entries, cash basis):
@@ -149,7 +150,7 @@ This version supports multiple layouts. Admin users maintain layouts under **Lay
 
 ### Agent workflow
 The screens say **Agent**. In the code, database tables, stored role and page addresses the same thing is still called `Broker`.
-- Admin creates an agent under **Agent Master** and sets the agent's login username and temporary password.
+- Admin creates an agent under **Agent Master** and sets the agent's login username and temporary password. *User Management* adds only Admin and Accountant users; there an agent's password can be reset, but the role cannot be changed and the login cannot be deleted.
 - Admin assigns the agent to customer records using the optional Agent field. Leave it blank for a Direct Customer. Customers created by an agent are assigned to that agent automatically.
 - Admin allots the plots in Plot Booking, then adds the commission under **Agent Commission**, based on either
   - **Plot** – one plot of the customer; or

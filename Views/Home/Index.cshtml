@@ -33,7 +33,7 @@
     var refundTo = Model.Refunds.Select(l => l.CustomerId).Distinct().Count();
     <div class="alert @(lateRefund > 0 ? "alert-danger" : "alert-warning") py-2 mb-2 d-flex flex-wrap justify-content-between align-items-center gap-2 no-print" id="refundAlert">
         <span><i class="bi bi-arrow-counterclockwise"></i> ₹ @Fmt.Money(Model.Refunds.Sum(l => l.RefundDue)) to refund to @(refundTo == 1 ? "1 customer" : refundTo + " customers")@(lateRefund > 0 ? $", of which ₹ {Fmt.Money(lateRefund)} is past the promised date" : "")</span>
-        <a asp-controller="Refunds" asp-action="Index" class="btn btn-sm @(lateRefund > 0 ? "btn-danger" : "btn-warning")">View refunds</a>
+        <a asp-controller="Cancellations" asp-action="Index" asp-route-show="@HSquare.Web.ViewModels.CancellationList.ToRefund" class="btn btn-sm @(lateRefund > 0 ? "btn-danger" : "btn-warning")">View refunds</a>
     </div>
 }
 <partial name="_PlotStatusCards" model="Model.Plots" />

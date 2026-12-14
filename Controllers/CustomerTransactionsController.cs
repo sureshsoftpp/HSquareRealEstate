@@ -113,7 +113,7 @@ public class CustomerTransactionsController : LayoutController
             {
                 var booking = bookings.First(l => l.SaleId == cancelledSaleId);
                 if (form.Lines.Sum(l => l.TransactionType == Refund ? l.Amount.Value : -l.Amount.Value) > booking.RefundDue)
-                    ModelState.AddModelError("", $"This booking is cancelled and only ₹ {Fmt.Money(booking.RefundDue)} is to be refunded. To refund more, first reduce the cancellation charge under Booking Cancellation.");
+                    ModelState.AddModelError("", $"This booking is cancelled and only ₹ {Fmt.Money(booking.RefundDue)} is to be refunded. To refund more, first reduce the cancellation charge under Cancellation & Refunds.");
             }
         }
 

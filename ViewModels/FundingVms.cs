@@ -10,7 +10,7 @@ public class FundingPage
 {
     /// <summary>People the project borrowed from. The money must be returned.</summary>
     public List<FundingPosition> Lenders { get; set; } = new();
-    /// <summary>The owner and partners of the layout: not borrowed. A partner's balance is worked out under Partnership.</summary>
+    /// <summary>The owner and partners of the layout: not borrowed. A partner's balance is worked out under Partners.</summary>
     public List<FinancePerson> OwnPeople { get; set; } = new();
     public List<FinanceTransaction> Entries { get; set; } = new();
     /// <summary>Set when only the entries of one person are shown.</summary>

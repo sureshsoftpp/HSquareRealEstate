@@ -42,15 +42,18 @@ public class BrokerPortalController : Controller
         return View(await q.Include(t => t.Customer).Include(t => t.Plot).ThenInclude(p => p.Layout).OrderByDescending(t => t.Date).ToListAsync());
     }
 
-    public async Task<IActionResult> Commission() => View(await CommissionLedger.RowsAsync(db, brokerId: BrokerId));
-
-    public async Task<IActionResult> CommissionHistory()
+    /// <summary>The broker's commissions and, below them, every payment received.</summary>
+    public async Task<IActionResult> Commission()
     {
         var id = BrokerId;
-        return View(await db.BrokerCommissionPayments.AsNoTracking().Where(p => p.BrokerCommission.BrokerId == id)
+        ViewBag.Payments = await db.BrokerCommissionPayments.AsNoTracking().Where(p => p.BrokerCommission.BrokerId == id)
             .Include(p => p.BrokerCommission).ThenInclude(c => c.Plot).Include(p => p.BrokerCommission).ThenInclude(c => c.Customer)
-            .OrderByDescending(p => p.Date).ThenByDescending(p => p.Id).ToListAsync());
+            .OrderByDescending(p => p.Date).ThenByDescending(p => p.Id).ToListAsync();
+        return View(await CommissionLedger.RowsAsync(db, brokerId: id));
     }
+
+    /// <summary>The old address of the payments, now on the commission page.</summary>
+    public IActionResult CommissionHistory() => RedirectToAction(nameof(Commission));
 
     /// <summary>Coloured plan of any active layout. Customer details only for the broker's own customers.</summary>
     public async Task<IActionResult> Plan(int? id)

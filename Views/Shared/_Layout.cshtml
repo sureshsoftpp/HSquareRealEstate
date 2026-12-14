@@ -83,8 +83,7 @@
         <a class="nav-link @Active("CustomerTransactions")" asp-controller="CustomerTransactions" asp-action="Index"><i class="bi bi-cash-coin"></i>Customer Transactions</a>
         <a class="nav-link @Active("PaymentDues")" asp-controller="PaymentDues" asp-action="Index"><i class="bi bi-calendar-check"></i>Payment Dues</a>
         <a class="nav-link @Active("Registrations")" asp-controller="Registrations" asp-action="Index"><i class="bi bi-journal-check"></i>Registration</a>
-        <a class="nav-link @Active("Cancellations")" asp-controller="Cancellations" asp-action="Index"><i class="bi bi-x-octagon"></i>Booking Cancellation</a>
-        <a class="nav-link @Active("Refunds")" asp-controller="Refunds" asp-action="Index"><i class="bi bi-arrow-counterclockwise"></i>Refunds</a>
+        <a class="nav-link @Active("Cancellations") @Active("Refunds")" asp-controller="Cancellations" asp-action="Index"><i class="bi bi-x-octagon"></i>Cancellation &amp; Refunds</a>
       </details>
       <details class="menu-group" data-key="agents" open>
         <summary class="section">Agents</summary>
@@ -99,8 +98,7 @@
       <details class="menu-group" data-key="funding" open>
         <summary class="section">Funding &amp; Partners</summary>
         <a class="nav-link @Active("ProjectFunding")" asp-controller="ProjectFunding" asp-action="Index"><i class="bi bi-piggy-bank"></i>Project Funding</a>
-        @if (isAdmin) { <a class="nav-link @Active("Partners")" asp-controller="Partners" asp-action="Index"><i class="bi bi-person-vcard"></i>Partner Master</a> }
-        <a class="nav-link @Active("Partnership")" asp-controller="Partnership" asp-action="Index"><i class="bi bi-pie-chart"></i>Partnership</a>
+        <a class="nav-link @Active("Partnership") @Active("Partners")" asp-controller="Partnership" asp-action="Index"><i class="bi bi-pie-chart"></i>Partners</a>
       </details>
       <details class="menu-group" data-key="reports" data-start="closed" open="@(Active("Reports") != "")">
         <summary class="section">Reports</summary>
@@ -140,9 +138,7 @@
       <a class="nav-link @Active("BrokerPortal", "Plan")" asp-controller="BrokerPortal" asp-action="Plan"><i class="bi bi-map"></i>Layout Plan</a>
       <a class="nav-link @Active("BrokerPortal", "Customers")" asp-controller="BrokerPortal" asp-action="Customers"><i class="bi bi-people"></i>My Customers</a>
       <a class="nav-link @Active("BrokerPortal", "Payments")" asp-controller="BrokerPortal" asp-action="Payments"><i class="bi bi-cash-coin"></i>Customer Payments</a>
-      <a class="nav-link @Active("BrokerPortal", "Commission")" asp-controller="BrokerPortal" asp-action="Commission"><i class="bi bi-percent"></i>My Commission</a>
-      <a class="nav-link @Active("BrokerPortal", "CommissionHistory")" asp-controller="BrokerPortal" asp-action="CommissionHistory"><i class="bi bi-clock-history"></i>Commission Payment History</a>
-    }
+      <a class="nav-link @Active("BrokerPortal", "Commission")" asp-controller="BrokerPortal" asp-action="Commission"><i class="bi bi-percent"></i>My Commission</a>    }
   </nav>
   }
   <main class="app-main @(ViewData["FullBleed"] != null ? "p-2 p-lg-3" : "p-3 p-lg-4")">

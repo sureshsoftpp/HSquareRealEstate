@@ -1,10 +1,11 @@
 @model IEnumerable<HSquare.Web.Models.Partner>
-@{ ViewData["Title"] = "Partner Master"; }
+@{ ViewData["Title"] = "Partner list"; }
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <h4 class="mb-0"><i class="bi bi-person-vcard"></i> Partner Master</h4>
+    <h4 class="mb-0"><i class="bi bi-pie-chart"></i> Partners <small class="text-muted fs-6">– All layouts</small></h4>
     <a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Add Partner</a>
 </div>
-<p class="text-muted">Partners are common to all layouts. Set each partner's share of the selected layout under <a asp-controller="Partnership" asp-action="Index">Partnership</a>.</p>
+<partial name="_PartnerTabs" />
+<p class="text-muted">Partners are common to all layouts. Set each partner's share of the selected layout under <a asp-controller="Partnership" asp-action="Shares">Partner shares</a>.</p>
 <div class="card shadow-sm"><div class="table-responsive">
 <table class="table table-hover align-middle mb-0">
     <thead class="table-dark"><tr><th>Name</th><th>Mobile</th><th>Email</th><th>Share in layouts</th><th>Status</th><th></th></tr></thead>

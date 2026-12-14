@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HSquare.Web.Controllers;
 
-/// <summary>Partnership of the selected layout: shares, who paid or collected what, and each partner's balance.</summary>
+/// <summary>Partners ▸ Shares &amp; balance of the selected layout: shares, who paid or collected what, and each partner's balance.</summary>
 [Authorize(Roles = Roles.Finance)]
 public class PartnershipController : LayoutController
 {

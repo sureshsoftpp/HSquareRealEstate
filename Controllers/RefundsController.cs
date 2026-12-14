@@ -7,23 +7,14 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HSquare.Web.Controllers;
 
-/// <summary>Refunds: what must still be returned for cancelled bookings, and what was returned. A refund is a customer transaction with a negative amount.</summary>
+/// <summary>Records a refund of a cancelled booking. A refund is a customer transaction with a negative amount. The lists are in CancellationsController.</summary>
 [Authorize(Roles = Roles.Finance)]
 public class RefundsController : LayoutController
 {
     public RefundsController(AppDbContext db) : base(db) { }
 
-    public async Task<IActionResult> Index()
-    {
-        var cancelled = await CancellationsController.RowsAsync(Db, LayoutId, l => !l.Active);
-        return View(new RefundList
-        {
-            Due = cancelled.Where(r => r.Line.RefundDue > 0).OrderBy(r => r.Line.RefundBy ?? DateTime.MaxValue).ThenBy(r => r.Line.CancelledOn).ToList(),
-            Charges = cancelled.Sum(r => Math.Clamp(r.Line.CancelCharge, 0, Math.Max(0, r.Line.Paid))),
-            Paid = await Db.CustomerTransactions.AsNoTracking().Include(t => t.Customer).Include(t => t.Plot).Where(t => t.LayoutId == LayoutId && t.Amount < 0)
-                .OrderByDescending(t => t.Date).ThenByDescending(t => t.Id).ToListAsync()
-        });
-    }
+    /// <summary>The old address of the list, now a tab of Cancellation &amp; Refunds.</summary>
+    public IActionResult Index() => RedirectToAction("Index", "Cancellations", new { show = CancellationList.ToRefund });
 
     /// <param name="id">PlotSale id of the cancelled booking.</param>
     [HttpGet]

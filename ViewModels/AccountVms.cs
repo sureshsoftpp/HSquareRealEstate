@@ -17,6 +17,9 @@ public class UserFormVm
 
     public bool IsActive { get; set; } = true;
 
+    /// <summary>The login of an agent of Agent Master: its role is fixed. Set by the server.</summary>
+    [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever] public bool IsAgent { get; set; }
+
     [DataType(DataType.Password)]
     public string Password { get; set; }
 }

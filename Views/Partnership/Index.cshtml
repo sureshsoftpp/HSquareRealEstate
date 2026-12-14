@@ -1,12 +1,12 @@
 @using HSquare.Web.Data
 @model PartnershipSummary
 @{
-    ViewData["Title"] = "Partnership";
+    ViewData["Title"] = "Partners";
     var isAdmin = User.IsInRole(Roles.Admin);
     var joint = Model.Entries.Count(e => e.PartnerId == null);
 }
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-    <h4 class="mb-0"><i class="bi bi-pie-chart"></i> Partnership <small class="text-muted fs-6">– Layout: @Context.Session.GetString("LayoutName")</small></h4>
+    <h4 class="mb-0"><i class="bi bi-pie-chart"></i> Partners <small class="text-muted fs-6">– Layout: @Context.Session.GetString("LayoutName")</small></h4>
     @if (Model.Partners.Any())
     {
         <div class="d-flex flex-wrap gap-2 no-print">
@@ -17,14 +17,15 @@
         </div>
     }
 </div>
+<partial name="_PartnerTabs" />
 @if (!Model.Partners.Any())
 {
     <div class="alert alert-info">
         <strong>This layout has no partners yet.</strong>
         @if (isAdmin)
         {
-            <div>Add the partners in Partner Master, then set their shares for this layout. The shares must total 100%.</div>
-            <div class="mt-2"><a asp-controller="Partners" asp-action="Index" class="btn btn-sm btn-outline-primary">Partner Master</a> <a asp-action="Shares" class="btn btn-sm btn-primary">Set partner shares</a></div>
+            <div>First add the partners, then set their shares for this layout. The shares must total 100%.</div>
+            <div class="mt-2"><a asp-controller="Partners" asp-action="Create" class="btn btn-sm btn-outline-primary">Add Partner</a> <a asp-action="Shares" class="btn btn-sm btn-primary">Set partner shares</a></div>
         }
         else { <div>Ask the administrator to set the partner shares.</div> }
     </div>

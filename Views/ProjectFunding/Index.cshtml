@@ -83,7 +83,7 @@
                     <option value="@FundingPersonForm.Own">Own money – not borrowed</option>
                     @foreach (var o in Model.PartnerOptions) { <option value="@o.Value">Money of partner @o.Text</option> }
                 </select>
-                @if (Model.PartnerOptions.Any()) { <div class="form-text">Select the partner to count the money in the partner's balance under Partnership.</div> }</div>
+                @if (Model.PartnerOptions.Any()) { <div class="form-text">Select the partner to count the money in the partner's balance under Partners.</div> }</div>
             <div class="col-md-4"><input type="hidden" id="since" value="@((person.Since ?? DateTime.Today).ToString("yyyy-MM-dd"))" /></div>
             <div class="col-12" id="personTerms"><partial name="_Terms" for="Person.Terms" view-data="@(new ViewDataDictionary(ViewData) { { "FromId", "since" } })" /></div>
             <div class="col-12"><label asp-for="Person.Remarks" class="form-label">Remarks</label><input asp-for="Person.Remarks" maxlength="500" class="form-control" /></div>
@@ -139,7 +139,7 @@
 
 @if (Model.OwnPeople.Any())
 {
-    <h6>Own money <small class="text-muted fw-normal">– not borrowed@(Model.OwnPeople.Any(p => p.PartnerId != null) ? "; a partner's balance is under " : "")@if (Model.OwnPeople.Any(p => p.PartnerId != null)) { <a asp-controller="Partnership" asp-action="Index">Partnership</a> }</small></h6>
+    <h6>Own money <small class="text-muted fw-normal">– not borrowed@(Model.OwnPeople.Any(p => p.PartnerId != null) ? "; a partner's balance is under " : "")@if (Model.OwnPeople.Any(p => p.PartnerId != null)) { <a asp-controller="Partnership" asp-action="Index">Partners</a> }</small></h6>
     <div class="table-responsive mb-4">
     <table class="table table-sm table-striped align-middle" id="ownMoney">
         <thead class="table-dark"><tr><th>Name</th><th>Type</th><th class="text-end">Put in (₹)</th><th class="text-end">Taken back (₹)</th><th class="text-end">In the project (₹)</th><th>Remarks</th><th class="no-print"></th></tr></thead>

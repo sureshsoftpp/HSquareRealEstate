@@ -58,7 +58,7 @@ public static class ReportData
         new("agent-payments", "Agent Payments", "bi-person-check", "Payment date", "Commission paid to agents in these dates."),
         new("commission", "Agent Commission", "bi-percent", null, "Commission agreed, paid and pending today."),
         new("funding", "Project Funding", "bi-piggy-bank", "Entry date", "Money received from and returned to lenders, partners and own money."),
-        new("partners", "Partner Money", "bi-people", "Date", "What each partner paid for the project and received from it. The shares and the final balance are on the Partnership page."),
+        new("partners", "Partner Money", "bi-people", "Date", "What each partner paid for the project and received from it. The shares and the final balance are on the Partners page."),
         new("enquiries", "Website Enquiries", "bi-chat-left-text", "Received on", "Enquiries from the website, for all layouts.")
     };
 

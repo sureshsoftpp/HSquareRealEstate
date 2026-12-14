@@ -8,7 +8,7 @@ public class DashboardVm
     public decimal TotalPlotSaleValue { get; set; }
     public decimal CustomerCollections { get; set; }       // Total Income
     public decimal OwnerPayments { get; set; }
-    public decimal TotalExpenses { get; set; }             // Expenses page only; all costs together are in Reports and Partnership
+    public decimal TotalExpenses { get; set; }             // Expenses page only; all costs together are in Reports and Partners
     public decimal OutstandingFromCustomers { get; set; } // pending amount of all active plots
     public decimal OverdueAmount { get; set; }            // late by the payment plans / agreement end dates
     public int OverdueCustomers { get; set; }

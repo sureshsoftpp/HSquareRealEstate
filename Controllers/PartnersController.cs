@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HSquare.Web.Controllers;
 
-/// <summary>Partner Master (Admin only): common to all layouts. Shares are set per layout on the Partnership page.</summary>
+/// <summary>Partners ▸ Partner list (Admin only): common to all layouts. Shares are set per layout, in PartnershipController.</summary>
 [Authorize(Roles = Roles.Admin)]
 public class PartnersController : CrudController<Partner>
 {

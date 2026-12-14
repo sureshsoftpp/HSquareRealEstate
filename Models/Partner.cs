@@ -3,7 +3,7 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace HSquare.Web.Models;
 
-/// <summary>Partner Master: common to all layouts. The share in a layout is in <see cref="LayoutPartner"/>.</summary>
+/// <summary>Partner list: common to all layouts. The share in a layout is in <see cref="LayoutPartner"/>.</summary>
 public class Partner : IEntity
 {
     public int Id { get; set; }

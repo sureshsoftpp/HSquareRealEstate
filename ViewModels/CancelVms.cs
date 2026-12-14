@@ -49,8 +49,14 @@ public class RefundPage : BookingRow
     public RefundForm Form { get; set; } = new();
 }
 
-public class RefundList
+/// <summary>The Cancellation &amp; Refunds page, in three tabs.</summary>
+public class CancellationList
 {
+    public const string All = "cancelled", ToRefund = "due", Refunded = "paid";
+
+    public string Show { get; set; } = All;
+    /// <summary>Every cancelled booking of the layout, the latest first.</summary>
+    public List<BookingRow> Cancelled { get; set; } = new();
     /// <summary>Cancelled bookings with money still to return: promised date first.</summary>
     public List<BookingRow> Due { get; set; } = new();
     /// <summary>Every refund of the layout, the latest first.</summary>

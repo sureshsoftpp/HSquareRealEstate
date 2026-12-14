@@ -7,14 +7,26 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HSquare.Web.Controllers;
 
-/// <summary>Booking Cancellation: releases a plot with date, reason and cancellation charge. Receipts are kept; the rest of the money is returned under Refunds.</summary>
+/// <summary>Cancellation &amp; Refunds: releases a plot with date, reason and cancellation charge, and lists the refunds. Receipts are kept; the rest of the money is returned with RefundsController.Pay.</summary>
 [Authorize(Roles = Roles.Finance)]
 public class CancellationsController : LayoutController
 {
     public CancellationsController(AppDbContext db) : base(db) { }
 
-    public async Task<IActionResult> Index() =>
-        View((await RowsAsync(Db, LayoutId, l => !l.Active)).OrderByDescending(r => r.Line.CancelledOn).ThenByDescending(r => r.Line.SaleId).ToList());
+    /// <param name="show">The open tab: a constant of CancellationList.</param>
+    public async Task<IActionResult> Index(string show)
+    {
+        var cancelled = await RowsAsync(Db, LayoutId, l => !l.Active);
+        return View(new CancellationList
+        {
+            Show = show is CancellationList.ToRefund or CancellationList.Refunded ? show : CancellationList.All,
+            Cancelled = cancelled.OrderByDescending(r => r.Line.CancelledOn).ThenByDescending(r => r.Line.SaleId).ToList(),
+            Due = cancelled.Where(r => r.Line.RefundDue > 0).OrderBy(r => r.Line.RefundBy ?? DateTime.MaxValue).ThenBy(r => r.Line.CancelledOn).ToList(),
+            Charges = cancelled.Sum(r => Math.Clamp(r.Line.CancelCharge, 0, Math.Max(0, r.Line.Paid))),
+            Paid = await Db.CustomerTransactions.AsNoTracking().Include(t => t.Customer).Include(t => t.Plot).Where(t => t.LayoutId == LayoutId && t.Amount < 0)
+                .OrderByDescending(t => t.Date).ThenByDescending(t => t.Id).ToListAsync()
+        });
+    }
 
     /// <param name="id">PlotSale id. Empty = choose the booking first.</param>
     [HttpGet]

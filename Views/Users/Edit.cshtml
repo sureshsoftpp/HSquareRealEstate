@@ -12,8 +12,17 @@
         <div class="col-md-6"><label class="form-label">Full name</label>
             <input asp-for="FullName" class="form-control" /></div>
         <div class="col-md-6"><label class="form-label">Role <span class="text-danger">*</span></label>
-            <select asp-for="Role" asp-items="@(Roles.All.Select(r => new SelectListItem(Roles.Label(r), r)))" class="form-select"></select>
-            <span asp-validation-for="Role" class="text-danger small"></span></div>
+            @if (Model.IsAgent)
+            {
+                <input class="form-control" value="@Roles.Label(Model.Role)" readonly aria-label="Role" />
+                <div class="form-text">Name, mobile and status of the agent are in <a asp-controller="Brokers" asp-action="Index">Agent Master</a>.</div>
+            }
+            else
+            {
+                <select asp-for="Role" asp-items="@(Roles.All.Where(r => r != Roles.Broker).Select(r => new SelectListItem(Roles.Label(r), r)))" class="form-select" required>@if (Model.Role == Roles.Broker) { <option value="" selected>-- select --</option> }</select>
+                <span asp-validation-for="Role" class="text-danger small"></span>
+                <div class="form-text">To add an agent, use <a asp-controller="Brokers" asp-action="Create">Agent Master</a>. It makes the agent's login too.</div>
+            }</div>
         <div class="col-md-6"><label class="form-label">@(Model.Id == 0 ? "Password (min 8 characters)" : "New password (leave blank to keep current)")</label>
             <input asp-for="Password" type="password" class="form-control" autocomplete="new-password" />
             <span asp-validation-for="Password" class="text-danger small"></span></div>

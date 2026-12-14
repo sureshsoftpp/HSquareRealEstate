@@ -1,0 +1,9 @@
+@* The two pages of the Partners menu item. The partner list is for Admin only, so others see no tabs. *@
+@if (User.IsInRole(Roles.Admin))
+{
+    var list = ViewContext.RouteData.Values["controller"]?.ToString() == "Partners";
+    <ul class="nav nav-tabs mb-3 no-print">
+        <li class="nav-item"><a class="nav-link @(list ? "" : "active")" asp-controller="Partnership" asp-action="Index">Shares &amp; balance</a></li>
+        <li class="nav-item"><a class="nav-link @(list ? "active" : "")" asp-controller="Partners" asp-action="Index">Partner list</a></li>
+    </ul>
+}

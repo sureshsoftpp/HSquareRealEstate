@@ -1,31 +1,82 @@
 @using HSquare.Web.ViewModels
-@model List<BookingRow>
-@{ ViewData["Title"] = "Booking Cancellation"; }
+@model CancellationList
+@{
+    ViewData["Title"] = "Cancellation & Refunds";
+    var late = Model.Due.Where(r => r.Line.RefundLate).Sum(r => r.Line.RefundDue);
+    var tabs = new[] { (CancellationList.All, "Cancelled bookings", Model.Cancelled.Count), (CancellationList.ToRefund, "To refund", Model.Due.Count), (CancellationList.Refunded, "Refunds paid", Model.Paid.Count) };
+}
 <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
-    <h4 class="mb-0"><i class="bi bi-x-octagon"></i> Booking Cancellation <small class="text-muted fs-6">– Layout: @Context.Session.GetString("LayoutName")</small></h4>
+    <h4 class="mb-0"><i class="bi bi-x-octagon"></i> Cancellation &amp; Refunds <small class="text-muted fs-6">– Layout: @Context.Session.GetString("LayoutName")</small></h4>
     <div class="d-flex gap-2 no-print">
-        <a asp-controller="Refunds" asp-action="Index" class="btn btn-outline-secondary">Refunds</a>
+        <button type="button" class="btn btn-outline-secondary" onclick="window.print()"><i class="bi bi-printer"></i> Print</button>
         <a asp-action="Create" asp-route-id="" class="btn btn-primary">Cancel a booking</a>
     </div>
 </div>
+<div class="row g-2 mb-3">
+    <div class="col-6 col-lg-3"><div class="amount-box"><div class="label">Still to refund</div><div class="value @(Model.Due.Count > 0 ? "text-danger" : "")">₹ @Fmt.Money(Model.Due.Sum(r => r.Line.RefundDue))</div></div></div>
+    <div class="col-6 col-lg-3"><div class="amount-box"><div class="label">Past the promised date</div><div class="value @(late > 0 ? "text-danger" : "")">₹ @Fmt.Money(late)</div></div></div>
+    <div class="col-6 col-lg-3"><div class="amount-box"><div class="label">Refunded so far</div><div class="value">₹ @Fmt.Money(-Model.Paid.Sum(t => t.Amount))</div></div></div>
+    <div class="col-6 col-lg-3"><div class="amount-box"><div class="label">Cancellation charges kept</div><div class="value">₹ @Fmt.Money(Model.Charges)</div></div></div>
+</div>
+<ul class="nav nav-tabs mb-3 no-print">
+    @foreach (var (key, text, count) in tabs) { <li class="nav-item"><a class="nav-link @(Model.Show == key ? "active" : "")" asp-action="Index" asp-route-show="@key">@text (@count)</a></li> }
+</ul>
+<h6 class="d-none d-print-block">@tabs.First(t => t.Item1 == Model.Show).Item2</h6>
+
 <div class="table-responsive">
-<table class="table table-sm table-striped table-hover align-middle" id="cancelled">
-    <thead class="table-dark"><tr><th>Cancelled on</th><th>Customer</th><th>Mobile</th><th>Plot</th><th>Reason</th><th class="text-end">Received (₹)</th><th class="text-end">Charge (₹)</th><th class="text-end">Refunded (₹)</th><th class="text-end">To refund (₹)</th><th>Refund</th><th class="no-print"></th></tr></thead>
-    <tbody>
-    @foreach (var r in Model)
-    {
-        var l = r.Line;
-        <tr>
-            <td class="text-nowrap">@(l.CancelledOn == null ? "Not recorded" : Fmt.Date(l.CancelledOn))</td>
-            <td><a asp-controller="Customers" asp-action="Details" asp-route-id="@r.Customer.Id">@r.Customer.Name</a></td><td class="text-nowrap">@r.Customer.Mobile</td><td>@l.PlotLabel</td><td>@l.CancelReason</td>
-            <td class="text-end">@Fmt.Money(l.Paid + l.Refunded)</td><td class="text-end">@Fmt.Money(l.CancelCharge)</td><td class="text-end">@Fmt.Money(l.Refunded)</td>
-            <td class="text-end @(l.RefundDue > 0 ? "fw-bold text-danger" : "")">@Fmt.Money(l.RefundDue)</td>
-            <td><span class="badge @(l.RefundDue > 0 ? "text-bg-warning" : l.Refunded > 0 ? "text-bg-success" : "text-bg-light")">@l.RefundStatus</span></td>
-            <td class="no-print"><a asp-action="Details" asp-route-id="@l.SaleId" class="btn btn-sm btn-outline-secondary">Open</a></td>
-        </tr>
-    }
-    @if (Model.Count == 0) { <tr><td colspan="11" class="text-muted">No booking has been cancelled in this layout.</td></tr> }
-    </tbody>
-    @if (Model.Count > 0) { <tfoot class="table-light fw-bold"><tr><td colspan="5">Total</td><td class="text-end">@Fmt.Money(Model.Sum(r => r.Line.Paid + r.Line.Refunded))</td><td class="text-end">@Fmt.Money(Model.Sum(r => r.Line.CancelCharge))</td><td class="text-end">@Fmt.Money(Model.Sum(r => r.Line.Refunded))</td><td class="text-end">@Fmt.Money(Model.Sum(r => r.Line.RefundDue))</td><td colspan="2"></td></tr></tfoot> }
-</table>
+@if (Model.Show == CancellationList.All)
+{
+    <table class="table table-sm table-striped table-hover align-middle" id="cancelled">
+        <thead class="table-dark"><tr><th>Cancelled on</th><th>Customer</th><th>Mobile</th><th>Plot</th><th>Reason</th><th class="text-end">Received (₹)</th><th class="text-end">Charge (₹)</th><th class="text-end">Refunded (₹)</th><th class="text-end">To refund (₹)</th><th>Refund</th><th class="no-print"></th></tr></thead>
+        <tbody>
+        @foreach (var r in Model.Cancelled)
+        {
+            var l = r.Line;
+            <tr>
+                <td class="text-nowrap">@(l.CancelledOn == null ? "Not recorded" : Fmt.Date(l.CancelledOn))</td>
+                <td><a asp-controller="Customers" asp-action="Details" asp-route-id="@r.Customer.Id">@r.Customer.Name</a></td><td class="text-nowrap">@r.Customer.Mobile</td><td>@l.PlotLabel</td><td>@l.CancelReason</td>
+                <td class="text-end">@Fmt.Money(l.Paid + l.Refunded)</td><td class="text-end">@Fmt.Money(l.CancelCharge)</td><td class="text-end">@Fmt.Money(l.Refunded)</td>
+                <td class="text-end @(l.RefundDue > 0 ? "fw-bold text-danger" : "")">@Fmt.Money(l.RefundDue)</td>
+                <td><span class="badge @(l.RefundDue > 0 ? "text-bg-warning" : l.Refunded > 0 ? "text-bg-success" : "text-bg-light")">@l.RefundStatus</span></td>
+                <td class="no-print"><a asp-action="Details" asp-route-id="@l.SaleId" class="btn btn-sm btn-outline-secondary">Open</a></td>
+            </tr>
+        }
+        @if (Model.Cancelled.Count == 0) { <tr><td colspan="11" class="text-muted">No booking has been cancelled in this layout.</td></tr> }
+        </tbody>
+        @if (Model.Cancelled.Count > 0) { <tfoot class="table-light fw-bold"><tr><td colspan="5">Total</td><td class="text-end">@Fmt.Money(Model.Cancelled.Sum(r => r.Line.Paid + r.Line.Refunded))</td><td class="text-end">@Fmt.Money(Model.Cancelled.Sum(r => r.Line.CancelCharge))</td><td class="text-end">@Fmt.Money(Model.Cancelled.Sum(r => r.Line.Refunded))</td><td class="text-end">@Fmt.Money(Model.Cancelled.Sum(r => r.Line.RefundDue))</td><td></td><td class="no-print"></td></tr></tfoot> }
+    </table>
+}
+else if (Model.Show == CancellationList.ToRefund)
+{
+    <table class="table table-sm table-striped align-middle" id="due">
+        <thead class="table-dark"><tr><th>Customer</th><th>Mobile</th><th>Plot</th><th>Cancelled on</th><th>Promised by</th><th class="text-end">Received (₹)</th><th class="text-end">Charge (₹)</th><th class="text-end">Refunded (₹)</th><th class="text-end">To refund (₹)</th><th class="no-print"></th></tr></thead>
+        <tbody>
+        @foreach (var r in Model.Due)
+        {
+            var l = r.Line;
+            <tr>
+                <td><a asp-controller="Customers" asp-action="Details" asp-route-id="@r.Customer.Id">@r.Customer.Name</a></td><td class="text-nowrap">@r.Customer.Mobile</td><td><a asp-action="Details" asp-route-id="@l.SaleId">@l.PlotLabel</a></td>
+                <td class="text-nowrap">@(l.CancelledOn == null ? "Not recorded" : Fmt.Date(l.CancelledOn))</td><td class="text-nowrap">@(l.RefundBy == null ? "-" : Fmt.Date(l.RefundBy)) @if (l.RefundLate) { <span class="badge text-bg-danger">Late</span> }</td>
+                <td class="text-end">@Fmt.Money(l.Paid + l.Refunded)</td><td class="text-end">@Fmt.Money(l.CancelCharge)</td><td class="text-end">@Fmt.Money(l.Refunded)</td><td class="text-end fw-bold">@Fmt.Money(l.RefundDue)</td>
+                <td class="no-print"><a asp-controller="Refunds" asp-action="Pay" asp-route-id="@l.SaleId" class="btn btn-sm btn-primary text-nowrap">Record refund</a></td>
+            </tr>
+        }
+        @if (Model.Due.Count == 0) { <tr><td colspan="10" class="text-muted">Nothing to refund.</td></tr> }
+        </tbody>
+    </table>
+}
+else
+{
+    <table class="table table-sm table-striped align-middle" id="paid">
+        <thead class="table-dark"><tr><th>Voucher</th><th>Date</th><th>Customer</th><th>Plot</th><th>Mode</th><th>Ref / UTR</th><th>Paid by</th><th class="text-end">Amount (₹)</th><th class="no-print"></th></tr></thead>
+        <tbody>
+        @foreach (var t in Model.Paid)
+        {
+            <tr><td>@t.ReceiptCode</td><td class="text-nowrap">@Fmt.Date(t.Date)</td><td>@t.Customer?.Name</td><td>@t.Plot?.Label</td><td>@t.PaymentMode</td><td>@t.ReferenceUtr</td><td>@t.ReceivedBy</td><td class="text-end">@Fmt.Money(-t.Amount)</td>
+                <td class="no-print"><a asp-controller="CustomerTransactions" asp-action="Receipt" asp-route-id="@t.Id" class="btn btn-sm btn-outline-primary text-nowrap"><i class="bi bi-printer"></i> Voucher</a></td></tr>
+        }
+        @if (Model.Paid.Count == 0) { <tr><td colspan="9" class="text-muted">No refund has been paid.</td></tr> }
+        </tbody>
+    </table>
+}
 </div>
