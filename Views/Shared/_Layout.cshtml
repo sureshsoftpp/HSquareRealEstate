@@ -70,7 +70,7 @@
         <summary class="section">Layout &amp; Plots</summary>
         @if (isAdmin) { <a class="nav-link @Active("Property") @Active("LayoutPlan")" asp-controller="Property" asp-action="Index"><i class="bi bi-map"></i>Layout Master</a> }
         <a class="nav-link @Active("LayoutView")" asp-controller="LayoutView" asp-action="Index"><i class="bi bi-pin-map"></i>Plan / Grid View</a>
-        <a class="nav-link @Active("Plots")" asp-controller="Plots" asp-action="Index"><i class="bi bi-grid-3x3-gap"></i>Plot Master</a>
+        <a class="nav-link @Active("Plots") @Active("PlotSizes")" asp-controller="Plots" asp-action="Index"><i class="bi bi-grid-3x3-gap"></i>Plot Master</a>
       </details>
       <details class="menu-group" data-key="customers" open>
         <summary class="section">Customers &amp; Sales @if (newEnquiries > 0) { <span class="badge bg-warning text-dark" title="New website enquiries">@newEnquiries</span> }</summary>

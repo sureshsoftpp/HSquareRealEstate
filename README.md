@@ -84,6 +84,7 @@ Without filters the totals equal those of *Partnership*. Borrowed money and its 
 * **Automatic IDs** (Customer ID, Expense ID, Receipt ID) are given on the first save and are read only. The plot's `PlotCode` is made from the *Plot No.* and is not shown.
 * **More details** on the customer and plot forms holds fields that are seldom used. It is open when one of them is filled in. The plot list shows those columns only when they have a value.
 * **Plot Master** belongs to the selected layout. *Cent* drives cent-based pricing; *Plot Rate per Cent* is only an optional guide.
+  **Import sizes** fills the cent and sq.ft of existing plots from an Excel (.xlsx) or CSV file with the headings *Plot No.* and *Cent* (or *Sq.Ft.*), after a preview. It never adds plots, and does not change the size of a sold or registered plot. The files are read by `Data/Sheet.cs`.
 * **Customer and Plot Mapping** allots one or more plots of the selected layout to a customer. Each plot is priced either
   *Cent-Based* (Cent × rate per cent) or *Fixed Amount*.
 * **Agreement files** (PDF, JPG, PNG or WEBP, up to 20 MB each, several per mapping) are uploaded on the mapping page and open from the mapping list.

@@ -1,0 +1,61 @@
+@using HSquare.Web.ViewModels
+@model PlotSizesVm
+@{
+    ViewData["Title"] = "Import plot sizes";
+    var problems = Model.Rows?.Where(r => r.Problem != null).ToList();
+    var ready = Model.Rows?.Where(r => r.Ok).ToList();
+    var same = Model.Rows?.Count(r => r.Same) ?? 0;
+    var blocks = Model.Rows?.Any(r => !string.IsNullOrWhiteSpace(r.Block)) == true;
+}
+<h4 class="mb-3"><i class="bi bi-file-earmark-spreadsheet"></i> Import plot sizes <small class="text-muted fs-6">– Layout: @Context.Session.GetString("LayoutName")</small></h4>
+<div asp-validation-summary="All" class="text-danger"></div>
+
+@if (Model.Rows == null)
+{
+    <div class="card shadow-sm" style="max-width:760px"><div class="card-body">
+        <form method="post" asp-action="Preview" enctype="multipart/form-data">
+            <label for="file" class="form-label">Excel or CSV file</label>
+            <div class="input-group"><input type="file" id="file" name="file" class="form-control" required accept=".xlsx,.csv" /><button type="submit" class="btn btn-primary">Check the file</button></div>
+            <div class="form-text">You see the result first. Nothing is saved until you click Save.</div>
+        </form>
+        <hr />
+        <p class="mb-2">The file needs a heading row with <strong>Plot No.</strong> and <strong>Cent</strong>, or <strong>Plot No.</strong> and <strong>Sq.Ft.</strong> Other columns are ignored.</p>
+        <table class="table table-sm table-bordered w-auto mb-3"><thead class="table-light"><tr><th>Plot No.</th><th>Cent</th></tr></thead><tbody><tr><td>1</td><td>5.25</td></tr><tr><td>2</td><td>4.5</td></tr></tbody></table>
+        <p class="mb-2">No file yet? Download the list of your plots, fill in the Cent column in Excel, save it and upload it here.</p>
+        <a asp-action="Template" class="btn btn-outline-primary"><i class="bi bi-download"></i> Download the plot list</a>
+        <a asp-controller="Plots" asp-action="Index" class="btn btn-outline-secondary">Back</a>
+    </div></div>
+}
+else
+{
+    <div class="alert @(ready.Count > 0 ? "alert-info" : "alert-warning")" id="result">
+        <strong>@ready.Count plot@(ready.Count == 1 ? "" : "s") ready to save.</strong>
+        @if (problems.Count > 0) { <span class="text-danger">@problems.Count row@(problems.Count == 1 ? "" : "s") with a problem will not be saved.</span> }
+        @if (same > 0) { <span>@same already correct.</span> }
+        @if (Model.Empty > 0) { <span>@Model.Empty without a size in the file.</span> }
+        <div>Total of all plots after saving: <strong>@Fmt.Cent(Model.TotalAfter) cent</strong>@if (Model.LandCent > 0) { <text> of @Fmt.Cent(Model.LandCent) cent total land area</text> }.
+            @if (Model.LandCent > 0 && Model.TotalAfter > Model.LandCent) { <strong class="text-danger">This is more than the land area. Please check the file.</strong> }</div>
+        @if (Model.Missing.Count > 0) { <div class="small">Still without cent: @Model.Missing.Count plot@(Model.Missing.Count == 1 ? "" : "s") (@string.Join(", ", Model.Missing.Take(20))@(Model.Missing.Count > 20 ? " …" : ""))</div> }
+    </div>
+    <form method="post" asp-action="Save" class="mb-3">
+        <input type="hidden" name="rows" value="@Model.RowsJson" />
+        @if (ready.Count > 0) { <button type="submit" class="btn btn-success">Save @ready.Count plot@(ready.Count == 1 ? "" : "s")</button> }
+        <a asp-action="Index" class="btn btn-outline-secondary">Choose another file</a>
+        <a asp-controller="Plots" asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+    </form>
+    <div class="table-responsive">
+    <table class="table table-sm table-striped align-middle">
+        <thead class="table-dark"><tr><th>File row</th><th>Plot No.</th>@if (blocks) { <th>Block</th> }<th class="text-end">Cent now</th><th class="text-end">New cent</th><th class="text-end">New sq.ft</th><th>Result</th></tr></thead>
+        <tbody>
+        @foreach (var r in problems.Concat(Model.Rows.Where(r => r.Problem == null)))
+        {
+            <tr>
+                <td>@r.FileRow</td><td class="fw-semibold">@r.Label</td>@if (blocks) { <td>@r.Block</td> }
+                <td class="text-end">@Fmt.Cent(r.OldCent)</td><td class="text-end">@Fmt.Cent(r.Cent)</td><td class="text-end">@Fmt.Num(r.Area)</td>
+                <td>@if (r.Problem != null) { <span class="text-danger">@r.Problem</span> } else if (r.Same) { <span class="text-muted">No change</span> } else { <span class="text-success">@(r.OldCent > 0 ? "Change" : "New")</span> }</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+    </div>
+}
