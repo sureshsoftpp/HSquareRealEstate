@@ -14,10 +14,15 @@
       <div class="col-md-4"><label asp-for="Name" class="form-label">Customer Name <span class="text-danger">*</span></label><input asp-for="Name" class="form-control" required /><span asp-validation-for="Name" class="text-danger small"></span></div>
       <div class="col-md-4"><label asp-for="Mobile" class="form-label">Mobile No. <span class="text-danger">*</span></label><input asp-for="Mobile" type="tel" class="form-control" required /><span asp-validation-for="Mobile" class="text-danger small"></span></div>
       <div class="col-md-8"><label asp-for="Address" class="form-label">Address</label><textarea asp-for="Address" class="form-control" rows="2"></textarea><span asp-validation-for="Address" class="text-danger small"></span></div>
+    </div>
+    <details class="more-details mt-3" open="@(!string.IsNullOrEmpty(Model.IdProofType + Model.IdProof + Model.Notes))">
+    <summary>More details <span class="text-muted small">(ID proof, notes)</span></summary>
+    <div class="row g-3 mt-0">
       <div class="col-md-4"><label asp-for="IdProofType" class="form-label">ID Proof Type</label><select asp-for="IdProofType" asp-items="@(new SelectList(Lists.IdProofTypes))" class="form-select"><option value="">-- select --</option></select><span asp-validation-for="IdProofType" class="text-danger small"></span></div>
       <div class="col-md-4"><label asp-for="IdProof" class="form-label">ID Proof</label><input asp-for="IdProof" class="form-control" /><span asp-validation-for="IdProof" class="text-danger small"></span></div>
       <div class="col-md-8"><label asp-for="Notes" class="form-label">Notes</label><textarea asp-for="Notes" class="form-control" rows="2"></textarea><span asp-validation-for="Notes" class="text-danger small"></span></div>
     </div>
+    </details>
     <div class="mt-4">
         <button type="submit" class="btn btn-success">Save</button>
         <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>

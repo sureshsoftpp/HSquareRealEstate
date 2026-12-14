@@ -65,7 +65,7 @@ full-height container (with a *Full screen* button). Click a status card to filt
 | Agent | Separate login; can view only their assigned customers, customer payment details, own commissions and commission payment history |
 
 ## Reports menu
-Each report has its own menu link, for the selected layout (Website Enquiries: all layouts), with search, Excel, CSV and Print / PDF.
+The group is closed until it is clicked. Each report has its own menu link, for the selected layout (Website Enquiries: all layouts), with search, Excel, CSV and Print / PDF.
 *Income & Expense*, *Cash Book* (joint fund, with opening and running balance), *Partner Money*, *Sales*, *Customer Receipts*, *Payment Dues*, *Registrations*, *Cancellations*, *Expenses*, *Owner Payments*, *Agent Payments*, *Project Funding* and *Website Enquiries* have a date range
 (From / To, or a ready period such as *This month* or *This financial year*, April to March). *Customer Balance*, *Plot Status* and *Agent Commission* show the position of today, so they have none.
 All except Income & Expense are plain tables defined in `Data/ReportData.cs`; they use the same page and export.
@@ -80,7 +80,9 @@ Without filters the totals equal those of *Partnership*. Borrowed money and its 
 * **Customer Master** and **Agent Master** are common to all layouts. A customer without an agent is a *Direct Customer*; only then a *Lead Source* can be selected (the list is `Lists.LeadSources`).
   Customer Master shows Actual, Paid, Pending and Sales Status for the selected layout.
 * **Layout Master**: *Total Land Area* is in cent (100 cent = 1 acre); the form shows the same area in acre.
-* **Automatic IDs** (Customer ID, Expense ID, Receipt ID) are given on the first save and are read only. *Plot ID* is typed by the user.
+  *Land Cost* is the full price agreed with the land owner; the dashboard's *Balance to owner* is this less the Owner Payments. `OtherCosts` and `AgreementValue` are no longer on the form (old values are kept).
+* **Automatic IDs** (Customer ID, Expense ID, Receipt ID) are given on the first save and are read only. The plot's `PlotCode` is made from the *Plot No.* and is not shown.
+* **More details** on the customer and plot forms holds fields that are seldom used. It is open when one of them is filled in. The plot list shows those columns only when they have a value.
 * **Plot Master** belongs to the selected layout. *Cent* drives cent-based pricing; *Plot Rate per Cent* is only an optional guide.
 * **Customer and Plot Mapping** allots one or more plots of the selected layout to a customer. Each plot is priced either
   *Cent-Based* (Cent × rate per cent) or *Fixed Amount*.
@@ -142,7 +144,7 @@ Calculation (`Data/PartnerLedger.cs`, always from the recorded entries, cash bas
 
 ## Multi-layout, agent and commission modules
 
-This version supports multiple layouts. Admin users maintain layouts under **Layout Master**. After login, Admin/Accountant selects a layout; the administration dashboard and layout-owned records are scoped to that selected Layout ID. Use **Switch Layout** to change projects.
+This version supports multiple layouts. Admin users maintain layouts under **Layout Master**. After login, Admin/Accountant selects a layout; the administration dashboard and layout-owned records are scoped to that selected Layout ID. Click the layout name at the top of the page to change projects.
 
 ### Agent workflow
 The screens say **Agent**. In the code, database tables, stored role and page addresses the same thing is still called `Broker`.
@@ -170,7 +172,7 @@ The existing workbook tables are retained for compatibility. `PropertyLayout` is
 Each layout can have its own plan drawing, with every plot coloured by status:
 🟩 Available · 🟧 Advance / Booked · 🟦 In Progress · 🟥 Sold · ⬜ On Hold.
 
-1. **Upload** – *Layout Master ▸ Plan* (or *Layout Plan* in the menu). PDF, PNG, JPG or WEBP. A PDF page is converted to a
+1. **Upload** – *Layout Master ▸ Plan*. PDF, PNG, JPG or WEBP. A PDF page is converted to a
    sharp PNG in the browser (needs internet for the PDF reader). Files are stored in `App_Data/plans/`. The plan image is only for signed-in users.
 2. **Mark plots** – *Plan Mapper*:
    - **Detect all plot boxes** finds every closed box and numbers them 1, 2, 3… row by row, left to right.

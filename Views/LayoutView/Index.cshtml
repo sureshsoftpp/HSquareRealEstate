@@ -66,7 +66,7 @@ else if (User.IsInRole(Roles.Admin))
                     {
                         <a asp-controller="Plots" asp-action="Edit" asp-route-id="@p.Id" class="plot-tile @Cls(p.Group)" data-group="@p.Group"
                            data-search="@($"{p.PlotCode} {p.PlotNo} {p.PlotName} {p.CustomerName} {p.BrokerName}".ToLowerInvariant())"
-                           title="@p.PlotCode · @p.Status@(p.CustomerName != null ? " · " + p.CustomerName : "")">
+                           title="Plot @p.Label ·@p.Status@(p.CustomerName != null ? " · " + p.CustomerName : "")">
                             <div class="d-flex justify-content-between"><span class="code">@(string.IsNullOrEmpty(p.PlotNo) ? p.PlotCode : p.PlotNo)</span><span class="badge-status">@p.Status</span></div>
                             <div class="meta">@(p.Cent > 0 ? Fmt.Cent(p.Cent) + " cent" : Fmt.Num(p.AreaSqFt) + " sq.ft") @(string.IsNullOrEmpty(p.Facing) ? "" : "· " + p.Facing)</div>
                             @if (p.CustomerName != null)

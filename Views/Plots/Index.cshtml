@@ -1,6 +1,11 @@
 @model IEnumerable<HSquare.Web.Models.Plot>
 @{
     ViewData["Title"] = "Plot Master";
+    // These columns are shown only when a plot has a value in them.
+    bool Any(Func<Plot, string> f) => Model.Any(p => !string.IsNullOrWhiteSpace(f(p)));
+    bool name = Any(p => p.PlotName), block = Any(p => p.Block), type = Any(p => p.PlotType), size = Any(p => p.Dimensions), facing = Any(p => p.Facing), road = Model.Any(p => p.RoadWidthFt > 0), notes = Any(p => p.Notes);
+    var before = 1 + new[] { name, block, type, size }.Count(x => x);
+    var after = 3 + new[] { facing, road, notes }.Count(x => x);
 }
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h4 class="mb-0"><i class="bi bi-grid-3x3-gap"></i> Plot Master <small class="text-muted fs-6">– Layout: @Context.Session.GetString("LayoutName")</small></h4>
@@ -8,14 +13,14 @@
 </div>
 <div class="table-responsive">
 <table class="table table-sm table-striped table-hover align-middle">
-    <thead class="table-dark"><tr><th>Plot ID</th><th>Plot No.</th><th>Plot Name</th><th>Block</th><th>Type</th><th>Dimensions</th><th class="text-end">Cent</th><th class="text-end">Area (Sq.Ft.)</th><th>Facing</th><th class="text-end">Road (Ft.)</th><th class="text-end">Rate/Cent (₹)</th><th>Status</th><th>Notes</th><th></th></tr></thead>
+    <thead class="table-dark"><tr><th>Plot No.</th>@if (name) { <th>Plot Name</th> }@if (block) { <th>Block</th> }@if (type) { <th>Type</th> }@if (size) { <th>Dimensions</th> }<th class="text-end">Cent</th><th class="text-end">Area (Sq.Ft.)</th>@if (facing) { <th>Facing</th> }@if (road) { <th class="text-end">Road (Ft.)</th> }<th class="text-end">Rate/Cent (₹)</th><th>Status</th>@if (notes) { <th>Notes</th> }<th></th></tr></thead>
     <tbody>
-    @foreach (var item in Model)
+    @foreach (var item in Model.OrderBy(p => p.Block).ThenBy(p => HSquare.Web.Data.PlanData.NaturalKey(p.Label)))   // 1, 2, 10 and not 1, 10, 2
     {
         <tr>
-            <td>@item.PlotCode</td><td>@item.PlotNo</td><td>@item.PlotName</td><td>@item.Block</td><td>@item.PlotType</td><td>@item.Dimensions</td>
-            <td class="text-end">@Fmt.Cent(item.Cent)</td><td class="text-end">@Fmt.Num(item.AreaSqFt)</td><td>@item.Facing</td><td class="text-end">@Fmt.Num(item.RoadWidthFt)</td>
-            <td class="text-end">@Fmt.Money(item.RatePerCent)</td><td>@item.Status</td><td>@item.Notes</td>
+            <td>@item.Label</td>@if (name) { <td>@item.PlotName</td> }@if (block) { <td>@item.Block</td> }@if (type) { <td>@item.PlotType</td> }@if (size) { <td>@item.Dimensions</td> }
+            <td class="text-end">@Fmt.Cent(item.Cent)</td><td class="text-end">@Fmt.Num(item.AreaSqFt)</td>@if (facing) { <td>@item.Facing</td> }@if (road) { <td class="text-end">@Fmt.Num(item.RoadWidthFt)</td> }
+            <td class="text-end">@Fmt.Money(item.RatePerCent)</td><td>@item.Status</td>@if (notes) { <td>@item.Notes</td> }
             <td class="text-nowrap">
                 <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-secondary">Edit</a>
                 <form asp-action="Delete" asp-route-id="@item.Id" method="post" class="d-inline" onsubmit="return confirm('Delete this record?');">
@@ -25,6 +30,6 @@
         </tr>
     }
     </tbody>
-    <tfoot class="table-light fw-bold"><tr><td colspan="6">Total</td><td class="text-end">@Fmt.Cent(Model.Sum(x => x.Cent ?? 0))</td><td class="text-end">@Fmt.Num(Model.Sum(x => x.AreaSqFt))</td><td colspan="6"></td></tr></tfoot>
+    <tfoot class="table-light fw-bold"><tr><td colspan="@before">Total</td><td class="text-end">@Fmt.Cent(Model.Sum(x => x.Cent ?? 0))</td><td class="text-end">@Fmt.Num(Model.Sum(x => x.AreaSqFt))</td><td colspan="@after"></td></tr></tfoot>
 </table>
 </div>

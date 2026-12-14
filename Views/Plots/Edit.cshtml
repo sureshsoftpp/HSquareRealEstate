@@ -2,6 +2,8 @@
 @{
     ViewData["Title"] = "Plot Master";
     var sale = (PlotSale)ViewBag.Sale;
+    // Open when something is filled in, or when a message may be about one of these boxes.
+    var more = !string.IsNullOrEmpty(Model.PlotName + Model.Block + Model.PlotType + Model.Facing + Model.Dimensions + Model.Notes) || Model.RoadWidthFt != null || !ViewData.ModelState.IsValid;
 }
 <h4 class="mb-3">@(Model.Id == 0 ? "Add" : "Edit") – Plot Master <small class="text-muted fs-6">– Layout: @Context.Session.GetString("LayoutName")</small></h4>
 <form method="post" asp-action="@(Model.Id == 0 ? "Create" : "Edit")" asp-route-id="@Model.Id">
@@ -9,17 +11,10 @@
     <input type="hidden" asp-for="Id" />
     @if (sale?.Locked == true) { <div class="alert alert-info py-2"><i class="bi bi-lock-fill"></i> This plot is sold or registered. Its cent, area and rate cannot be changed once entered.</div> }
     <div class="row g-3">
-      <div class="col-md-4"><label asp-for="PlotCode" class="form-label">Plot ID <span class="text-danger">*</span></label><input asp-for="PlotCode" class="form-control" required /></div>
-      <div class="col-md-4"><label asp-for="PlotNo" class="form-label">Plot Number</label><input asp-for="PlotNo" class="form-control" /></div>
-      <div class="col-md-4"><label asp-for="PlotName" class="form-label">Plot Name</label><input asp-for="PlotName" class="form-control" /></div>
+      <div class="col-md-4"><label asp-for="PlotNo" class="form-label">Plot No. <span class="text-danger">*</span></label><input asp-for="PlotNo" class="form-control" required /></div>
       <div class="col-md-4"><label asp-for="Cent" class="form-label">Cent</label><input asp-for="Cent" type="number" step="0.001" min="0" class="form-control" /><div class="form-text">Needed for cent-based pricing. 1 cent = 435.6 sq.ft.</div></div>
       <div class="col-md-4"><label asp-for="AreaSqFt" class="form-label">Plot Area (Sq.Ft.)</label><input asp-for="AreaSqFt" type="number" step="0.01" min="0" class="form-control" /><div class="form-text">Filled from Cent (or the other way round) when the other box is empty.</div></div>
       <div class="col-md-4"><label asp-for="RatePerCent" class="form-label">Plot Rate per Cent (₹) – optional</label><input asp-for="RatePerCent" type="number" step="0.01" min="0" class="form-control" /><div class="form-text">A guide only. The selling rate is entered in Customer and Plot Mapping.</div></div>
-      <div class="col-md-4"><label asp-for="Dimensions" class="form-label">Dimensions</label><input asp-for="Dimensions" class="form-control" placeholder="30 x 40 ft" /></div>
-      <div class="col-md-4"><label asp-for="Block" class="form-label">Block / Phase</label><input asp-for="Block" class="form-control" /></div>
-      <div class="col-md-4"><label asp-for="PlotType" class="form-label">Plot Type</label><select asp-for="PlotType" asp-items="@(new SelectList(Lists.PlotTypes))" class="form-select"><option value="">-- select --</option></select></div>
-      <div class="col-md-4"><label asp-for="Facing" class="form-label">Facing</label><select asp-for="Facing" asp-items="@(new SelectList(Lists.Facings))" class="form-select"><option value="">-- select --</option></select></div>
-      <div class="col-md-4"><label asp-for="RoadWidthFt" class="form-label">Road Width (Ft.)</label><input asp-for="RoadWidthFt" type="number" step="0.01" class="form-control" /></div>
       <div class="col-md-4"><label asp-for="Status" class="form-label">Plot Status</label>
         @if (sale != null)
         {
@@ -32,8 +27,19 @@
             <div class="form-text">Changes to In Progress / Sold by itself when the plot is mapped to a customer.</div>
         }
       </div>
+    </div>
+    <details class="more-details mt-3" open="@more">
+    <summary>More details <span class="text-muted small">(name, block, type, facing, size, road, notes)</span></summary>
+    <div class="row g-3 mt-0">
+      <div class="col-md-4"><label asp-for="PlotName" class="form-label">Plot Name</label><input asp-for="PlotName" class="form-control" /></div>
+      <div class="col-md-4"><label asp-for="Block" class="form-label">Block / Phase</label><input asp-for="Block" class="form-control" /></div>
+      <div class="col-md-4"><label asp-for="PlotType" class="form-label">Plot Type</label><select asp-for="PlotType" asp-items="@(new SelectList(Lists.PlotTypes))" class="form-select"><option value="">-- select --</option></select></div>
+      <div class="col-md-4"><label asp-for="Facing" class="form-label">Facing</label><select asp-for="Facing" asp-items="@(new SelectList(Lists.Facings))" class="form-select"><option value="">-- select --</option></select></div>
+      <div class="col-md-4"><label asp-for="Dimensions" class="form-label">Dimensions</label><input asp-for="Dimensions" class="form-control" placeholder="30 x 40 ft" /></div>
+      <div class="col-md-4"><label asp-for="RoadWidthFt" class="form-label">Road Width (Ft.)</label><input asp-for="RoadWidthFt" type="number" step="0.01" class="form-control" /></div>
       <div class="col-md-8"><label asp-for="Notes" class="form-label">Notes</label><textarea asp-for="Notes" class="form-control" rows="2"></textarea></div>
     </div>
+    </details>
     <div class="mt-4">
         <button type="submit" class="btn btn-success">Save</button>
         <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
@@ -44,5 +50,7 @@
     var cent = document.getElementById('Cent'), area = document.getElementById('AreaSqFt');
     cent.addEventListener('change', function () { if (+cent.value > 0 && !(+area.value > 0)) area.value = (cent.value * 435.6).toFixed(2); });
     area.addEventListener('change', function () { if (+area.value > 0 && !(+cent.value > 0)) cent.value = (area.value / 435.6).toFixed(3); });
+    // The browser cannot show its message for a box that is closed away.
+    cent.form.addEventListener('invalid', function (e) { var d = e.target.closest('details'); if (d) d.open = true; }, true);
 })();
 </script>

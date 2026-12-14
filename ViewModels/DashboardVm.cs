@@ -20,8 +20,8 @@ public class DashboardVm
     public const int AlertDays = 7;
     /// <summary>Payments due from today up to AlertDays ahead.</summary>
     public List<(HSquare.Web.Data.PlotDues Plot, HSquare.Web.Data.DueItem Item)> Coming { get; set; } = new();
-    public decimal OwnerAgreementValue { get; set; }
-    public decimal OwnerPaymentBalance => OwnerAgreementValue - OwnerPayments;
+    public decimal OwnerPrice { get; set; }                // Land Cost of Layout Master; 0 = not entered
+    public decimal OwnerPaymentBalance => OwnerPrice - OwnerPayments;
     public decimal FinanceReceived { get; set; }
     public decimal FinanceReturned { get; set; }
     public decimal FinanceNetHeld => FinanceReceived - FinanceReturned;

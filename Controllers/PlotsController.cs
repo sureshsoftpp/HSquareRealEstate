@@ -18,25 +18,26 @@ public class PlotsController : CrudController<Plot>
 
     protected override async Task LoadLookups(Plot m)
     {
+        if (Request.Method == "GET" && string.IsNullOrWhiteSpace(m.PlotNo)) m.PlotNo = m.PlotCode;   // older plot with only a Plot ID
         ViewBag.Sale = m.Id == 0 ? null : await ActiveSale(m.Id);
         ViewBag.Statuses = new SelectList(Lists.ManualPlotStatuses.Append(m.Status).Where(s => !string.IsNullOrEmpty(s)).Distinct());
     }
 
     protected override async Task<bool> Validate(Plot m)
     {
-        if (await Set.AnyAsync(x => x.PlotCode == m.PlotCode && x.LayoutId == SelectedLayoutId && x.Id != m.Id))
+        m.PlotNo = m.PlotNo?.Trim();
+        if (string.IsNullOrEmpty(m.PlotNo))
         {
-            ModelState.AddModelError(nameof(m.PlotCode), "This Plot ID already exists.");
+            ModelState.AddModelError(nameof(m.PlotNo), "Enter the plot number.");
             return false;
         }
-        // The same plot entered twice under different Plot IDs could be booked by two customers. The number may repeat only in another block.
-        var number = m.Label?.Trim();
+        // The same plot entered twice could be booked by two customers. The number may repeat only in another block.
+        var number = m.PlotNo;
         var block = m.Block?.Trim() ?? "";
-        var twin = await Set.AsNoTracking().Where(x => x.LayoutId == SelectedLayoutId && x.Id != m.Id && (x.Block ?? "").Trim() == block
-            && (x.PlotNo == null || x.PlotNo.Trim() == "" ? x.PlotCode : x.PlotNo).Trim() == number).Select(x => x.PlotCode).FirstOrDefaultAsync();
-        if (twin != null)
+        if (await Set.AnyAsync(x => x.LayoutId == SelectedLayoutId && x.Id != m.Id && (x.Block ?? "").Trim() == block
+            && (x.PlotNo == null || x.PlotNo.Trim() == "" ? x.PlotCode : x.PlotNo).Trim() == number))
         {
-            ModelState.AddModelError(nameof(m.PlotNo), $"Plot number {number} already exists{(block == "" ? "" : " in block " + block)} (Plot ID {twin}). If it is a different plot, enter its Block / Phase.");
+            ModelState.AddModelError(nameof(m.PlotNo), $"Plot number {number} already exists{(block == "" ? "" : " in block " + block)}. If it is a different plot, enter its Block / Phase under More details.");
             return false;
         }
         // Sold or registered: the size and rate stay as they were sold. Empty values may be filled in.
@@ -57,12 +58,26 @@ public class PlotsController : CrudController<Plot>
         if (SelectedLayoutId.HasValue) m.LayoutId = SelectedLayoutId.Value;
         if (m.Id != 0)
         {
-            var old = await Set.AsNoTracking().Where(p => p.Id == m.Id).Select(p => new { p.PlanShape, p.Status }).FirstOrDefaultAsync();
+            var old = await Set.AsNoTracking().Where(p => p.Id == m.Id).Select(p => new { p.PlanShape, p.Status, p.PlotCode, p.PlotNo }).FirstOrDefaultAsync();
+            if (string.IsNullOrWhiteSpace(old?.PlotNo) || old.PlotNo.Trim() == m.PlotNo) m.PlotCode = old?.PlotCode;
             // The plan outline is maintained in the Plan Mapper, not on this form: keep it.
             m.PlanShape = old?.PlanShape;
             // The status of an allotted plot follows its mapping and receipts, not this form.
             if (await ActiveSale(m.Id) != null) m.Status = old?.Status;
         }
         if (string.IsNullOrWhiteSpace(m.Status)) m.Status = SalesLedger.Available;
+        m.PlotCode ??= await NewCode(m);
+    }
+
+    /// <summary>The Plot ID is not on the form: it is the plot number, with the block (or a count) added when another plot has that ID.</summary>
+    private async Task<string> NewCode(Plot m)
+    {
+        var used = (await Set.Where(p => p.LayoutId == m.LayoutId && p.Id != m.Id).Select(p => p.PlotCode).ToListAsync()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        // The column holds 100 characters.
+        string Join(string extra) => m.PlotNo[..Math.Min(m.PlotNo.Length, 100 - extra.Length)] + extra;
+        var block = m.Block?.Trim() ?? "";
+        var code = used.Contains(m.PlotNo) && block != "" ? Join("-" + block[..Math.Min(block.Length, 40)]) : m.PlotNo;
+        for (var n = 2; used.Contains(code); n++) code = Join("-" + n);
+        return code;
     }
 }

@@ -40,6 +40,7 @@ public class PropertyController : CrudController<PropertyLayout>
         if (old == null) return;
         m.PlanImagePath = old.PlanImagePath; m.PlanOriginalPath = old.PlanOriginalPath; m.PlanWidth = old.PlanWidth;
         m.PlanHeight = old.PlanHeight; m.PlanZones = old.PlanZones; m.PlanUpdatedOn = old.PlanUpdatedOn;
+        m.OtherCosts = old.OtherCosts; m.AgreementValue = old.AgreementValue;   // no longer on the form
     }
 
     [HttpPost, ValidateAntiForgeryToken]

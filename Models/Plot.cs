@@ -1,5 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
+using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
 
 namespace HSquare.Web.Models;
 
@@ -9,7 +11,8 @@ public class Plot : IEntity
 
     public int LayoutId { get; set; }
 
-    [Required]
+    /// <summary>Unique in the layout. Set by PlotsController from the plot number, not entered by the user.</summary>
+    [Required, BindNever, ValidateNever]
     [StringLength(100)]
     public string PlotCode { get; set; }
     [StringLength(100)]

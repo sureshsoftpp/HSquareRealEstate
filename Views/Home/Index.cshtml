@@ -81,7 +81,7 @@
 <div class="row g-3 mb-3">
     <div class="col-6 col-lg-3"><div class="kpi kpi-income"><i class="bi bi-graph-up-arrow"></i><div class="label">Total Income</div><div class="value">₹ @Fmt.Money(Model.CustomerCollections)</div><div class="sub">Customer receipts (refunds deducted)</div></div></div>
     <div class="col-6 col-lg-3"><div class="kpi kpi-expense"><i class="bi bi-receipt"></i><div class="label">Other Expenses</div><div class="value">₹ @Fmt.Money(Model.TotalExpenses)</div><div class="sub">Without owner payments and agent commission</div></div></div>
-    <div class="col-6 col-lg-3"><div class="kpi kpi-owner"><i class="bi bi-bank"></i><div class="label">Owner Payments</div><div class="value">₹ @Fmt.Money(Model.OwnerPayments)</div><div class="sub">Balance to owner ₹ @Fmt.Money(Model.OwnerPaymentBalance)</div></div></div>
+    <div class="col-6 col-lg-3"><div class="kpi kpi-owner"><i class="bi bi-bank"></i><div class="label">Owner Payments</div><div class="value">₹ @Fmt.Money(Model.OwnerPayments)</div><div class="sub">@(Model.OwnerPrice > 0 ? "Balance to owner ₹ " + Fmt.Money(Model.OwnerPaymentBalance) : "Enter the Land Cost in Layout Master to see the balance")</div></div></div>
     <div class="col-6 col-lg-3"><div class="kpi kpi-sale"><i class="bi bi-cash-stack"></i><div class="label">Plot Sale Value</div><div class="value">₹ @Fmt.Money(Model.TotalPlotSaleValue)</div><div class="sub">Outstanding ₹ @Fmt.Money(Model.OutstandingFromCustomers)</div></div></div>
 </div>
 

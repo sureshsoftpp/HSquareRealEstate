@@ -20,10 +20,13 @@ public class PropertyLayout : IEntity
     /// <summary>In cent (100 cent = 1 acre).</summary>
     [Column(TypeName = "decimal(18,2)")]
     public decimal? TotalLandArea { get; set; }
+    /// <summary>Full price agreed with the land owner ("Land Cost" on the form).</summary>
     [Column(TypeName = "decimal(18,2)")]
     public decimal LandPurchaseCost { get; set; }
+    /// <summary>Not on the form any more; old values are kept.</summary>
     [Column(TypeName = "decimal(18,2)")]
     public decimal OtherCosts { get; set; }
+    /// <summary>Not on the form any more. Used only for a layout without a Land Cost.</summary>
     [Column(TypeName = "decimal(18,2)")]
     public decimal AgreementValue { get; set; }
     [Column(TypeName = "date")]
@@ -68,5 +71,5 @@ public class PropertyLayout : IEntity
 
     public ICollection<Plot> Plots { get; set; }
 
-    [NotMapped] public decimal TotalInvestment => LandPurchaseCost + OtherCosts;
+    [NotMapped] public decimal OwnerPrice => LandPurchaseCost > 0 ? LandPurchaseCost : AgreementValue;
 }

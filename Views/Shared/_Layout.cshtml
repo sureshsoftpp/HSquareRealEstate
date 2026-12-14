@@ -68,7 +68,7 @@
       <a class="nav-link mt-2 @Active("Home")" asp-controller="Home" asp-action="Index"><i class="bi bi-speedometer2"></i>Dashboard</a>
       <details class="menu-group" data-key="layout" open>
         <summary class="section">Layout &amp; Plots</summary>
-        @if (isAdmin) { <a class="nav-link @Active("Property")" asp-controller="Property" asp-action="Index"><i class="bi bi-map"></i>Layout Master</a><a class="nav-link @Active("LayoutPlan")" asp-controller="LayoutPlan" asp-action="Upload"><i class="bi bi-image"></i>Layout Plan</a> }
+        @if (isAdmin) { <a class="nav-link @Active("Property") @Active("LayoutPlan")" asp-controller="Property" asp-action="Index"><i class="bi bi-map"></i>Layout Master</a> }
         <a class="nav-link @Active("LayoutView")" asp-controller="LayoutView" asp-action="Index"><i class="bi bi-pin-map"></i>Plan / Grid View</a>
         <a class="nav-link @Active("Plots")" asp-controller="Plots" asp-action="Index"><i class="bi bi-grid-3x3-gap"></i>Plot Master</a>
       </details>
@@ -99,27 +99,32 @@
         @if (isAdmin) { <a class="nav-link @Active("Partners")" asp-controller="Partners" asp-action="Index"><i class="bi bi-person-vcard"></i>Partner Master</a> }
         <a class="nav-link @Active("Partnership")" asp-controller="Partnership" asp-action="Index"><i class="bi bi-pie-chart"></i>Partnership</a>
       </details>
-      <details class="menu-group" data-key="reports" open>
+      <details class="menu-group" data-key="reports" data-start="closed" open="@(Active("Reports") != "")">
         <summary class="section">Reports</summary>
         <a class="nav-link @Active("Reports", "Index")" asp-controller="Reports" asp-action="Index"><i class="bi bi-file-earmark-bar-graph"></i>Income &amp; Expense</a>
         @foreach (var r in HSquare.Web.Data.ReportData.All) { <a class="nav-link @(Active("Reports", "Show") != "" && r.Key == ViewContext.RouteData.Values["id"]?.ToString() ? "active" : "")" asp-controller="Reports" asp-action="Show" asp-route-id="@r.Key"><i class="bi @r.Icon"></i>@r.Title</a> }
       </details>
+      @if (isAdmin)
+      {
       <details class="menu-group" data-key="settings" open>
         <summary class="section">Settings</summary>
-        @if (isAdmin) { <a class="nav-link @Active("Company")" asp-controller="Company" asp-action="Index"><i class="bi bi-building"></i>Company Info</a><a class="nav-link @Active("Users")" asp-controller="Users" asp-action="Index"><i class="bi bi-shield-lock"></i>User Management</a><a class="nav-link @Active("Backup")" asp-controller="Backup" asp-action="Index"><i class="bi bi-cloud-download"></i>Backup</a> }
-        <a class="nav-link @Active("Layouts")" asp-controller="Layouts" asp-action="Select"><i class="bi bi-arrow-left-right"></i>Switch Layout</a>
+        <a class="nav-link @Active("Company")" asp-controller="Company" asp-action="Index"><i class="bi bi-building"></i>Company Info</a>
+        <a class="nav-link @Active("Users")" asp-controller="Users" asp-action="Index"><i class="bi bi-shield-lock"></i>User Management</a>
+        <a class="nav-link @Active("Backup")" asp-controller="Backup" asp-action="Index"><i class="bi bi-cloud-download"></i>Backup</a>
       </details>
+      }
       <script>
-      // Remembers the closed groups in this browser. The group of the open page is always shown.
+      // Remembers in this browser which groups the user opened or closed. Reports starts closed, the others open. The group of the open page is always shown.
       (function () {
-        var key = 'hsquare.menu.closed', closed = [];
-        try { closed = JSON.parse(localStorage.getItem(key)) || []; } catch (e) { }
+        var key = 'hsquare.menu.changed', changed = [];
+        try { changed = JSON.parse(localStorage.getItem(key)) || []; } catch (e) { }
         document.querySelectorAll('.menu-group').forEach(function (g) {
-          if (closed.indexOf(g.dataset.key) >= 0 && !g.querySelector('.active')) g.open = false;
+          var start = g.dataset.start !== 'closed';
+          if (!g.querySelector('.active')) g.open = changed.indexOf(g.dataset.key) >= 0 ? !start : start;
           g.querySelector('summary').addEventListener('click', function () {      // runs before the group opens or closes
-            closed = closed.filter(function (k) { return k !== g.dataset.key; });
-            if (g.open) closed.push(g.dataset.key);
-            try { localStorage.setItem(key, JSON.stringify(closed)); } catch (e) { }
+            changed = changed.filter(function (k) { return k !== g.dataset.key; });
+            if (!g.open !== start) changed.push(g.dataset.key);
+            try { localStorage.setItem(key, JSON.stringify(changed)); } catch (e) { }
           });
         });
       })();

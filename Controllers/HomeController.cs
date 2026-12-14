@@ -31,7 +31,7 @@ public class HomeController : Controller
             CustomerCollections = await _db.CustomerTransactions.Where(t => t.LayoutId == layoutId).SumAsync(t => (decimal?)t.Amount) ?? 0,
             OwnerPayments = await _db.OwnerPayments.Where(p => p.LayoutId == layoutId).SumAsync(p => (decimal?)p.Amount) ?? 0,
             TotalExpenses = await _db.Expenses.Where(x => x.LayoutId == layoutId).SumAsync(x => (decimal?)x.Amount) ?? 0,
-            OwnerAgreementValue = layout.AgreementValue,
+            OwnerPrice = layout.OwnerPrice,
             FinanceReceived = await _db.FinanceTransactions.Where(t => t.LayoutId == layoutId).SumAsync(t => (decimal?)t.AmountReceived) ?? 0,
             FinanceReturned = await _db.FinanceTransactions.Where(t => t.LayoutId == layoutId).SumAsync(t => (decimal?)t.AmountReturned) ?? 0,
             CommissionTotal = await _db.BrokerCommissions.Where(c => c.LayoutId == layoutId).SumAsync(c => (decimal?)c.CommissionAmount) ?? 0,

@@ -133,7 +133,7 @@
             var g = groupOf(p), h = '<div class="d-flex align-items-center gap-2 mb-3"><span class="plan-swatch" style="background:' + g.color + '"></span>' +
                 '<h5 class="mb-0">Plot ' + esc(p.label) + '</h5><span class="badge ms-auto" style="background:' + g.color + '">' + esc(p.status) + '</span></div>' +
                 '<table class="table table-sm mb-3"><tbody>' +
-                row('Plot ID', esc(p.plotCode)) + (p.plotName ? row('Plot name', esc(p.plotName)) : '') + (p.block ? row('Block', esc(p.block)) : '') + (p.plotType ? row('Type', esc(p.plotType)) : '') +
+                (p.plotName ? row('Plot name', esc(p.plotName)) : '') + (p.block ? row('Block', esc(p.block)) : '') + (p.plotType ? row('Type', esc(p.plotType)) : '') +
                 row('Cent', p.cent ? num.format(p.cent) : '-') + row('Area', num.format(p.areaSqFt) + ' sq.ft') + row('Facing', esc(p.facing || '-')) +
                 (p.ratePerCent ? row('Guide rate / cent', rs(p.ratePerCent)) + row('Reference price', rs(p.refPrice)) : '') + '</tbody></table>';
             if (p.customerName) {
