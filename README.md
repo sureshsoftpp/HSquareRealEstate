@@ -91,6 +91,9 @@ Without filters the totals equal those of *Partners*. Borrowed money and its ret
 * **Customer Master** and **Agent Master** are common to all layouts. A customer without an agent is a *Direct Customer*; only then a *Lead Source* can be selected (the list is `Lists.LeadSources`).
   Customer Master shows Actual, Paid, Pending and Sales Status for the selected layout.
 * **Layout Master**: *Total Land Area* is in cent (100 cent = 1 acre); the form shows the same area in acre.
+  The panel *Land details & documents* (closed until opened) keeps survey no., patta no., village, taluk, district, Sub-Registrar office, purchase document no. and registration date,
+  and the land documents (sale deed, patta, EC …; PDF / JPG / PNG / WEBP, max 20 MB each, uploaded on Save). The files are in `App_Data/land/` (table `LandFile`), only Admin can open them,
+  they are never on the website, and they are deleted with the layout. A layout can be added when the land is bought (status *Planning*, not on the website) and get plots later.
   *Land Cost* is the full price agreed with the land owner; the dashboard's *Balance to owner* is this less the Owner Payments. `OtherCosts` and `AgreementValue` are no longer on the form (old values are kept).
 * **Automatic IDs** (Customer ID, Expense ID, Receipt ID) are given on the first save and are read only. The plot's `PlotCode` is made from the *Plot No.* and is not shown.
 * **More details** on the customer and plot forms holds fields that are seldom used. It is open when one of them is filled in. The plot list shows those columns only when they have a value.
@@ -99,7 +102,7 @@ Without filters the totals equal those of *Partners*. Borrowed money and its ret
 * **Plot Booking** books one or more plots of the selected layout for a customer. In the code, database tables and page addresses it is still called `CustomerPlotMapping` ("mapping" below). Each plot is priced either
   *Cent-Based* (Cent × rate per cent) or *Fixed Amount*.
 * **Agreement files** (PDF, JPG, PNG or WEBP, up to 20 MB each, several per mapping) are uploaded on the mapping page and open from the mapping list.
-  Only Admin / Accountant can open them. The files are in `App_Data/agreements/`, not in the database or in git: **include the `App_Data` folder in your backups** (the *Backup* page does).
+  Only Admin / Accountant can open them. The files are in `App_Data/agreements/` (land documents in `App_Data/land/`), not in the database or in git: **include the `App_Data` folder in your backups** (the *Backup* page does).
 * **Customer Transactions**: choose the customer and plot, see Actual / Paid / Pending, and enter one or more payments.
   Each payment line gets its own receipt ID. Choose the type *Refund* for money returned.
 * **Receipt** (button on each payment): print, download as PDF, share the PDF, or open WhatsApp with a message for the customer. *Paid so far* and *Balance* are those right after that payment.

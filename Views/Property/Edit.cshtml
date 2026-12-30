@@ -1,9 +1,13 @@
 @model HSquare.Web.Models.PropertyLayout
 @{
     ViewData["Title"] = "Layout Master";
+    var landFiles = (List<LandFile>)ViewBag.LandFiles ?? new List<LandFile>();
+    var landKeys = new[] { "SurveyNo", "PattaNo", "Village", "Taluk", "District", "PurchaseDocNo", "PurchaseRegDate", "SubRegistrarOffice", "landFiles" };
+    var landFilled = new object[] { Model.SurveyNo, Model.PattaNo, Model.Village, Model.Taluk, Model.District, Model.PurchaseDocNo, Model.PurchaseRegDate, Model.SubRegistrarOffice }.Count(v => v != null && v.ToString().Trim().Length > 0);
+    var landOpen = landKeys.Any(k => ViewData.ModelState[k]?.Errors.Count > 0);
 }
 <h4 class="mb-3">@(Model.Id == 0 ? "Add" : "Edit") – Layout Master</h4>
-<form method="post" asp-action="@(Model.Id == 0 ? "Create" : "Edit")" asp-route-id="@Model.Id">
+<form method="post" asp-action="@(Model.Id == 0 ? "Create" : "Edit")" asp-route-id="@Model.Id" enctype="multipart/form-data">
     <div asp-validation-summary="All" class="text-danger"></div>
     <input type="hidden" asp-for="Id" />
     <div class="row g-3">
@@ -18,6 +22,54 @@
       <div class="col-md-4"><label asp-for="Status" class="form-label">Status</label><select asp-for="Status" asp-items="@(new SelectList(Lists.LayoutStatuses))" class="form-select"><option value="">-- select --</option></select><span asp-validation-for="Status" class="text-danger small"></span></div>
       <div class="col-md-4 form-check mt-4"><input asp-for="IsActive" class="form-check-input" /><label asp-for="IsActive" class="form-check-label">Active Layout</label></div>
       <div class="col-md-8"><label asp-for="Remarks" class="form-label">Remarks</label><textarea asp-for="Remarks" class="form-control" rows="2"></textarea><span asp-validation-for="Remarks" class="text-danger small"></span></div>
+
+      @* Land details and documents: a panel of its own, closed until it is needed. Never shown on the website. *@
+      <div class="col-12" id="land">
+        <div class="card land-panel mt-2">
+          <button type="button" class="card-header land-toggle d-flex align-items-center gap-2 w-100 text-start @(landOpen ? "" : "collapsed")" data-bs-toggle="collapse" data-bs-target="#landBox" aria-expanded="@(landOpen ? "true" : "false")" aria-controls="landBox">
+            <i class="bi bi-chevron-right land-chevron"></i>
+            <span class="fw-semibold">Land details &amp; documents</span>
+            <span class="text-muted small ms-auto" id="landSummary">@landFilled of 8 filled · @landFiles.Count @(landFiles.Count == 1 ? "document" : "documents")</span>
+          </button>
+          <div id="landBox" class="collapse @(landOpen ? "show" : "")">
+            <div class="card-body">
+              <div class="text-muted small mb-3">From the purchase deed and the patta. All optional: fill them in when you have the documents. Not shown on the website.</div>
+              <div class="row g-3">
+                <div class="col-md-6 col-lg-4"><label asp-for="SurveyNo" class="form-label">Survey No. / Sub-division</label><input asp-for="SurveyNo" class="form-control" maxlength="300" placeholder="245/1A, 245/2" /><span asp-validation-for="SurveyNo" class="text-danger small"></span></div>
+                <div class="col-md-6 col-lg-4"><label asp-for="PattaNo" class="form-label">Patta No.</label><input asp-for="PattaNo" class="form-control" maxlength="100" /><span asp-validation-for="PattaNo" class="text-danger small"></span></div>
+                <div class="col-md-6 col-lg-4"><label asp-for="Village" class="form-label">Village</label><input asp-for="Village" class="form-control" maxlength="100" /><span asp-validation-for="Village" class="text-danger small"></span></div>
+                <div class="col-md-6 col-lg-4"><label asp-for="Taluk" class="form-label">Taluk</label><input asp-for="Taluk" class="form-control" maxlength="100" /><span asp-validation-for="Taluk" class="text-danger small"></span></div>
+                <div class="col-md-6 col-lg-4"><label asp-for="District" class="form-label">District</label><input asp-for="District" class="form-control" maxlength="100" /><span asp-validation-for="District" class="text-danger small"></span></div>
+                <div class="col-md-6 col-lg-4"><label asp-for="SubRegistrarOffice" class="form-label">Sub-Registrar Office</label><input asp-for="SubRegistrarOffice" class="form-control" maxlength="150" /><span asp-validation-for="SubRegistrarOffice" class="text-danger small"></span></div>
+                <div class="col-md-6 col-lg-4"><label asp-for="PurchaseDocNo" class="form-label">Purchase Document No.</label><input asp-for="PurchaseDocNo" class="form-control" maxlength="100" placeholder="1234/2026" /><span asp-validation-for="PurchaseDocNo" class="text-danger small"></span></div>
+                <div class="col-md-6 col-lg-4"><label asp-for="PurchaseRegDate" class="form-label">Purchase Registration Date</label><input asp-for="PurchaseRegDate" type="date" class="form-control" max="@DateTime.Today.ToString("yyyy-MM-dd")" /><span asp-validation-for="PurchaseRegDate" class="text-danger small"></span></div>
+              </div>
+
+              <h6 class="mt-4 mb-2">Land documents</h6>
+              @if (landFiles.Count > 0)
+              {
+                <ul class="list-group mb-3" id="landFileList">
+                  @foreach (var f in landFiles)
+                  {
+                    <li class="list-group-item d-flex flex-wrap align-items-center gap-2">
+                      <i class="bi @(f.FileName.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) ? "bi-file-earmark-pdf" : "bi-file-earmark-image") text-muted"></i>
+                      <a asp-action="LandFile" asp-route-id="@f.Id" target="_blank" class="text-break">@f.FileName</a>
+                      <span class="text-muted small">@f.SizeText · @Fmt.Date(f.UploadedOn)@(string.IsNullOrEmpty(f.UploadedBy) ? "" : " · " + f.UploadedBy)</span>
+                      <button type="submit" class="btn btn-sm btn-outline-danger ms-auto" formaction="@Url.Action("RemoveLandFile", new { fileId = f.Id })" formnovalidate
+                              onclick="return confirm('Remove the land document @f.FileName.Replace("'", "")? Changes not saved on this page are lost.');">Remove</button>
+                    </li>
+                  }
+                </ul>
+              }
+              else { <div class="text-muted small mb-2">No land documents uploaded yet.</div> }
+              <label for="landFiles" class="form-label">Add documents (sale deed, patta, EC, …)</label>
+              <input type="file" id="landFiles" name="landFiles" class="form-control" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" />
+              <span class="text-danger small">@Html.ValidationMessage("landFiles")</span>
+              <div class="form-text">PDF or photos (JPG, PNG, WEBP), up to 20 MB each. You can choose several files. They are uploaded when you save.</div>
+            </div>
+          </div>
+        </div>
+      </div>
       <div class="col-12"><h5 class="mt-4 mb-0">Public website</h5><div class="text-muted small">Visitors see the details below, the name, the location and the number of plots. The plot list, plot status, prices, owner, cost, customer and remarks are never shown.</div></div>
       <div class="col-12"><div class="form-check"><input asp-for="ShowOnWebsite" class="form-check-input" /><label asp-for="ShowOnWebsite" class="form-check-label">Show this layout on the website</label></div><div class="form-text">Inactive layouts are hidden, except completed projects.</div></div>
       <div class="col-12"><div class="form-check"><input asp-for="ShowPlanOnWebsite" class="form-check-input" /><label asp-for="ShowPlanOnWebsite" class="form-check-label">Show the layout drawing on the website</label></div><div class="form-text">Visitors see the uploaded drawing as a picture only. Untick this if the drawing has customer names or prices written on it.</div></div>
@@ -50,6 +102,27 @@
     </div>
 </form>
 <script>
+(function () {
+    // Land panel: open after a document was removed (#land); the header counts what is filled in; at most 100 MB of files at once.
+    var box = document.getElementById('landBox'), files = document.getElementById('landFiles'), summary = document.getElementById('landSummary');
+    var fields = ['SurveyNo', 'PattaNo', 'Village', 'Taluk', 'District', 'SubRegistrarOffice', 'PurchaseDocNo', 'PurchaseRegDate'].map(function (id) { return document.getElementById(id); });
+    var saved = @landFiles.Count;
+    if (location.hash === '#land') {   // (this runs before Bootstrap is loaded: open it by hand)
+        var toggle = document.querySelector('.land-toggle');
+        box.classList.add('show'); toggle.classList.remove('collapsed'); toggle.setAttribute('aria-expanded', 'true');
+        document.getElementById('land').scrollIntoView();
+    }
+    function count() {
+        var filled = fields.filter(function (f) { return f.value.trim() !== ''; }).length, chosen = files.files.length;
+        summary.textContent = filled + ' of 8 filled · ' + saved + (saved === 1 ? ' document' : ' documents') + (chosen ? ' + ' + chosen + ' to upload' : '');
+    }
+    fields.forEach(function (f) { f.addEventListener('input', count); f.addEventListener('change', count); });
+    files.addEventListener('change', function () {
+        var total = [].reduce.call(files.files, function (s, f) { return s + f.size; }, 0);
+        if (total > 100 * 1024 * 1024) { alert('These files are more than 100 MB together. Save fewer files at a time.'); files.value = ''; }
+        count();
+    });
+})();
 (function () {
     var cent = document.getElementById('TotalLandArea'), acre = document.getElementById('landAcre');
     function show() { acre.textContent = cent.value > 0 ? cent.value + ' cent = ' + +(cent.value / 100).toFixed(4) + ' acre' : '100 cent = 1 acre'; }

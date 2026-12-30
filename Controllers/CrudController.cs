@@ -30,6 +30,8 @@ public abstract class CrudController<T> : Controller where T : class, IEntity, n
         return Task.CompletedTask;
     }
     protected virtual Task<bool> Validate(T model) => Task.FromResult(true);
+    /// <summary>The save after BeforeSave failed: undo what BeforeSave did outside the database (e.g. stored files).</summary>
+    protected virtual Task SaveFailed(T model) => Task.CompletedTask;
 
     /// <summary>Row-level permission hook (action = "Edit" or "Delete").</summary>
     protected virtual async Task<bool> CanAccess(int id, string action)
@@ -72,6 +74,7 @@ public abstract class CrudController<T> : Controller where T : class, IEntity, n
                 TempData["Message"] = "Saved.";
                 return RedirectToAction(nameof(Index));
             }
+            await SaveFailed(model);
         }
         await LoadLookups(model);
         return View("Edit", model);
@@ -103,6 +106,7 @@ public abstract class CrudController<T> : Controller where T : class, IEntity, n
                 TempData["Message"] = "Saved.";
                 return RedirectToAction(nameof(Index));
             }
+            await SaveFailed(model);
         }
         await LoadLookups(model);
         return View(model);

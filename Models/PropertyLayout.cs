@@ -42,6 +42,21 @@ public class PropertyLayout : IEntity
     [StringLength(500)]
     public string Remarks { get; set; }
 
+    // Land details: from the purchase deed and the patta. All optional; the documents are LandFiles.
+    [StringLength(300)] public string SurveyNo { get; set; }
+    [StringLength(100)] public string PattaNo { get; set; }
+    [StringLength(100)] public string Village { get; set; }
+    [StringLength(100)] public string Taluk { get; set; }
+    [StringLength(100)] public string District { get; set; }
+    /// <summary>Registration number of our purchase deed, e.g. 1234/2026.</summary>
+    [StringLength(100)] public string PurchaseDocNo { get; set; }
+    [Column(TypeName = "date")]
+    [DataType(DataType.Date)]
+    [DisplayFormat(DataFormatString = "{0:yyyy-MM-dd}", ApplyFormatInEditMode = true)]
+    public DateTime? PurchaseRegDate { get; set; }
+    [StringLength(150)] public string SubRegistrarOffice { get; set; }
+    public ICollection<LandFile> LandFiles { get; set; }
+
     // Public website (see SiteData for what visitors get).
     public bool ShowOnWebsite { get; set; } = true;
     /// <summary>The plan drawing as a picture only: no plot marks, status or customers.</summary>

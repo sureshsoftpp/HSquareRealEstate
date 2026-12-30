@@ -12,7 +12,7 @@ namespace HSquare.Web.Data;
 /// One zip with the whole database and every uploaded file (App_Data):
 ///  - MySQL / MariaDB: database.sql, written here, so mysqldump is not needed on the server;
 ///  - SQL Server: database.bak, made by BACKUP DATABASE (the SQL Server service must be on this computer);
-///  - App_Data/...: agreement files and layout plans;
+///  - App_Data/...: agreement files, land documents and layout plans;
 ///  - HOW TO RESTORE.txt.
 /// Passwords of appsettings.json are not included.
 /// </summary>
@@ -33,6 +33,7 @@ public class BackupService
     public async Task<List<string>> MissingAsync()
     {
         var known = await _db.MappingFiles.AsNoTracking().Select(f => new { Name = "Agreement " + f.FileName + " (" + f.Mapping.Customer.Name + ")", Path = f.StoredPath }).ToListAsync();
+        known.AddRange(await _db.LandFiles.AsNoTracking().Select(f => new { Name = "Land document " + f.FileName + " (" + f.Layout.Name + ")", Path = f.StoredPath }).ToListAsync());
         foreach (var l in await _db.PropertyLayouts.AsNoTracking().Select(l => new { l.Name, l.PlanImagePath, l.PlanOriginalPath }).ToListAsync())
         {
             known.Add(new { Name = "Layout plan of " + l.Name, Path = l.PlanImagePath });

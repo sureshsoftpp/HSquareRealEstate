@@ -15,6 +15,7 @@ public class AppDbContext : DbContext
     public DbSet<Customer> Customers { get; set; }
     public DbSet<CustomerPlotMapping> CustomerPlotMappings { get; set; }
     public DbSet<MappingFile> MappingFiles { get; set; }
+    public DbSet<LandFile> LandFiles { get; set; }
     public DbSet<PlotSale> PlotSales { get; set; }
     public DbSet<PlotInstallment> PlotInstallments { get; set; }
     public DbSet<CustomerTransaction> CustomerTransactions { get; set; }
@@ -66,6 +67,8 @@ public class AppDbContext : DbContext
         b.Entity<PlotInstallment>().HasOne(x => x.PlotSale).WithMany().HasForeignKey(x => x.PlotSaleId);
         b.Entity<PlotSale>().HasOne(x => x.Mapping).WithMany(x => x.Sales).HasForeignKey(x => x.MappingId);
         b.Entity<PropertyLayout>().ToTable("PropertyLayout");
+        b.Entity<LandFile>().ToTable("LandFile");
+        b.Entity<LandFile>().HasOne(x => x.Layout).WithMany(l => l.LandFiles).HasForeignKey(x => x.LayoutId);
         b.Entity<FinancePerson>().ToTable("FinancePerson");
         b.Entity<FinanceTransaction>().ToTable("FinanceTransaction");
         b.Entity<OwnerPayment>().ToTable("OwnerPayment");

@@ -18,7 +18,8 @@ namespace HSquare.Web.Data;
 ///  - PlotSale.Cancel… and RefundBy (booking cancellation), and CustomerTransaction.CancelledSaleId (refund of a cancelled booking);
 ///  - CustomerPlotMapping.EnquiryId: the website enquiry that became this booking;
 ///  - PlotSale.SoldOn: from this date the price and agreement are locked;
-///  - CompanyInfo: our own address, contact and bank details (one row).
+///  - CompanyInfo: our own address, contact and bank details (one row);
+///  - PropertyLayout land details (survey no., patta, village …, purchase deed) and the LandFile table (land documents).
 /// Nothing is deleted.
 /// </summary>
 public static class MappingUpgrade
@@ -53,6 +54,14 @@ public static class MappingUpgrade
         ("PropertyLayout", "Address",       "NVARCHAR(500) NULL",     "varchar(500) NULL"),
         ("PropertyLayout", "ApprovalNo",    "NVARCHAR(150) NULL",     "varchar(150) NULL"),
         ("PropertyLayout", "Amenities",     "NVARCHAR(1000) NULL",    "varchar(1000) NULL"),
+        ("PropertyLayout", "SurveyNo",      "NVARCHAR(300) NULL",     "varchar(300) NULL"),
+        ("PropertyLayout", "PattaNo",       "NVARCHAR(100) NULL",     "varchar(100) NULL"),
+        ("PropertyLayout", "Village",       "NVARCHAR(100) NULL",     "varchar(100) NULL"),
+        ("PropertyLayout", "Taluk",         "NVARCHAR(100) NULL",     "varchar(100) NULL"),
+        ("PropertyLayout", "District",      "NVARCHAR(100) NULL",     "varchar(100) NULL"),
+        ("PropertyLayout", "PurchaseDocNo", "NVARCHAR(100) NULL",     "varchar(100) NULL"),
+        ("PropertyLayout", "PurchaseRegDate", "DATE NULL",            "date NULL"),
+        ("PropertyLayout", "SubRegistrarOffice", "NVARCHAR(150) NULL", "varchar(150) NULL"),
         ("Expense",                 "PartnerId", "INT NULL", "int NULL"),
         ("OwnerPayment",            "PartnerId", "INT NULL", "int NULL"),
         ("CustomerTransaction",     "PartnerId", "INT NULL", "int NULL"),
@@ -156,6 +165,12 @@ public static class MappingUpgrade
   PRIMARY KEY (`Id`), KEY `IX_MappingFile_MappingId` (`MappingId`),
   CONSTRAINT `FK_MappingFile_CustomerPlotMapping_MappingId` FOREIGN KEY (`MappingId`) REFERENCES `CustomerPlotMapping` (`Id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+        Exec(db, @"CREATE TABLE IF NOT EXISTS `LandFile` (
+  `Id` int NOT NULL AUTO_INCREMENT, `LayoutId` int NOT NULL, `FileName` varchar(200) NOT NULL, `StoredPath` varchar(200) NOT NULL,
+  `SizeBytes` bigint NOT NULL, `UploadedBy` varchar(100) NULL, `UploadedOn` datetime(6) NOT NULL,
+  PRIMARY KEY (`Id`), KEY `IX_LandFile_LayoutId` (`LayoutId`),
+  CONSTRAINT `FK_LandFile_PropertyLayout_LayoutId` FOREIGN KEY (`LayoutId`) REFERENCES `PropertyLayout` (`Id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
         Exec(db, @"CREATE TABLE IF NOT EXISTS `PlotInstallment` (
   `Id` int NOT NULL AUTO_INCREMENT, `PlotSaleId` int NOT NULL, `DueDate` date NOT NULL, `Amount` decimal(18,2) NOT NULL, `Remarks` varchar(200) NULL,
   PRIMARY KEY (`Id`), KEY `IX_PlotInstallment_PlotSaleId` (`PlotSaleId`),
@@ -206,6 +221,10 @@ IF OBJECT_ID(N'dbo.MappingFile') IS NULL CREATE TABLE dbo.MappingFile (
     Id INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_MappingFile PRIMARY KEY, MappingId INT NOT NULL INDEX IX_MappingFile_MappingId, FileName NVARCHAR(200) NOT NULL, StoredPath NVARCHAR(200) NOT NULL,
     SizeBytes BIGINT NOT NULL, UploadedBy NVARCHAR(100) NULL, UploadedOn DATETIME2 NOT NULL,
     CONSTRAINT FK_MappingFile_CustomerPlotMapping_MappingId FOREIGN KEY(MappingId) REFERENCES dbo.CustomerPlotMapping(Id));
+IF OBJECT_ID(N'dbo.LandFile') IS NULL CREATE TABLE dbo.LandFile (
+    Id INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_LandFile PRIMARY KEY, LayoutId INT NOT NULL INDEX IX_LandFile_LayoutId, FileName NVARCHAR(200) NOT NULL, StoredPath NVARCHAR(200) NOT NULL,
+    SizeBytes BIGINT NOT NULL, UploadedBy NVARCHAR(100) NULL, UploadedOn DATETIME2 NOT NULL,
+    CONSTRAINT FK_LandFile_PropertyLayout_LayoutId FOREIGN KEY(LayoutId) REFERENCES dbo.PropertyLayout(Id));
 IF OBJECT_ID(N'dbo.PlotInstallment') IS NULL CREATE TABLE dbo.PlotInstallment (
     Id INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_PlotInstallment PRIMARY KEY, PlotSaleId INT NOT NULL INDEX IX_PlotInstallment_PlotSaleId,
     DueDate DATE NOT NULL, Amount DECIMAL(18,2) NOT NULL, Remarks NVARCHAR(200) NULL,

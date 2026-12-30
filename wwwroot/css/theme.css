@@ -82,6 +82,14 @@ main .form-label { font-weight: 550; margin-bottom: .3rem; }
 .text-bg-primary, .badge.bg-primary { background-color: #2563eb !important; }   /* as the plot status In Progress */
 .text-bg-danger, .badge.bg-danger { background-color: #dc2626 !important; }
 
+/* A panel that opens and closes (Layout Master: Land details & documents) */
+.land-panel .land-toggle { background: var(--head); border: 0; color: var(--deep); padding: .8rem 1rem; }
+.land-panel .land-toggle.collapsed { border-radius: 10px !important; }
+.land-panel .land-toggle:hover { background: #d9f0e2; }
+.land-chevron { transition: transform .2s; }
+.land-toggle:not(.collapsed) .land-chevron { transform: rotate(90deg); }
+@media (prefers-reduced-motion: reduce) { .land-chevron { transition: none; } }
+
 /* Tabs */
 main .nav-tabs { border-bottom: 1px solid #cfd4d8; gap: .25rem; }
 main .nav-tabs .nav-link { border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; color: var(--soft); padding: .5rem .7rem; font-weight: 550; }
