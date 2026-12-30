@@ -82,6 +82,18 @@ main .form-label { font-weight: 550; margin-bottom: .3rem; }
 .text-bg-primary, .badge.bg-primary { background-color: #2563eb !important; }   /* as the plot status In Progress */
 .text-bg-danger, .badge.bg-danger { background-color: #dc2626 !important; }
 
+/* Payment Entry: Money In / Money Out, big buttons */
+.entry-group { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 1rem; border-top: 4px solid var(--g); }
+.entry-in { --g: #1a7a48; --g-bg: #e9f7ef; } .entry-out { --g: #bb2d3b; --g-bg: #fcecee; }
+.entry-group h5 { color: var(--g); margin-bottom: .8rem; }
+.entry-buttons { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: .6rem; }
+.entry-btn { display: flex; align-items: center; gap: .75rem; padding: .85rem .9rem; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); text-decoration: none; background: #fff; min-height: 72px; }
+.entry-btn > i { font-size: 1.5rem; color: var(--g); background: var(--g-bg); width: 2.6rem; height: 2.6rem; border-radius: 50%; display: grid; place-items: center; flex: none; }
+.entry-btn strong { display: block; font-size: 1.02rem; color: var(--ink); }
+.entry-btn small { display: block; color: var(--soft); line-height: 1.3; }
+.entry-btn:hover, .entry-btn.active { border-color: var(--g); background: var(--g-bg); color: var(--ink); }
+.app-sidebar .menu-sub { font-size: .76rem; color: #5b7d69; text-transform: uppercase; letter-spacing: .04em; margin: .45rem 1.25rem .1rem; }
+
 /* A panel that opens and closes (Layout Master: Land details & documents) */
 .land-panel .land-toggle { background: var(--head); border: 0; color: var(--deep); padding: .8rem 1rem; }
 .land-panel .land-toggle.collapsed { border-radius: 10px !important; }

@@ -1,3 +1,4 @@
+@using HSquare.Web.Data
 @using HSquare.Web.ViewModels
 @model RefundPage
 @{
@@ -16,6 +17,7 @@
 </div>
 
 <form method="post" asp-action="Pay" asp-route-id="@l.SaleId" id="refundForm">
+    <partial name="_FromEntry" />
     <div asp-validation-summary="All" class="text-danger"></div>
     <div class="card shadow-sm mb-3"><div class="card-body"><div class="row g-3">
         <div class="col-sm-6 col-lg-3"><label asp-for="Form.Date" class="form-label">Refund date <span class="text-danger">*</span></label><input asp-for="Form.Date" type="date" class="form-control" required /></div>
@@ -27,7 +29,8 @@
         <div class="col-lg-6"><label asp-for="Form.Remarks" class="form-label">Remarks <span class="text-muted small">(not printed)</span></label><input asp-for="Form.Remarks" class="form-control" maxlength="500" /></div>
     </div></div></div>
     <button type="submit" class="btn btn-success" id="saveRefund">Save refund</button>
-    <a asp-controller="Cancellations" asp-action="Details" asp-route-id="@l.SaleId" class="btn btn-outline-secondary">Back</a>
+    @if (Context.FromEntry()) { <a asp-controller="PaymentEntry" asp-action="Index" asp-route-pay="refund" class="btn btn-outline-secondary">Cancel</a> }
+    else { <a asp-controller="Cancellations" asp-action="Details" asp-route-id="@l.SaleId" class="btn btn-outline-secondary">Back</a> }
 </form>
 <script>
 // A second click must not record the refund twice.

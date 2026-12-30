@@ -156,7 +156,7 @@ public class BrokerCommissionsController : LayoutController
             if (await Commit(row.Commission.CustomerId))
             {
                 TempData["Message"] = $"Payment of ₹ {Fmt.Money(p.Amount)} to {row.Commission.Broker.Name} saved.";
-                return RedirectToAction(nameof(Index));
+                return HttpContext.FromEntry() ? RedirectToAction("Index", "PaymentEntry") : RedirectToAction(nameof(Index));
             }
             ModelState.AddModelError("", "Could not save the payment. Please check the values.");
         }

@@ -43,7 +43,7 @@ public class CustomersController : CrudController<Customer>
     private static readonly Dictionary<string, string> PageNames = new(StringComparer.OrdinalIgnoreCase)
     {
         ["Registrations"] = "Registration", ["CustomerPlotMappings"] = "Plot Booking", ["PaymentDues"] = "Payment Dues", ["Cancellations"] = "Cancellation & Refunds",
-        ["CustomerTransactions"] = "Customer Transactions", ["Home"] = "Dashboard", ["Reports"] = "Reports", ["Enquiries"] = "Website Enquiries",
+        ["CustomerTransactions"] = "Customer Payments", ["Home"] = "Dashboard", ["Reports"] = "Reports", ["Enquiries"] = "Website Enquiries",
         ["LayoutView"] = "Plan / Grid View", ["BrokerCommissions"] = "Agent Commission", ["Brokers"] = "Agent Master", ["Plots"] = "Plot Master", ["Customers"] = "Customer Master",
     };
 

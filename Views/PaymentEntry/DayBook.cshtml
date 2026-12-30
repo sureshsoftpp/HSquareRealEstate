@@ -1,0 +1,59 @@
+@model HSquare.Web.ViewModels.DayBookPage
+@{
+    ViewData["Title"] = "Day Book";
+    var d = Model.Date;
+    var net = Model.In - Model.Out;
+    var partners = Model.Entries.Any(e => e.Partner != null);
+    string Day(DateTime x) => x.ToString("yyyy-MM-dd");
+}
+<div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+    <h4 class="mb-0">Day Book <small class="text-muted fs-6">– Layout: @Context.Session.GetString("LayoutName")</small></h4>
+    <div class="d-flex gap-2 no-print">
+        <a asp-action="Index" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Payment Entry</a>
+        <button type="button" class="btn btn-outline-secondary" onclick="window.print()"><i class="bi bi-printer"></i> Print</button>
+    </div>
+</div>
+
+<form method="get" class="d-flex flex-wrap align-items-center gap-2 mb-3 no-print" id="dayForm">
+    <a asp-action="DayBook" asp-route-date="@Day(d.AddDays(-1))" class="btn btn-outline-secondary" title="Day before" aria-label="Day before"><i class="bi bi-chevron-left"></i></a>
+    <input type="date" name="date" value="@Day(d)" class="form-control w-auto" aria-label="Date" onchange="this.form.submit()" />
+    <a asp-action="DayBook" asp-route-date="@Day(d.AddDays(1))" class="btn btn-outline-secondary" title="Next day" aria-label="Next day"><i class="bi bi-chevron-right"></i></a>
+    @if (d != DateTime.Today) { <a asp-action="DayBook" class="btn btn-outline-primary">Today</a> }
+    <span class="text-muted ms-1">@d.ToString("dddd") @(d == DateTime.Today ? "(today)" : "")</span>
+</form>
+<div class="d-none d-print-block mb-2"><strong>@Fmt.Date(d)</strong> (@d.ToString("dddd"))</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-6 col-lg-3"><div class="amount-box"><div class="label">Money In</div><div class="value text-success" id="dayIn">₹ @Fmt.Money(Model.In)</div></div></div>
+    <div class="col-6 col-lg-3"><div class="amount-box"><div class="label">Money Out</div><div class="value text-danger" id="dayOut">₹ @Fmt.Money(Model.Out)</div></div></div>
+    <div class="col-12 col-lg-6"><div class="amount-box h-100"><div class="label">In minus Out</div><div class="value @(net < 0 ? "text-danger" : "")" id="dayNet">₹ @Fmt.Money(net)</div>
+        @if (Model.ByMode.Any()) { <div class="small text-muted mt-1" id="byMode">@string.Join(" · ", Model.ByMode.Select(m => m.Mode + ": " + (m.In > 0 ? "in " + Fmt.Money(m.In) : "") + (m.In > 0 && m.Out > 0 ? ", " : "") + (m.Out > 0 ? "out " + Fmt.Money(m.Out) : "")))</div> }
+    </div></div>
+</div>
+
+<div class="table-responsive">
+<table class="table table-sm table-striped align-middle" id="dayTable">
+    <thead class="table-dark"><tr><th>In / Out</th><th>Type</th><th>Who</th><th>For</th><th>Mode</th>@if (partners) { <th>Kept / paid by</th> }<th class="text-end">Amount (₹)</th><th class="no-print"></th></tr></thead>
+    <tbody>
+    @foreach (var e in Model.Entries)
+    {
+        <tr data-in="@(e.In ? 1 : 0)">
+            <td>@if (e.In) { <span class="badge text-bg-success"><i class="bi bi-arrow-down"></i> In</span> } else { <span class="badge text-bg-danger"><i class="bi bi-arrow-up"></i> Out</span> }</td>
+            <td>@e.Kind</td><td class="fw-semibold">@e.Who</td><td>@e.For</td><td>@e.Mode</td>
+            @if (partners) { <td>@(e.Partner ?? "Joint fund")</td> }
+            <td class="text-end amt @(e.In ? "text-success" : "text-danger")" data-v="@e.Amount.ToString(System.Globalization.CultureInfo.InvariantCulture)">@Fmt.Money(e.Amount)</td>
+            <td class="no-print text-end">@if (e.Link != null) { <a href="@e.Link" class="btn btn-sm btn-outline-secondary">Open</a> }</td>
+        </tr>
+    }
+    @if (!Model.Entries.Any()) { <tr><td colspan="@(partners ? 8 : 7)" class="text-muted">No payments on this day.</td></tr> }
+    </tbody>
+    @if (Model.Entries.Any())
+    {
+        <tfoot class="table-light fw-bold">
+            <tr><td colspan="@(partners ? 6 : 5)">Money In</td><td class="text-end text-success">@Fmt.Money(Model.In)</td><td class="no-print"></td></tr>
+            <tr><td colspan="@(partners ? 6 : 5)">Money Out</td><td class="text-end text-danger">@Fmt.Money(Model.Out)</td><td class="no-print"></td></tr>
+        </tfoot>
+    }
+</table>
+</div>
+<div class="form-text">Every payment entered for this day, on any page. @if (partners) { <text>Money that a partner collected or paid personally is included; the Cash Book report shows the joint fund only.</text> } For more days use Reports ▸ Cash Book.</div>

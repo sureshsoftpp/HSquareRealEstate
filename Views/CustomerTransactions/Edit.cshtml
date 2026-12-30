@@ -3,7 +3,7 @@
 @using System.Text.Json
 @model ReceiptForm
 @{
-    ViewData["Title"] = "Customer Transactions";
+    ViewData["Title"] = "Customer Payments";
     var isNew = Model.Id == 0;
     var partners = (SelectList)ViewBag.Partners;
     var tail = partners.Any() ? 4 : 3;   // columns after the amount
@@ -17,8 +17,9 @@
     var plots = ((List<SaleLine>)ViewBag.Plots).Select(l => new { l.CustomerId, l.PlotId, label = l.PlotLabel + (string.IsNullOrEmpty(l.PlotName) ? "" : " – " + l.PlotName) + (l.Active ? "" : " (cancelled)"), l.Actual, l.Paid, l.Active, edit = l.Active && !l.PriceLocked && l.MappingId != null ? Url.Action("Edit", "CustomerPlotMappings", new { id = l.MappingId }) : null, due = DueText(l.SaleId), plan = dues.TryGetValue(l.SaleId, out var pd) && pd.Plan.Count > 0 });
     var history = ((List<CustomerTransaction>)ViewBag.History).Select(t => new { t.CustomerId, t.PlotId, date = Fmt.Date(t.Date), t.ReceiptCode, t.TransactionType, t.PaymentMode, t.ReferenceUtr, t.Amount });
 }
-<h4 class="mb-3">@(isNew ? "Add" : "Edit") – Customer Transactions <small class="text-muted fs-6">– Layout: @Context.Session.GetString("LayoutName")</small></h4>
+<h4 class="mb-3">@(isNew ? "Add" : "Edit") – Customer Payment <small class="text-muted fs-6">– Layout: @Context.Session.GetString("LayoutName")</small></h4>
 <form method="post" asp-action="@(isNew ? "Create" : "Edit")" asp-route-id="@(isNew ? null : Model.Id)">
+    <partial name="_FromEntry" />
     <div asp-validation-summary="All" class="text-danger"></div>
 
     <div class="card shadow-sm mb-3"><div class="card-body">
@@ -63,7 +64,7 @@
 
     <div class="mb-4">
         <button type="submit" class="btn btn-success">Save</button>
-        <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+        <a href="@(Context.FromEntry() ? Url.Action("Index", "PaymentEntry") : Url.Action("Index"))" class="btn btn-outline-secondary">Cancel</a>
     </div>
 </form>
 

@@ -206,7 +206,7 @@ public class ProjectFundingController : LayoutController
     private IActionResult Back(string message, bool error = false)
     {
         TempData[error ? "Error" : "Message"] = message;
-        return RedirectToAction(nameof(Index));
+        return HttpContext.FromEntry() ? RedirectToAction("Index", "PaymentEntry") : RedirectToAction(nameof(Index));
     }
 
     private async Task<IActionResult> Page(FundingPage page, int? show)

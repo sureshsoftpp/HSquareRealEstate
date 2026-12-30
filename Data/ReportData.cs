@@ -53,11 +53,11 @@ public static class ReportData
         new("registrations", "Registrations", "bi-journal-check", "Registration date", "Plots registered in these dates."),
         new("cancellations", "Cancellations", "bi-x-octagon", "Cancellation date", "Bookings cancelled in these dates. Refunded and Still to refund are up to today."),
         new("plots", "Plot Status", "bi-grid-3x3-gap", null, "All plots of the layout with their status today."),
-        new("expenses", "Expenses", "bi-receipt", "Expense date", "The entries of the Expenses page. Owner payments and agent payments have their own reports."),
-        new("owner", "Owner Payments", "bi-bank", "Payment date", "Payments to the land owner."),
+        new("expenses", "Expenses", "bi-receipt", "Expense date", "The entries of the Expenses page. Land owner payments and agent payments have their own reports."),
+        new("owner", "Land Owner Payments", "bi-bank", "Payment date", "Payments to the land owner."),
         new("agent-payments", "Agent Payments", "bi-person-check", "Payment date", "Commission paid to agents in these dates."),
         new("commission", "Agent Commission", "bi-percent", null, "Commission agreed, paid and pending today."),
-        new("funding", "Project Funding", "bi-piggy-bank", "Entry date", "Money received from and returned to lenders, partners and own money."),
+        new("funding", "Loans & Own Money", "bi-piggy-bank", "Entry date", "Money received from and returned to lenders, partners and own money."),
         new("partners", "Partner Money", "bi-people", "Date", "What each partner paid for the project and received from it. The shares and the final balance are on the Partners page."),
         new("enquiries", "Website Enquiries", "bi-chat-left-text", "Received on", "Enquiries from the website, for all layouts.")
     };

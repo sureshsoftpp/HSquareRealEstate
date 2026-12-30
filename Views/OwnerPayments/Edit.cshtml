@@ -1,9 +1,11 @@
+@using HSquare.Web.Data
 @model HSquare.Web.Models.OwnerPayment
 @{
-    ViewData["Title"] = "Owner Payments";
+    ViewData["Title"] = "Land Owner Payments";
 }
-<h4 class="mb-3">@(Model.Id == 0 ? "Add" : "Edit") – Owner Payments</h4>
+<h4 class="mb-3">@(Model.Id == 0 ? "Add" : "Edit") – Land Owner Payment</h4>
 <form method="post" asp-action="@(Model.Id == 0 ? "Create" : "Edit")" asp-route-id="@Model.Id">
+    <partial name="_FromEntry" />
     <div asp-validation-summary="All" class="text-danger"></div>
     <input type="hidden" asp-for="Id" />
     <div class="row g-3">
@@ -19,6 +21,6 @@
     </div>
     <div class="mt-4">
         <button type="submit" class="btn btn-success">Save</button>
-        <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+        <a href="@(Context.FromEntry() ? Url.Action("Index", "PaymentEntry") : Url.Action("Index"))" class="btn btn-outline-secondary">Cancel</a>
     </div>
 </form>

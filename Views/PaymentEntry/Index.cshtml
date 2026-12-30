@@ -1,0 +1,107 @@
+@using HSquare.Web.Data
+@model HSquare.Web.ViewModels.PaymentEntryPage
+@{
+    ViewData["Title"] = "Payment Entry";
+    var todayIn = Model.Today.Where(e => e.In).Sum(e => e.Amount);
+    var todayOut = Model.Today.Where(e => !e.In).Sum(e => e.Amount);
+}
+@if (Model.SavedReceipts.Any())
+{
+    <div class="alert alert-info py-2 d-flex flex-wrap align-items-center gap-2 no-print" id="savedReceipts">
+        <span>Give the customer a receipt:</span>
+        @foreach (var t in Model.SavedReceipts) { <a asp-controller="CustomerTransactions" asp-action="Receipt" asp-route-id="@t.Id" class="btn btn-sm btn-primary"><i class="bi bi-printer"></i> @t.ReceiptCode – ₹ @Fmt.Money(Math.Abs(t.Amount))</a> }
+    </div>
+}
+<div class="d-flex justify-content-between align-items-center mb-1">
+    <h4 class="mb-0">Payment Entry <small class="text-muted fs-6">– Layout: @Context.Session.GetString("LayoutName")</small></h4>
+    <a asp-action="DayBook" class="btn btn-outline-primary"><i class="bi bi-journal-text"></i> Day Book</a>
+</div>
+<p class="text-muted mb-3">Is money coming in or going out? Then choose who. After you save, you come back here.</p>
+
+<div class="row g-3 mb-4">
+  <div class="col-lg-5">
+    <section class="entry-group entry-in h-100" aria-labelledby="inTitle">
+      <h5 id="inTitle"><i class="bi bi-arrow-down-circle-fill"></i> Money In</h5>
+      <div class="entry-buttons">
+        <a class="entry-btn" id="entryCustomer" asp-controller="CustomerTransactions" asp-action="Create" asp-route-from="@EntryReturn.Value">
+          <i class="bi bi-person-check"></i><span><strong>Customer</strong><small>Advance, installment, full payment</small></span></a>
+        <a class="entry-btn" id="entryLoanIn" asp-controller="ProjectFunding" asp-action="Index" asp-route-add="borrow" asp-route-from="@EntryReturn.Value">
+          <i class="bi bi-piggy-bank"></i><span><strong>Loan / Funding</strong><small>Money borrowed, own or partner money put in</small></span></a>
+      </div>
+    </section>
+  </div>
+  <div class="col-lg-7">
+    <section class="entry-group entry-out h-100" aria-labelledby="outTitle">
+      <h5 id="outTitle"><i class="bi bi-arrow-up-circle-fill"></i> Money Out</h5>
+      <div class="entry-buttons">
+        <a class="entry-btn" id="entryLand" asp-controller="OwnerPayments" asp-action="Create" asp-route-from="@EntryReturn.Value">
+          <i class="bi bi-bank"></i><span><strong>Land Owner</strong><small>Payment for the land</small></span></a>
+        <a class="entry-btn" id="entryExpense" asp-controller="Expenses" asp-action="Create" asp-route-from="@EntryReturn.Value">
+          <i class="bi bi-receipt"></i><span><strong>Expense</strong><small>Road, JCB, approval, office …</small></span></a>
+        <a class="entry-btn @(Model.Pay == "agent" ? "active" : "")" id="entryAgent" asp-action="Index" asp-route-pay="agent" asp-fragment="choose">
+          <i class="bi bi-person-badge"></i><span><strong>Agent Commission</strong><small>@(Model.Commissions.Count == 0 ? "Nothing pending" : Model.Commissions.Count + " pending")</small></span></a>
+        <a class="entry-btn @(Model.Pay == "refund" ? "active" : "")" id="entryRefund" asp-action="Index" asp-route-pay="refund" asp-fragment="choose">
+          <i class="bi bi-arrow-counterclockwise"></i><span><strong>Customer Refund</strong><small>@(Model.Refunds.Count == 0 ? "Nothing to refund" : Model.Refunds.Count + " to refund")</small></span></a>
+        <a class="entry-btn" id="entryLoanOut" asp-controller="ProjectFunding" asp-action="Index" asp-route-add="return" asp-route-from="@EntryReturn.Value">
+          <i class="bi bi-arrow-return-left"></i><span><strong>Loan Return</strong><small>Money given back, interest</small></span></a>
+      </div>
+    </section>
+  </div>
+</div>
+
+@if (Model.Pay == "agent")
+{
+    <div class="card mb-4" id="choose"><div class="card-body">
+        <h6>Which agent commission do you pay?</h6>
+        @if (Model.Commissions.Count == 0)
+        {
+            <p class="text-muted mb-2">No agent commission is pending in this layout.</p>
+            <a asp-controller="BrokerCommissions" asp-action="Index" class="btn btn-sm btn-outline-primary">Open Agent Commission</a>
+        }
+        else
+        {
+            <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+                <thead class="table-light"><tr><th>Agent</th><th>Customer</th><th>Plots</th><th class="text-end">Commission (₹)</th><th class="text-end">Pending (₹)</th><th></th></tr></thead>
+                <tbody>
+                @foreach (var r in Model.Commissions)
+                {
+                    <tr><td class="fw-semibold">@r.Commission.Broker?.Name</td><td>@r.Commission.Customer?.Name</td><td>@r.PlotText</td>
+                        <td class="text-end">@Fmt.Money(r.Commission.CommissionAmount)</td><td class="text-end text-danger">@Fmt.Money(r.Commission.PendingAmount)</td>
+                        <td class="text-end"><a asp-controller="BrokerCommissions" asp-action="Pay" asp-route-id="@r.Commission.Id" asp-route-from="@EntryReturn.Value" class="btn btn-sm btn-success">Pay</a></td></tr>
+                }
+                </tbody>
+            </table></div>
+        }
+    </div></div>
+}
+@if (Model.Pay == "refund")
+{
+    <div class="card mb-4" id="choose"><div class="card-body">
+        <h6>Which customer do you refund?</h6>
+        @if (Model.Refunds.Count == 0) { <p class="text-muted mb-0">No cancelled booking has money still to refund. To cancel a booking, open Cancellations.</p> }
+        else
+        {
+            <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+                <thead class="table-light"><tr><th>Customer</th><th>Plot</th><th>Cancelled on</th><th>Refund by</th><th class="text-end">Still to refund (₹)</th><th></th></tr></thead>
+                <tbody>
+                @foreach (var r in Model.Refunds)
+                {
+                    <tr><td class="fw-semibold">@r.Customer.Name</td><td>@r.Line.PlotLabel</td><td>@Fmt.Date(r.Line.CancelledOn)</td>
+                        <td class="@(r.Line.RefundBy < DateTime.Today ? "text-danger" : "")">@Fmt.Date(r.Line.RefundBy)</td><td class="text-end text-danger">@Fmt.Money(r.Line.RefundDue)</td>
+                        <td class="text-end"><a asp-controller="Refunds" asp-action="Pay" asp-route-id="@r.Line.SaleId" asp-route-from="@EntryReturn.Value" class="btn btn-sm btn-success">Refund</a></td></tr>
+                }
+                </tbody>
+            </table></div>
+        }
+    </div></div>
+}
+
+<div class="card" id="todayBox"><div class="card-body">
+    <div class="d-flex flex-wrap align-items-center gap-3">
+        <h6 class="mb-0 me-auto">Today, @Fmt.Date(DateTime.Today)</h6>
+        <span><span class="text-muted">Money In</span> <strong class="text-success today-in">₹ @Fmt.Money(todayIn)</strong></span>
+        <span><span class="text-muted">Money Out</span> <strong class="text-danger today-out">₹ @Fmt.Money(todayOut)</strong></span>
+        <span class="text-muted">@Model.Today.Count @(Model.Today.Count == 1 ? "entry" : "entries")</span>
+        <a asp-action="DayBook" class="btn btn-sm btn-outline-primary">Open Day Book</a>
+    </div>
+</div></div>

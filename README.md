@@ -125,11 +125,20 @@ Without filters the totals equal those of *Partners*. Borrowed money and its ret
 * **One plot = one active customer**: checked on save, and enforced by the unique index `UX_PlotSale_ActivePlotId`, so it also holds when two people save at the same moment: the first one gets the plot.
   Plot Master refuses a plot number that already exists in the same layout and block, so one plot cannot be entered (and booked) twice.
 * A plot without receipts or commission can be removed from a mapping. Otherwise use *Cancel booking*.
-* **Cancellation & Refunds** is one page with three tabs: *Cancelled bookings*, *To refund* and *Refunds paid*. A cancellation has a date, reason, cancellation charge (the part of the money you keep) and an optional date for the refund. The plot becomes
+* **Cancellations** (menu: Customers & Sales; its *To refund* tab is Payments ▸ Customer Refunds) is one page with three tabs: *Cancelled bookings*, *To refund* and *Refunds paid*. A cancellation has a date, reason, cancellation charge (the part of the money you keep) and an optional date for the refund. The plot becomes
   *Available* again and all receipts are kept. *Bring the booking back* undoes a mistake while no refund was paid and the plot is still free.
 * **Refunds**: what is still to be returned for cancelled bookings (received − charge − refunded) and every refund paid. A refund can be paid in parts and cannot be more than what is due.
   Each one is a customer transaction with a negative amount and prints as a *Refund Voucher*, so income is reduced only when the money is paid; the charge stays in the income.
   The dashboard shows refunds still to pay. If the same customer books the plot again, the money left (without the charge) counts for the new booking (`SalesLedger.Split`).
+
+## Payments menu: Payment Entry and Day Book (Admin and Accountant)
+All money is in one menu group. **Payment Entry** is the starting point: pick *Money In* (Customer Payment, Loan Received) or *Money Out*
+(Land Owner, Expense, Agent Commission, Customer Refund, Loan Returned). Each button opens the normal form with `?from=entry`; the form
+keeps it in a hidden field (`Views/Shared/_FromEntry.cshtml`), and after Save or Cancel you come back to Payment Entry (`Data/EntryReturn.cs`).
+Agent Commission and Customer Refund first list who is due. Customer receipts saved from here can be printed straight away on Payment Entry.
+The menu lists the same pages under *Money In* / *Money Out* with plain names (Customer Payments, Land Owner Payments, Loan Received, …).
+**Day Book** shows every payment of one day (all pages together) with Money In, Money Out, in minus out and the total per payment mode;
+◀ ▶ move by a day. Money a partner kept or paid personally is included and marked; the Cash Book report shows the joint fund only. Code: `Data/DayBook.cs`.
 
 ## Backup (Settings ▸ Backup, Admin only)
 *Download backup* gives one zip: the whole database (`database.sql` for MySQL, `database.bak` for SQL Server), the `App_Data` folder and `HOW TO RESTORE.txt`.

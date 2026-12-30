@@ -57,7 +57,8 @@ public class RefundsController : LayoutController
             {
                 var rest = line.RefundDue - form.Amount.Value;
                 TempData["Message"] = $"Refund of ₹ {Fmt.Money(form.Amount)} saved. " + (rest > 0 ? $"Still to refund: ₹ {Fmt.Money(rest)}." : "Everything is refunded.") + " Print the voucher below and get the customer's signature.";
-                return RedirectToAction("Details", "Cancellations", new { id });
+                // The voucher is on the booking page, also when the refund was started from Payment Entry (that page then offers the way back).
+                return HttpContext.FromEntry() ? RedirectToAction("Details", "Cancellations", new { id, from = EntryReturn.Value }) : RedirectToAction("Details", "Cancellations", new { id });
             }
             ModelState.AddModelError("", "Could not save the refund. Please check the values.");
         }

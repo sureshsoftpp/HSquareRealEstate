@@ -1,0 +1,3 @@
+@using HSquare.Web.Data
+@* Inside a payment form: after Save the user goes back to Payment Entry (see EntryReturn). *@
+@if (Context.FromEntry()) { <input type="hidden" name="@EntryReturn.Field" value="@EntryReturn.Value" /> }

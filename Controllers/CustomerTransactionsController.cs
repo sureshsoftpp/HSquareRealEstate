@@ -154,7 +154,7 @@ public class CustomerTransactionsController : LayoutController
                 var now = (await DueLedger.PlotsAsync(Db, LayoutId, form.CustomerId)).FirstOrDefault(d => d.Line.PlotId == form.PlotId && d.Line.Pending > 0);
                 TempData["Message"] = "Saved." + (now?.Next != null ? $" Next payment: ₹ {Fmt.Money(now.Next.Balance)} on {Fmt.Date(now.Next.DueDate)}."
                     : now?.NoDate > 0 ? $" Plot {now.Line.PlotLabel} has no next payment date yet. You can enter it in Payment Dues." : "");
-                return RedirectToAction(nameof(Index));
+                return HttpContext.FromEntry() ? RedirectToAction("Index", "PaymentEntry") : RedirectToAction(nameof(Index));
             }
             ModelState.AddModelError("", "Could not save the payment. Please check the values.");
         }

@@ -72,7 +72,7 @@ public abstract class CrudController<T> : Controller where T : class, IEntity, n
             if (await TrySave())
             {
                 TempData["Message"] = "Saved.";
-                return RedirectToAction(nameof(Index));
+                return HttpContext.FromEntry() ? RedirectToAction("Index", "PaymentEntry") : RedirectToAction(nameof(Index));
             }
             await SaveFailed(model);
         }
@@ -104,7 +104,7 @@ public abstract class CrudController<T> : Controller where T : class, IEntity, n
             if (await TrySave())
             {
                 TempData["Message"] = "Saved.";
-                return RedirectToAction(nameof(Index));
+                return HttpContext.FromEntry() ? RedirectToAction("Index", "PaymentEntry") : RedirectToAction(nameof(Index));
             }
             await SaveFailed(model);
         }
