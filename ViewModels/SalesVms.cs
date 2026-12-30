@@ -68,8 +68,9 @@ public class MappingForm
     public List<MappingLine> Lines { get; set; } = new();
     /// <summary>New agreement files to add.</summary>
     public List<IFormFile> Files { get; set; } = new();
-    /// <summary>New mappings only: the website enquiry that is converted. CustomerId 0 then means NewCustomer.</summary>
+    /// <summary>New mappings only: the website enquiry that is converted.</summary>
     public int? EnquiryId { get; set; }
+    /// <summary>New mappings only: CustomerId 0 means the customer in NewCustomer is added with the booking.</summary>
     public NewCustomer NewCustomer { get; set; } = new();
 }
 
@@ -80,6 +81,8 @@ public class NewCustomer
     [StringLength(100, ErrorMessage = "The mobile number is too long.")] public string Mobile { get; set; }
     [StringLength(500, ErrorMessage = "The address is too long (max 500 characters).")] public string Address { get; set; }
     public int? BrokerId { get; set; }
+    /// <summary>Direct customers only (Lists.LeadSources). From a website enquiry it is always Website.</summary>
+    [StringLength(100)] public string LeadSource { get; set; }
 }
 
 /// <summary>What became of a converted enquiry.</summary>

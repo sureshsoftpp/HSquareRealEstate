@@ -153,7 +153,7 @@
                 h += '<div class="d-grid gap-2">';
                 if (!p.customerId && (p.group === 'Available' || p.group === 'Advance / Booked')) {
                     h += a('CustomerPlotMappings/Create?plotId=' + p.id, 'house-check', 'Book this plot', 'btn-success');
-                    h += a('Customers/Create', 'person-plus', 'Add a new customer');
+                    h += a('CustomerPlotMappings/Create?newCustomer=true&plotId=' + p.id, 'person-plus', 'Book for a new customer');   // customer and booking in one save
                 }
                 if (p.customerId) {
                     h += a('CustomerTransactions/Create?customerId=' + p.customerId + '&plotId=' + p.id, 'cash-coin', 'Record receipt', 'btn-success');

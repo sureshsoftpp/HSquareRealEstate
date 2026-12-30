@@ -56,8 +56,8 @@
                 else if (isNew)
                 {
                     <div class="input-group">
-                        <select asp-for="CustomerId" asp-items="@((SelectList)ViewBag.Customers)" class="form-select" required autofocus><option value="">-- select --</option></select>
-                        <a asp-controller="Customers" asp-action="Create" class="btn btn-outline-secondary" title="Add a new customer"><i class="bi bi-person-plus"></i></a>
+                        <select asp-for="CustomerId" asp-items="@((SelectList)ViewBag.Customers)" class="form-select" required autofocus><option value="">-- select --</option><option value="0">+ New customer</option></select>
+                        <button type="button" id="pickNew" class="btn btn-outline-secondary" title="Add a new customer with this booking" aria-label="Add a new customer with this booking"><i class="bi bi-person-plus"></i></button>
                     </div>
                 }
                 else
@@ -68,19 +68,30 @@
             <div class="col-md-3"><label asp-for="MappingDate" class="form-label">Booking Date</label><input asp-for="MappingDate" type="date" class="form-control" required readonly="@locked" /></div>
             <div class="col-md-4"><label asp-for="Remarks" class="form-label">Remarks</label><input asp-for="Remarks" class="form-control" maxlength="500" /></div>
         </div>
-        @if (enquiry != null)
+        @if (isNew)
         {
+            @* The customer is saved together with the booking. Other details (ID proof, email, …) can be added later in Customer Master. *@
             <fieldset id="newCustomer" class="row g-3 mt-0">
                 <div class="col-md-3"><label asp-for="NewCustomer.Name" class="form-label">Customer Name <span class="text-danger">*</span></label><input asp-for="NewCustomer.Name" class="form-control" maxlength="150" required /></div>
                 <div class="col-md-2"><label asp-for="NewCustomer.Mobile" class="form-label">Mobile No. <span class="text-danger">*</span></label><input asp-for="NewCustomer.Mobile" type="tel" class="form-control" maxlength="100" required /></div>
-                <div class="col-md-4"><label asp-for="NewCustomer.Address" class="form-label">Address</label><input asp-for="NewCustomer.Address" class="form-control" maxlength="500" /></div>
-                <div class="col-md-3"><label asp-for="NewCustomer.BrokerId" class="form-label">Agent</label><select asp-for="NewCustomer.BrokerId" asp-items="@((SelectList)ViewBag.Brokers)" class="form-select"><option value="">Direct Customer</option></select></div>
+                <div class="col-md-3"><label asp-for="NewCustomer.Address" class="form-label">Address</label><input asp-for="NewCustomer.Address" class="form-control" maxlength="500" /></div>
+                <div class="col-md-2"><label asp-for="NewCustomer.BrokerId" class="form-label">Agent</label><select asp-for="NewCustomer.BrokerId" asp-items="@((SelectList)ViewBag.Brokers)" class="form-select"><option value="">Direct Customer</option></select></div>
+                @if (enquiry == null) { <div class="col-md-2" id="leadSourceBox"><label asp-for="NewCustomer.LeadSource" class="form-label">Lead Source</label><select asp-for="NewCustomer.LeadSource" asp-items="@(new SelectList(Lists.LeadSources))" class="form-select"><option value="">-- select --</option></select></div> }
+                <div class="col-12 form-text mt-1">The customer is added when you save the booking. Other details can be added later in Customer Master.</div>
             </fieldset>
             <script>
             (function () {
                 var pick = document.getElementById('CustomerId'), box = document.getElementById('newCustomer'), known = document.getElementById('knownCustomer');
-                function show() { var isNew = pick.value === '0'; box.hidden = box.disabled = !isNew; known.hidden = isNew; }
-                pick.addEventListener('change', show); show();
+                var agent = document.getElementById('NewCustomer_BrokerId'), source = document.getElementById('leadSourceBox'), add = document.getElementById('pickNew');
+                function show() {
+                    var isNew = pick.value === '0'; box.hidden = box.disabled = !isNew; if (known) known.hidden = isNew;
+                    if (source) source.hidden = source.querySelector('select').disabled = !isNew || agent.value !== '';   // lead source: direct customers only
+                }
+                pick.addEventListener('change', show); agent.addEventListener('change', show);
+                if (add) add.addEventListener('click', function () { pick.value = '0'; show(); document.getElementById('NewCustomer_Name').focus(); });
+                show();
+                var name = document.getElementById('NewCustomer_Name');
+                if (add && pick.value === '0' && !name.value) name.focus();   // opened from Plan / Grid View: start typing the name
             })();
             </script>
         }

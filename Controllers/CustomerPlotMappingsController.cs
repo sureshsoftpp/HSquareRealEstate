@@ -31,9 +31,10 @@ public class CustomerPlotMappingsController : LayoutController
     }
 
     [HttpGet]
-    public async Task<IActionResult> Create(int? customerId, int? plotId, int? enquiryId)
+    /// <param name="newCustomer">Starts with "New customer" chosen: the customer is added with the booking (Plan / Grid View).</param>
+    public async Task<IActionResult> Create(int? customerId, int? plotId, int? enquiryId, bool newCustomer = false)
     {
-        var form = new MappingForm { CustomerId = customerId ?? 0 };
+        var form = new MappingForm { CustomerId = newCustomer ? 0 : customerId ?? -1 };   // -1: nothing chosen yet
         if (enquiryId != null)
         {
             var e = await Db.Enquiries.AsNoTracking().FirstOrDefaultAsync(x => x.Id == enquiryId);
@@ -88,7 +89,7 @@ public class CustomerPlotMappingsController : LayoutController
         if (form.EnquiryId != null && enquiry == null) return NotFound();
         if (enquiry?.Status == Enquiry.Booked) return AlreadyBooked(enquiry);
         Customer created = null;
-        if (enquiry != null && form.CustomerId == 0) created = await NewCustomerFrom(form.NewCustomer ??= new(), enquiry);
+        if (m.Id == 0 && form.CustomerId == 0) created = await NewCustomerFrom(form.NewCustomer ??= new(), enquiry);
         else if (!await Db.Customers.AnyAsync(c => c.Id == form.CustomerId)) ModelState.AddModelError("", "Select a customer.");
         if (form.Lines.Count == 0) ModelState.AddModelError("", m.Id == 0 ? "Add at least one plot." : "A booking needs at least one plot. To release all plots, cancel or delete the booking.");
         if (form.AgreementEnd < form.AgreementStart) ModelState.AddModelError("", "The agreement end date is before its start date.");
@@ -166,23 +167,23 @@ public class CustomerPlotMappingsController : LayoutController
             m.Remarks = form.Remarks;
             await RemovePlans(removed);
             Db.PlotSales.RemoveRange(removed);
+            // Saved in one go: new customer, booking and enquiry, or nothing at all.
             if (enquiry != null)
             {
-                // Saved in one go: customer, booking and enquiry, or nothing at all.
                 m.EnquiryId = enquiry.Id;
                 enquiry.Status = Enquiry.Booked;
-                if (created != null)
-                {
-                    m.Customer = created;
-                    foreach (var s in m.Sales) s.Customer = created;
-                }
+            }
+            if (created != null)
+            {
+                m.Customer = created;
+                foreach (var s in m.Sales) s.Customer = created;
             }
             if (m.Id == 0) Db.CustomerPlotMappings.Add(m);
             // Nothing changed for a locked plot, so its status stays too (an old sale may be marked Sold without receipts).
             var unchanged = current.Where(s => s is { Locked: true, NegotiatedPrice: > 0 }).Select(s => s.PlotId).ToList();
             if (await Commit(plotIds.Except(unchanged).Concat(removed.Select(s => s.PlotId)), m.CustomerId))
             {
-                if (enquiry != null)
+                if (enquiry != null || created != null)
                 {
                     TempData["Message"] = $"Plot {string.Join(", ", plotIds.Select(p => plots[p].Label))} booked{(created == null ? "" : $" and customer {created.Name} added")}. If an advance was paid, press Record receipt.";
                     return RedirectToAction("Details", "Customers", new { id = m.CustomerId });
@@ -321,7 +322,8 @@ public class CustomerPlotMappingsController : LayoutController
         return RedirectToAction("Index", "Enquiries", new { status = Enquiry.Booked });
     }
 
-    /// <summary>The customer to add with the booking. Same rules as Customer Master: name and mobile number are mandatory and unique.</summary>
+    /// <summary>The customer to add with the booking, from a website enquiry or typed on the booking page.
+    /// Same rules as Customer Master: name and mobile number are mandatory and unique; a customer of an agent has no lead source.</summary>
     private async Task<Customer> NewCustomerFrom(NewCustomer n, Enquiry e)
     {
         var all = await Contacts();
@@ -330,10 +332,11 @@ public class CustomerPlotMappingsController : LayoutController
         if (string.IsNullOrWhiteSpace(n.Mobile)) ModelState.AddModelError("", "Enter the mobile number.");
         else if (UniqueContact.SameMobile(all, 0, n.Mobile) is { } mobile) ModelState.AddModelError("", $"This mobile number is already used by customer {mobile.Name}. Select that customer in the list.");
         if (n.BrokerId != null && !await Db.Brokers.AnyAsync(b => b.Id == n.BrokerId)) ModelState.AddModelError("", "Select a valid agent, or leave it blank for a Direct Customer.");
+        var source = e != null ? Lists.Website : Lists.LeadSources.FirstOrDefault(s => s == n.LeadSource);
         return new Customer
         {
             CustomerCode = $"CUST{(all.Count == 0 ? 0 : all.Max(c => c.Id)) + 1:000}", Name = n.Name?.Trim(), Mobile = n.Mobile?.Trim(), Address = n.Address?.Trim(), BrokerId = n.BrokerId,
-            LeadSource = n.BrokerId == null ? Lists.Website : null, Notes = string.IsNullOrWhiteSpace(e.Email) ? null : "Email: " + e.Email.Trim(), CreatedBy = User.Identity?.Name, CreatedOn = DateTime.Now
+            LeadSource = n.BrokerId == null ? source : null, Notes = string.IsNullOrWhiteSpace(e?.Email) ? null : "Email: " + e.Email.Trim(), CreatedBy = User.Identity?.Name, CreatedOn = DateTime.Now
         };
     }
 
@@ -391,10 +394,10 @@ public class CustomerPlotMappingsController : LayoutController
         ViewBag.LayoutName = await Db.PropertyLayouts.Where(l => l.Id == LayoutId).Select(l => l.Name).FirstOrDefaultAsync();
         ViewBag.Customers = new SelectList(await Db.Customers.AsNoTracking().OrderBy(c => c.Name)
             .Select(c => new { c.Id, Text = c.Name + " - " + (c.Mobile ?? c.CustomerCode ?? "") }).ToListAsync(), "Id", "Text");
+        if (saved == null) ViewBag.Brokers = new SelectList(await Db.Brokers.AsNoTracking().Where(b => b.IsActive).OrderBy(b => b.Name).ToListAsync(), "Id", "Name");
         if (saved == null && form.EnquiryId != null)
         {
             ViewBag.Enquiry = await Db.Enquiries.AsNoTracking().FirstOrDefaultAsync(e => e.Id == form.EnquiryId);
-            ViewBag.Brokers = new SelectList(await Db.Brokers.AsNoTracking().Where(b => b.IsActive).OrderBy(b => b.Name).ToListAsync(), "Id", "Name");
             ViewBag.Layouts = new SelectList(await Db.PropertyLayouts.AsNoTracking().Where(l => l.IsActive).OrderBy(l => l.Name).ToListAsync(), "Id", "Name", LayoutId);
         }
         return View("Edit", form);
