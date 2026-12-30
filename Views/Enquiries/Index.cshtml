@@ -41,7 +41,7 @@
                 continue;
             }
             <td>
-                <form asp-action="Update"asp-route-id="@e.Id" method="post" class="d-flex gap-1">
+                <form asp-action="Update"asp-route-id="@e.Id" method="post" class="d-flex flex-wrap gap-1">
                     <input type="hidden" name="back" value="@status" />
                     <select name="status" class="form-select form-select-sm" style="width:auto" aria-label="Status">@foreach (var s in Enquiry.Statuses) { <option selected="@(s == e.Status)">@s</option> }</select>
                     <input name="staffNote" value="@e.StaffNote" maxlength="500" class="form-control form-control-sm" style="min-width:9rem" placeholder="Note" aria-label="Note" />

@@ -71,7 +71,7 @@ main .form-label { font-weight: 550; margin-bottom: .3rem; }
 .app-main .table .btn-sm { --bs-btn-padding-x: .45rem; --bs-btn-font-size: .86rem; }
 .card-header + .table-responsive { border-radius: 0 0 10px 10px; }
 /* The buttons at the end of a wide list stay in view while the list slides */
-.app-main .keep-end tbody td:last-child { position: sticky; right: 0; background-color: #fff; border-left: 1px solid var(--line); }
+.app-main .keep-end:not(.table-cards) tbody td:last-child { position: sticky; right: 0; background-color: #fff; border-left: 1px solid var(--line); }
 .app-main .table thead.table-dark, .app-main .table thead.table-light, .app-main .table thead.table-dark tr > * {
   --bs-table-bg: var(--head); --bs-table-color: var(--deep); --bs-table-border-color: var(--head-line); color: var(--deep); border-color: var(--head-line); }
 .app-main .table thead th { font-weight: 600; font-size: .92rem; }
@@ -124,6 +124,52 @@ main .nav-tabs .nav-link.active { color: var(--deep); border-bottom-color: var(-
 /* Receipts and statements keep their own look, also in the PDF */
 .print-doc { font-family: "Segoe UI", system-ui, sans-serif; font-variant-numeric: normal; }
 .app-main .print-doc .table > :not(caption) > * > * { padding: 5px 8px; }
+
+/* Phones and tablets: a list wider than the screen becomes cards, one per row (js/table-cards.js decides).
+   Each value has its column name before it; the buttons are the card's bottom line. Not when printing. */
+@media screen {
+  .app-main .table-responsive:has(> .table-cards) { background: none; border: 0; overflow: visible; }
+  .app-main .card .table-responsive:has(> .table-cards) { padding: .6rem; }
+  .app-main .table.table-cards, .table-cards > tbody, .table-cards > tfoot, .table-cards > * > tr { display: block; width: 100%; }
+  .table-cards > thead { display: none; }
+  .table-cards > tbody { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: .6rem; }
+  .table-cards > tfoot { margin-top: .6rem; }
+  .table-cards > * > tr { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: .45rem .85rem; }
+  .table-cards > tfoot > tr { background: #f4f9f6; border-color: var(--head-line); }
+  .table-cards > tfoot > tr + tr { margin-top: .4rem; }
+  .app-main .table.table-cards > :not(caption) > * > * {
+    display: flow-root; padding: .3rem 0; border: 0; text-align: right; background: none; box-shadow: none; position: static; min-width: 0; overflow-wrap: anywhere; }
+  .table-cards td::before { content: attr(data-label); float: left; max-width: 48%; margin-right: 1rem; text-align: left; color: var(--soft); font-weight: 550; font-size: .9rem; }
+  .table-cards td[data-label=""]::before { content: none; }
+  .app-main .table.table-cards > * > * > td[data-label=""] { text-align: left !important; }
+  .app-main .table.table-cards > * > * > td.cell-title { display: none; }   /* its words are the label of the value next to it */
+  .table-cards > tbody > tr > td:first-child { font-weight: 650; color: var(--deep); }
+  .app-main .table.table-cards > * > * > td.cell-empty { display: none; }
+  .app-main .table.table-cards > * > * > td.cell-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .4rem; margin-top: .3rem; padding-top: .55rem; border-top: 1px solid var(--line); }
+  .table-cards td.cell-actions form { display: inline; }
+  .table-cards .text-nowrap { white-space: normal !important; }
+  .table-cards .text-truncate { max-width: 100% !important; }
+  /* entry lines (boxes to fill in): the name above the box */
+  .table-cards.detail-table > tbody > tr > td { text-align: left; }
+  .table-cards.detail-table > tbody > tr > td::before { float: none; display: block; max-width: none; margin: 0 0 .2rem; }
+  .table-cards.detail-table input, .table-cards.detail-table select { min-width: 0; }
+}
+
+/* Touch screens: buttons, boxes and menu items easy to hit with a finger; 16px text in boxes, so iPhones do not zoom in */
+@media (pointer: coarse) {
+  .btn { --bs-btn-padding-y: .5rem; }
+  .btn-sm, .app-main .table .btn-sm { --bs-btn-padding-y: .5rem; --bs-btn-padding-x: .75rem; }
+  .form-control, .form-select, .form-control-sm, .form-select-sm { font-size: 16px; }
+  .form-control-sm, .form-select-sm { padding-top: .4rem; padding-bottom: .4rem; }
+  .app-sidebar .nav-link { padding-top: .62rem; padding-bottom: .62rem; }
+  .dropdown-item { padding-top: .6rem; padding-bottom: .6rem; }
+  main .nav-tabs .nav-link { padding-top: .65rem; padding-bottom: .65rem; }
+  .app-header .btn, .layout-pill { padding-top: .5rem; padding-bottom: .5rem; }
+}
+
+/* Page heading with its buttons: the buttons go below the heading when there is no room, and keep their words together */
+.app-main > .d-flex.justify-content-between, .app-main > .d-flex.justify-content-between > .d-flex { flex-wrap: wrap; gap: .5rem; }
+.app-main > .d-flex.justify-content-between > .btn, .app-main > .d-flex.justify-content-between > div > .btn { white-space: nowrap; }
 
 @media print { body { background: #fff; } .app-header { background: #fff; } .app-main .table-responsive { border: 0; overflow: visible; } .app-sidebar { display: none !important; } }
 

@@ -9,9 +9,9 @@
         <h4 class="mb-0"><i class="bi bi-people"></i> Customer Master</h4>
         @if (!broker) { <div class="text-muted small">Customers are common to all layouts. Plots, amounts and sales status are for <strong>@Context.Session.GetString("LayoutName")</strong>.</div> }
     </div>
-    <div class="d-flex gap-2">
-        <input id="custSearch" type="search" class="form-control" placeholder="Search name / mobile" aria-label="Search customers" />
-        @if (!broker) { <select id="custScope" class="form-select" aria-label="Show"><option value="">All customers</option><option value="1">Only this layout</option></select> }
+    <div class="d-flex flex-wrap gap-2 flex-grow-1 flex-md-grow-0 justify-content-md-end">
+        <input id="custSearch" type="search" class="form-control flex-grow-1 w-auto" style="min-width:12rem" placeholder="Search name / mobile" aria-label="Search customers" />
+        @if (!broker) { <select id="custScope" class="form-select w-auto flex-grow-1" aria-label="Show"><option value="">All customers</option><option value="1">Only this layout</option></select> }
         <a asp-action="Create" class="btn btn-primary text-nowrap">+ Add Customer</a>
     </div>
 </div>

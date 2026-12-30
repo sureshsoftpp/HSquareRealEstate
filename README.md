@@ -56,6 +56,8 @@ Staff pages, agent pages and the login page: `wwwroot/css/theme.css` (colours ar
 *Customer Portal*, next to the user name on staff and agent pages (on small screens inside the user menu), opens the public website in a new tab.
 Dates are shown as dd-MMM-yyyy everywhere (14-Dec-2026), also in the Excel, CSV and HTML files: `Fmt.Date` in the pages, `wwwroot/js/date-input.js` for the date boxes. Use a normal `<input type="date">`; the script finds it on every staff page. (Firefox shows its own format in the boxes.)
 
+Phones and tablets: a list that is wider than the screen is shown as cards (one per row, the column name before each value, the buttons at the bottom) by `wwwroot/js/table-cards.js` with the `.table-cards` styles in `theme.css`. Below 1200px only, never when printing. Every `table.table` on a staff page takes part; add `data-cards="off"` to a table to keep it a table. On touch screens buttons and boxes are larger and boxes use 16px text, so iPhones do not zoom in.
+
 ## Dashboard
 After login, Admin / Accountant always start on the Layout Selection page; the menu appears once a layout is open.
 Open Layout on that page shows the selected layout's dashboard: plot counts for **Available**, **Advance / Booked** (reserved by hand),
