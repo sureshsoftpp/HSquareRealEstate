@@ -39,6 +39,33 @@ public class CustomersController : CrudController<Customer>
         return View((await Query().ToListAsync()).Select(c => new CustomerRow { Customer = c, Totals = new SaleTotals(byCustomer[c.Id]) }).ToList());
     }
 
+    // Pages that link to a customer, by their address (first part) and menu name.
+    private static readonly Dictionary<string, string> PageNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Registrations"] = "Registration", ["CustomerPlotMappings"] = "Plot Booking", ["PaymentDues"] = "Payment Dues", ["Cancellations"] = "Cancellation & Refunds",
+        ["CustomerTransactions"] = "Customer Transactions", ["Home"] = "Dashboard", ["Reports"] = "Reports", ["Enquiries"] = "Website Enquiries",
+        ["LayoutView"] = "Plan / Grid View", ["BrokerCommissions"] = "Agent Commission", ["Brokers"] = "Agent Master", ["Plots"] = "Plot Master", ["Customers"] = "Customer Master",
+    };
+
+    /// <summary>
+    /// The Back button of a customer: the list page the user came from (with its filters), e.g. Registration; otherwise Customer Master.
+    /// Only pages of this site, and never a form (after saving a booking the browser says it came from the booking form).
+    /// </summary>
+    private (string Url, string Name) BackTo()
+    {
+        var fallback = (Url.Action(nameof(Index)), "Customer Master");
+        if (!Uri.TryCreate(Request.Headers.Referer.ToString(), UriKind.Absolute, out var from)) return fallback;
+        if (!string.Equals(from.Authority, Request.Host.Value, StringComparison.OrdinalIgnoreCase)) return fallback;
+        var parts = from.AbsolutePath.Trim('/').Split('/', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 0) return fallback;   // "/" is the public website
+        var page = parts[0];
+        var action = parts.Length > 1 ? parts[1] : "Index";
+        if (!PageNames.TryGetValue(page, out var name)) return fallback;
+        if (action is "Create" or "Edit" or "Delete" or "Details" or "Statement") return fallback;
+        if (page == "Customers" && action != "Index") return fallback;
+        return (from.PathAndQuery, name);
+    }
+
     /// <summary>Customer with the plots, amounts and receipts of the selected layout.</summary>
     [Authorize(Roles = Roles.Finance), HttpGet]
     public async Task<IActionResult> Details(int id)
@@ -46,6 +73,7 @@ public class CustomersController : CrudController<Customer>
         var c = await Query().FirstOrDefaultAsync(x => x.Id == id);
         if (c == null) return NotFound();
         ViewBag.Dues = SelectedLayoutId is int layoutId ? (await DueLedger.PlotsAsync(Db, layoutId, id)).ToDictionary(d => d.Line.SaleId) : new Dictionary<int, PlotDues>();
+        (ViewBag.BackUrl, ViewBag.BackName) = BackTo();
         return View(new CustomerRow
         {
             Customer = c,

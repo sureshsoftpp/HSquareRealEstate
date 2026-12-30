@@ -15,7 +15,7 @@
         @if (t.Lines.Any()) { <a asp-controller="CustomerTransactions" asp-action="Create" asp-route-customerId="@c.Id" class="btn btn-sm btn-primary"><i class="bi bi-cash-coin"></i> Record receipt</a> }
         @if (t.Lines.Any() || Model.Receipts.Any()) { <a asp-action="Statement" asp-route-id="@c.Id" class="btn btn-sm btn-outline-primary"><i class="bi bi-printer"></i> Statement</a> }
         <a asp-action="Edit" asp-route-id="@c.Id" class="btn btn-sm btn-outline-secondary">Edit</a>
-        <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Back</a>
+        <a href="@ViewBag.BackUrl" class="btn btn-sm btn-outline-secondary" id="backLink"><i class="bi bi-arrow-left"></i> Back to @ViewBag.BackName</a>
     </div>
 </div>
 
