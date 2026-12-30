@@ -132,11 +132,11 @@ Without filters the totals equal those of *Partners*. Borrowed money and its ret
   The dashboard shows refunds still to pay. If the same customer books the plot again, the money left (without the charge) counts for the new booking (`SalesLedger.Split`).
 
 ## Payments menu: Payment Entry and Day Book (Admin and Accountant)
-All money is in one menu group. **Payment Entry** is the starting point: pick *Money In* (Customer Payment, Loan Received) or *Money Out*
-(Land Owner, Expense, Agent Commission, Customer Refund, Loan Returned). Each button opens the normal form with `?from=entry`; the form
+All money is in one menu group. **Payment Entry** is the starting point: pick *Money In* (Customer Payment, Investor Fund) or *Money Out*
+(Land Owner, Expense, Agent Commission, Customer Refund, Investor Fund Return). Each button opens the normal form with `?from=entry`; the form
 keeps it in a hidden field (`Views/Shared/_FromEntry.cshtml`), and after Save or Cancel you come back to Payment Entry (`Data/EntryReturn.cs`).
 Agent Commission and Customer Refund first list who is due. Customer receipts saved from here can be printed straight away on Payment Entry.
-The menu lists the same pages under *Money In* / *Money Out* with plain names (Customer Payments, Land Owner Payments, Loan Received, …).
+The menu lists the same pages under *Money In* / *Money Out* with plain names (Customer Payments, Land Owner Payments, Investor Fund Received / Returned, …).
 **Day Book** shows every payment of one day (all pages together) with Money In, Money Out, in minus out and the total per payment mode;
 ◀ ▶ move by a day. Money a partner kept or paid personally is included and marked; the Cash Book report shows the joint fund only. Code: `Data/DayBook.cs`.
 

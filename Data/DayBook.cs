@@ -9,7 +9,7 @@ public class DayEntry
 {
     public DateTime Date { get; set; }
     public bool In { get; set; }
-    /// <summary>Customer payment, Customer refund, Land owner payment, Expense, Agent commission, Loan received, Loan returned …</summary>
+    /// <summary>Customer payment, Customer refund, Land owner payment, Expense, Agent commission, Borrowed money in / returned …</summary>
     public string Kind { get; set; }
     public string Who { get; set; }
     public string For { get; set; }
@@ -27,7 +27,7 @@ public class DayEntry
 public static class DayBook
 {
     public const string CustomerPayment = "Customer payment", CustomerRefund = "Customer refund", Land = "Land owner payment", Expense = "Expense",
-        Commission = "Agent commission", LoanIn = "Loan received", LoanOut = "Loan returned", OwnIn = "Own money in", OwnOut = "Own money out",
+        Commission = "Agent commission", LoanIn = "Borrowed money in", LoanOut = "Borrowed money returned", OwnIn = "Own money in", OwnOut = "Own money out",
         PartnerIn = "Partner money in", PartnerOut = "Partner money out", Extra = "Interest / extra paid";
 
     public static async Task<List<DayEntry>> EntriesAsync(AppDbContext db, int layoutId, DateTime from, DateTime to, IUrlHelper url)

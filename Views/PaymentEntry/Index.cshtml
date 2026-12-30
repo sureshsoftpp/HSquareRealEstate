@@ -26,7 +26,7 @@
         <a class="entry-btn" id="entryCustomer" asp-controller="CustomerTransactions" asp-action="Create" asp-route-from="@EntryReturn.Value">
           <i class="bi bi-person-check"></i><span><strong>Customer</strong><small>Advance, installment, full payment</small></span></a>
         <a class="entry-btn" id="entryLoanIn" asp-controller="ProjectFunding" asp-action="Index" asp-route-add="borrow" asp-route-from="@EntryReturn.Value">
-          <i class="bi bi-piggy-bank"></i><span><strong>Loan / Funding</strong><small>Money borrowed, own or partner money put in</small></span></a>
+          <i class="bi bi-piggy-bank"></i><span><strong>Investor Fund</strong><small>Money borrowed, own or partner money put in</small></span></a>
       </div>
     </section>
   </div>
@@ -43,7 +43,7 @@
         <a class="entry-btn @(Model.Pay == "refund" ? "active" : "")" id="entryRefund" asp-action="Index" asp-route-pay="refund" asp-fragment="choose">
           <i class="bi bi-arrow-counterclockwise"></i><span><strong>Customer Refund</strong><small>@(Model.Refunds.Count == 0 ? "Nothing to refund" : Model.Refunds.Count + " to refund")</small></span></a>
         <a class="entry-btn" id="entryLoanOut" asp-controller="ProjectFunding" asp-action="Index" asp-route-add="return" asp-route-from="@EntryReturn.Value">
-          <i class="bi bi-arrow-return-left"></i><span><strong>Loan Return</strong><small>Money given back, interest</small></span></a>
+          <i class="bi bi-arrow-return-left"></i><span><strong>Investor Fund Return</strong><small>Borrowed money given back, interest</small></span></a>
       </div>
     </section>
   </div>

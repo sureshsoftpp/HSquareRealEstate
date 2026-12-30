@@ -2,13 +2,13 @@
 @using HSquare.Web.ViewModels
 @model FundingPage
 @{
-    ViewData["Title"] = "Loans & Own Money";
+    ViewData["Title"] = "Investor Funds";
     decimal borrowed = Model.Lenders.Sum(x => x.Person.TotalReceived), extra = Model.Lenders.Sum(x => x.ExtraDue), returned = Model.Lenders.Sum(x => x.Person.TotalReturned), toReturn = Model.Lenders.Sum(x => x.ToReturn), extraLeft = Model.Lenders.Sum(x => x.ExtraBalance);
     (string Text, string Css) Status(FundingPosition x) =>
         x.Person.TotalReceived == 0 ? ("No money yet", "text-bg-secondary") : x.Overdue ? ("Overdue", "text-bg-danger") : x.ToReturn <= 0 ? ("Fully returned", "text-bg-success") : x.Person.TotalReturned > 0 ? ("Partly returned", "text-bg-warning") : ("To return", "text-bg-danger");
 }
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-    <h4 class="mb-0"><i class="bi bi-piggy-bank"></i> Loans &amp; Own Money <small class="text-muted fs-6">– Layout: @Context.Session.GetString("LayoutName")</small></h4>
+    <h4 class="mb-0"><i class="bi bi-piggy-bank"></i> Investor Funds <small class="text-muted fs-6">– Layout: @Context.Session.GetString("LayoutName")</small></h4>
     <div class="d-flex flex-wrap gap-2 no-print">
         <a asp-action="Index" asp-route-add="borrow" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Add money</a>
         @if (Model.Lenders.Any() || Model.OwnPeople.Any()) { <a asp-action="Index" asp-route-add="return" class="btn btn-success"><i class="bi bi-arrow-return-left"></i> Return money</a> }
@@ -19,7 +19,7 @@
 @if (Model.Entry is { } e)
 {
     <form method="post" asp-action="SaveEntry" class="card shadow-sm mb-4 no-print" id="entryForm"><div class="card-body">
-        <h6 class="mb-3">@(e.Id != 0 ? "Edit entry" : e.Returned ? "Loan return – money given back" : "Loan received – borrowed, or own money")</h6>
+        <h6 class="mb-3">@(e.Id != 0 ? "Edit entry" : e.Returned ? "Investor fund returned – money given back" : "Investor fund received – borrowed, own or partner money")</h6>
         <partial name="_FromEntry" />
         <div asp-validation-summary="All" class="text-danger"></div>
         <input type="hidden" asp-for="Entry.Id" />

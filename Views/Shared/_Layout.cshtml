@@ -10,7 +10,7 @@
     var ctrl = ViewContext.RouteData.Values["controller"]?.ToString();
     var act = ViewContext.RouteData.Values["action"]?.ToString();
     string Active(string c, string a = null) => (string.Equals(c, ctrl, StringComparison.OrdinalIgnoreCase) && (a == null || string.Equals(a, act, StringComparison.OrdinalIgnoreCase))) ? "active" : "";
-    // Two menu items open the same page: Cancellations / Customer Refunds (its "to refund" tab), Loan Received / Loan Returned.
+    // Two menu items open the same page: Cancellations / Customer Refunds (its "to refund" tab), Investor Fund Received / Returned.
     var refundsPage = Active("Refunds") != "" || (Active("Cancellations", "Index") != "" && Context.Request.Query["show"] == "due");
     var loanReturn = Active("ProjectFunding") != "" && Context.Request.Query["add"] == "return";
     var userName = User.FindFirst("FullName")?.Value ?? User.Identity?.Name;
@@ -97,13 +97,13 @@
         <a class="nav-link @Active("PaymentEntry", "Index")" asp-controller="PaymentEntry" asp-action="Index"><i class="bi bi-plus-circle"></i>Payment Entry</a>
         <div class="menu-sub">Money In</div>
         <a class="nav-link @Active("CustomerTransactions")" asp-controller="CustomerTransactions" asp-action="Index"><i class="bi bi-cash-coin"></i>Customer Payments</a>
-        <a class="nav-link @(loanReturn ? "" : Active("ProjectFunding"))" asp-controller="ProjectFunding" asp-action="Index"><i class="bi bi-piggy-bank"></i>Loan Received</a>
+        <a class="nav-link @(loanReturn ? "" : Active("ProjectFunding"))" asp-controller="ProjectFunding" asp-action="Index"><i class="bi bi-piggy-bank"></i>Investor Fund Received</a>
         <div class="menu-sub">Money Out</div>
         <a class="nav-link @Active("OwnerPayments")" asp-controller="OwnerPayments" asp-action="Index"><i class="bi bi-bank"></i>Land Owner Payments</a>
         <a class="nav-link @Active("Expenses")" asp-controller="Expenses" asp-action="Index"><i class="bi bi-receipt"></i>Expenses</a>
         <a class="nav-link @Active("BrokerCommissions")" asp-controller="BrokerCommissions" asp-action="Index"><i class="bi bi-percent"></i>Agent Commission</a>
         <a class="nav-link @(refundsPage ? "active" : "")" asp-controller="Cancellations" asp-action="Index" asp-route-show="due"><i class="bi bi-arrow-counterclockwise"></i>Customer Refunds</a>
-        <a class="nav-link @(loanReturn ? "active" : "")" asp-controller="ProjectFunding" asp-action="Index" asp-route-add="return"><i class="bi bi-arrow-return-left"></i>Loan Returned</a>
+        <a class="nav-link @(loanReturn ? "active" : "")" asp-controller="ProjectFunding" asp-action="Index" asp-route-add="return"><i class="bi bi-arrow-return-left"></i>Investor Fund Returned</a>
         <a class="nav-link mt-1 @Active("PaymentEntry", "DayBook")" asp-controller="PaymentEntry" asp-action="DayBook"><i class="bi bi-journal-text"></i>Day Book</a>
       </details>
       <details class="menu-group" data-key="funding" open>
