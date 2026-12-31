@@ -6,6 +6,8 @@
     var isNew = Model.Id == 0;
     var web = new JsonSerializerOptions(JsonSerializerDefaults.Web);
     var customers = (List<Customer>)ViewBag.Customers;
+    var agents = (List<Broker>)ViewBag.Agents;
+    var paid = (bool)ViewBag.Paid;
 }
 <h4 class="mb-3">@(isNew ? "Add" : "Edit") – Agent Commission <small class="text-muted fs-6">– Layout: @Context.Session.GetString("LayoutName")</small></h4>
 <form method="post" asp-action="@(isNew ? "Create" : "Edit")" asp-route-id="@(isNew ? null : Model.Id)">
@@ -17,19 +19,35 @@
                 <label for="CustomerId" class="form-label">Customer <span class="text-danger">*</span></label>
                 <select name="CustomerId" id="CustomerId" class="form-select" required disabled="@(!isNew)">
                     <option value="">-- select --</option>
-                    @foreach (var c in customers) { <option value="@c.Id" data-broker="@c.Broker?.Name" selected="@(c.Id == Model.CustomerId)">@c.Name</option> }
+                    @foreach (var c in customers) { <option value="@c.Id" data-broker="@c.Broker?.Name" data-broker-id="@c.BrokerId" selected="@(c.Id == Model.CustomerId)">@c.Name</option> }
                 </select>
-                <div class="form-text">Customers with an agent and a plot in this layout. Agent: <strong id="broker">-</strong></div>
+                <div class="form-text">Customers with an agent and a plot in this layout. Customer's agent: <strong id="broker">-</strong></div>
             </div>
-            <div class="col-md-7">
+            <div class="col-md-4"><label for="BrokerId" class="form-label">Agent <span class="text-danger">*</span></label>
+                <select name="BrokerId" id="BrokerId" class="form-select" required disabled="@paid">
+                    @if (Model.BrokerId == 0) { <option value="">-- select --</option> }
+                    @foreach (var a in agents) { <option value="@a.Id" selected="@(a.Id == Model.BrokerId)">@a.Name</option> }
+                </select>
+                <div class="form-text">@(paid ? "Already paid, so the agent cannot be changed." : "The customer's agent, or another agent who also gets commission.")</div></div>
+            <div class="col-md-7 col-lg-12">
                 <div class="form-label">Commission based on</div>
                 <div class="form-check"><input class="form-check-input" type="radio" name="Basis" id="basisPlot" value="@BrokerCommission.PerPlot" checked="@(!Model.IsPerCustomer)" /><label class="form-check-label" for="basisPlot"><strong>Plot</strong> – one plot of the customer</label></div>
                 <div class="form-check"><input class="form-check-input" type="radio" name="Basis" id="basisCustomer" value="@BrokerCommission.PerCustomer" checked="@Model.IsPerCustomer" /><label class="form-check-label" for="basisCustomer"><strong>Customer</strong> – all plots of the customer in this layout, including plots booked later</label></div>
             </div>
             <div class="col-md-5" id="plotBox"><label for="PlotSaleId" class="form-label">Plot <span class="text-danger">*</span></label><select name="PlotSaleId" id="PlotSaleId" class="form-select" required></select></div>
             <div class="col-md-3"><label asp-for="CommissionType" class="form-label">Commission Type</label>
-                <select asp-for="CommissionType" class="form-select"><option value="@BrokerCommission.Percentage">Percentage of sale amount</option><option value="@BrokerCommission.Fixed">Fixed amount</option></select></div>
+                <select asp-for="CommissionType" class="form-select"><option value="@BrokerCommission.Percentage">Percentage of sale amount</option><option value="@BrokerCommission.PerCent">₹ per cent (plot area)</option><option value="@BrokerCommission.Fixed">Fixed amount</option></select></div>
             <div class="col-md-4"><label asp-for="Rate" class="form-label" id="rateLabel"></label><input asp-for="Rate" value="@(Model.Rate > 0 ? Model.Rate.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) : "")" type="number" step="0.01" min="0.01" class="form-control" required /></div>
+            @if (isNew)
+            {
+                <div class="col-md-5"><label for="ShareWithId" class="form-label">Shared with another agent <span class="text-muted">(optional)</span></label>
+                    <select name="ShareWithId" id="ShareWithId" class="form-select">
+                        <option value="">-- no, one agent only --</option>
+                        @foreach (var a in agents) { <option value="@a.Id" selected="@(Model.ShareWithId == a.Id)">@a.Name</option> }
+                    </select>
+                    <div class="form-text">Two agents brought the customer: the commission is split equally. Each agent gets their own commission, payments and statement.</div></div>
+            }
+            else { <div class="col-md-5 form-text align-self-end" id="shareNote">For a shared commission, the rate here is this agent's half only.</div> }
             <div class="col-12"><label asp-for="Remarks" class="form-label">Remarks</label><input asp-for="Remarks" maxlength="500" class="form-control" /></div>
         </div>
     </div></div>
@@ -37,9 +55,11 @@
     <div class="card shadow-sm mb-3"><div class="card-body">
         <div class="table-responsive">
         <table class="table table-sm mb-0">
-            <thead class="table-light"><tr><th>Plot covered</th><th class="text-end">Sale Amount (₹)</th></tr></thead>
+            <thead class="table-light"><tr><th>Plot covered</th><th class="text-end">Cent</th><th class="text-end">Sale Amount (₹)</th></tr></thead>
             <tbody id="covered"></tbody>
-            <tfoot class="fw-bold"><tr><td>Total sale amount</td><td class="text-end" id="sumSale"></td></tr><tr class="table-light"><td>Actual commission</td><td class="text-end" id="sumCommission"></td></tr></tfoot>
+            <tfoot class="fw-bold"><tr><td>Total</td><td class="text-end" id="sumCent"></td><td class="text-end" id="sumSale"></td></tr>
+                <tr class="table-light"><td colspan="2">Actual commission</td><td class="text-end" id="sumCommission"></td></tr>
+                <tr class="table-light" id="eachRow" hidden><td colspan="2">Each agent (50 / 50): <span id="eachNames"></span></td><td class="text-end" id="sumEach"></td></tr></tfoot>
         </table>
         </div>
     </div></div>
@@ -53,38 +73,57 @@
     var plots = @Html.Raw(JsonSerializer.Serialize((List<CommissionPlot>)ViewBag.Plots, web));
     var wanted = @(Model.PlotSaleId ?? 0);
     var $ = function (id) { return document.getElementById(id); };
-    var cust = $('CustomerId'), plot = $('PlotSaleId'), type = $('CommissionType'), rate = $('Rate'), perCustomer = $('basisCustomer');
+    var cust = $('CustomerId'), agent = $('BrokerId'), plot = $('PlotSaleId'), type = $('CommissionType'), rate = $('Rate'), perCustomer = $('basisCustomer'), share = $('ShareWithId');
     var money = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
     function own() { return plots.filter(function (p) { return p.customerId === +cust.value; }); }
+    // Plots of the customer. A plot where the chosen agent already has commission cannot be chosen; other agents' commission is shown.
     function fillPlots() {
+        var me = +agent.value, keep = +plot.value || wanted;
         plot.innerHTML = ''; plot.add(new Option('-- select --', ''));
         own().forEach(function (p) {
-            var o = new Option('Plot ' + p.label + (p.taken ? ' (has commission)' : p.active ? '' : ' (cancelled)'), p.saleId); o.disabled = p.taken; plot.add(o);
+            var taken = p.agents.some(function (a) { return a.id === me; }), also = p.agents.filter(function (a) { return a.id !== me; }).map(function (a) { return a.name; });
+            p.taken = taken;
+            var o = new Option('Plot ' + p.label + (taken ? ' (has commission)' : p.active ? '' : ' (cancelled)') + (!taken && also.length ? ' (also: ' + also.join(', ') + ')' : ''), p.saleId); o.disabled = taken; plot.add(o);
         });
         var free = own().filter(function (p) { return !p.taken; });
-        if (free.some(function (p) { return p.saleId === wanted; })) plot.value = wanted;
+        if (free.some(function (p) { return p.saleId === keep; })) plot.value = keep;
         else if (free.length === 1) plot.value = free[0].saleId;
-        $('broker').textContent = (cust.selectedOptions[0] && cust.selectedOptions[0].dataset.broker) || '-';
+        if (share) {   // an agent cannot share with himself
+            [].forEach.call(share.options, function (o) { o.hidden = o.value !== '' && +o.value === me; });
+            if (share.selectedOptions[0] && share.selectedOptions[0].hidden) share.value = '';
+        }
         show();
     }
+    function customerChanged(first) {
+        var sel = cust.selectedOptions[0];
+        $('broker').textContent = (sel && sel.dataset.broker) || '-';
+        if (!first && sel && sel.dataset.brokerId && !agent.disabled) agent.value = sel.dataset.brokerId;   // a new customer: their own agent
+        if (first && @(isNew ? "true" : "false") && !agent.value && sel && sel.dataset.brokerId) agent.value = sel.dataset.brokerId;
+        fillPlots();
+    }
     function show() {
-        var all = perCustomer.checked, fixed = type.value === 'Fixed';
+        var all = perCustomer.checked, t = type.value, fixed = t === 'Fixed', perCent = t === 'PerCent', two = share && share.value !== '';
         $('plotBox').hidden = all; plot.disabled = all;
-        $('rateLabel').textContent = fixed ? (all ? 'Total amount for all plots (₹)' : 'Amount for this plot (₹)') : 'Percentage (%)';
-        if (fixed) rate.removeAttribute('max'); else rate.max = 100;
-        var covered = own().filter(function (p) { return all ? p.active : p.saleId === +plot.value; }), body = $('covered'), sum = 0;
+        $('rateLabel').textContent = (fixed ? (all ? 'Total amount for all plots (₹)' : 'Amount for this plot (₹)') : perCent ? 'Commission ₹ per cent' : 'Percentage (%)') + (two ? ' – for both agents together' : '');
+        if (t === 'Percentage') rate.max = 100; else rate.removeAttribute('max');
+        var covered = own().filter(function (p) { return all ? p.active : p.saleId === +plot.value; }), body = $('covered'), sum = 0, cent = 0;
         body.innerHTML = '';
         covered.forEach(function (p) {
             var tr = body.insertRow(); tr.insertCell().textContent = p.label;
-            var td = tr.insertCell(); td.className = 'text-end'; td.textContent = money.format(p.actual); sum += p.actual;
+            var c = tr.insertCell(); c.className = 'text-end'; c.textContent = p.cent ? p.cent.toLocaleString('en-IN') : '-';
+            var td = tr.insertCell(); td.className = 'text-end'; td.textContent = money.format(p.actual); sum += p.actual; if (p.active) cent += p.cent;
         });
-        $('sumSale').textContent = money.format(sum);
-        $('sumCommission').textContent = money.format(!covered.length ? 0 : fixed ? +rate.value || 0 : sum * (+rate.value || 0) / 100);
+        var r = +rate.value || 0, total = !covered.length ? 0 : fixed ? r : perCent ? cent * r : sum * r / 100;
+        $('sumSale').textContent = money.format(sum); $('sumCent').textContent = cent ? cent.toLocaleString('en-IN') : '-';
+        $('sumCommission').textContent = money.format(total);
+        $('eachRow').hidden = !two;
+        if (two) { $('sumEach').textContent = money.format(total / 2); $('eachNames').textContent = agent.selectedOptions[0].text + ' and ' + share.selectedOptions[0].text; }
     }
-    cust.addEventListener('change', function () { wanted = 0; fillPlots(); });
-    [plot, type, perCustomer, $('basisPlot')].forEach(function (e) { e.addEventListener('change', show); });
+    cust.addEventListener('change', function () { wanted = 0; plot.value = ''; customerChanged(false); });
+    agent.addEventListener('change', fillPlots);
+    [plot, type, perCustomer, $('basisPlot'), share].forEach(function (e) { if (e) e.addEventListener('change', show); });
     rate.addEventListener('input', show);
-    fillPlots();
+    customerChanged(true);
 })();
 </script>

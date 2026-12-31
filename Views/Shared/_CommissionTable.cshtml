@@ -5,7 +5,8 @@
     var admin = !User.IsInRole(Roles.Broker);
     var columns = admin ? 11 : 10;
     string Badge(string status) => status switch { "Paid" => "bg-success", "Part paid" => "bg-warning text-dark", "Not paid" => "bg-danger", "Overpaid" => "bg-dark", _ => "bg-secondary" };
-    string Terms(BrokerCommission c) => c.CommissionType == BrokerCommission.Percentage ? Fmt.Num(c.Rate) + "%" : "Fixed ₹ " + Fmt.Money(c.Rate);
+    // Two agents can share one plot: count each plot once in the customer total.
+    List<SaleLine> PlotsOf(IEnumerable<CommissionRow> rows) => rows.SelectMany(r => r.Plots).DistinctBy(p => p.SaleId).ToList();
 }
 <div class="row g-3 mb-3">
     <div class="col-md-4"><div class="amount-box"><div class="label">Actual Commission</div><div class="value">₹ @Fmt.Money(Model.Sum(r => r.Commission.CommissionAmount))</div></div></div>
@@ -31,7 +32,7 @@
                 <td>@if (c.IsPerCustomer) { <text>All plots (@r.Plots.Count)</text> } else { @r.PlotText }</td>
                 <td>@(admin ? c.Broker.Name : r.LayoutName)</td>
                 <td class="text-end">@Fmt.Money(r.SaleAmount)</td><td class="text-end">@Fmt.Money(r.CustomerPaid)</td>
-                <td>@Terms(c)</td>
+                <td>@CommissionLedger.Terms(c)</td>
                 <td class="text-end">@Fmt.Money(c.CommissionAmount)</td><td class="text-end text-success">@Fmt.Money(c.PaidAmount)</td><td class="text-end text-danger">@Fmt.Money(c.PendingAmount)</td>
                 <td><span class="badge @Badge(c.PaymentStatus)">@c.PaymentStatus</span></td>
                 @if (admin)
@@ -60,7 +61,7 @@
         {
             <tr class="table-light fw-semibold">
                 <td></td><td colspan="2">@group.First().Commission.Customer.Name – total</td>
-                <td class="text-end">@Fmt.Money(group.Sum(r => r.SaleAmount))</td><td class="text-end">@Fmt.Money(group.Sum(r => r.CustomerPaid))</td><td></td>
+                <td class="text-end">@Fmt.Money(PlotsOf(group).Sum(p => p.Actual))</td><td class="text-end">@Fmt.Money(PlotsOf(group).Where(p => p.Active).Sum(p => p.Paid))</td><td></td>
                 <td class="text-end">@Fmt.Money(group.Sum(r => r.Commission.CommissionAmount))</td><td class="text-end">@Fmt.Money(group.Sum(r => r.Commission.PaidAmount))</td><td class="text-end">@Fmt.Money(group.Sum(r => r.Commission.PendingAmount))</td>
                 <td></td>@if (admin) { <td></td> }
             </tr>

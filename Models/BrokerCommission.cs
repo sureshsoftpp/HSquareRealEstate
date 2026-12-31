@@ -10,6 +10,8 @@ public class BrokerCommission : IEntity
     public const string PerCustomer = "Customer";
     public const string Percentage = "Percentage";
     public const string Fixed = "Fixed";
+    /// <summary>₹ per cent of plot area: the plots' cent × Rate.</summary>
+    public const string PerCent = "PerCent";
 
     public int Id { get; set; }
     public int LayoutId { get; set; }
@@ -24,13 +26,16 @@ public class BrokerCommission : IEntity
     public int BrokerId { get; set; }
 
     [Required, StringLength(20)] public string CommissionType { get; set; } = Percentage;
-    /// <summary>Percent of the sale amount, or the fixed amount.</summary>
+    /// <summary>Percent of the sale amount, ₹ per cent, or the fixed amount. For a shared commission: this agent's part.</summary>
     [Column(TypeName = "decimal(18,2)")] public decimal Rate { get; set; }
     /// <summary>Actual commission. Kept in step with the sale amounts by CommissionLedger.</summary>
     [Column(TypeName = "decimal(18,2)")] public decimal CommissionAmount { get; set; }
     /// <summary>Sum of Payments. Kept in step by CommissionLedger.</summary>
     [Column(TypeName = "decimal(18,2)")] public decimal PaidAmount { get; set; }
     [StringLength(500)] public string Remarks { get; set; }
+
+    /// <summary>Form only, when adding: a second agent who shares the commission equally. Each agent gets an own commission.</summary>
+    [NotMapped] public int? ShareWithId { get; set; }
 
     [NotMapped] public decimal PendingAmount => CommissionAmount - PaidAmount;
     [NotMapped] public bool IsPerCustomer => Basis == PerCustomer;

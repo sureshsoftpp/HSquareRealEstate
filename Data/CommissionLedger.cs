@@ -53,8 +53,21 @@ public static class CommissionLedger
     {
         var active = sales.Where(s => s.Active).ToList();
         if (active.Count == 0) return 0;
-        return type == BrokerCommission.Percentage ? Math.Round(active.Sum(s => s.Actual) * rate / 100m, 2, MidpointRounding.AwayFromZero) : rate;
+        return type switch
+        {
+            BrokerCommission.Percentage => Math.Round(active.Sum(s => s.Actual) * rate / 100m, 2, MidpointRounding.AwayFromZero),
+            BrokerCommission.PerCent => Math.Round(active.Sum(s => s.Cent ?? 0) * rate, 2, MidpointRounding.AwayFromZero),
+            _ => rate
+        };
     }
+
+    /// <summary>The agreed terms, short: "2%", "₹ 15,000.00 per cent", "Fixed ₹ 50,000.00".</summary>
+    public static string Terms(BrokerCommission c) => c.CommissionType switch
+    {
+        BrokerCommission.Percentage => Fmt.Num(c.Rate) + "%",
+        BrokerCommission.PerCent => "₹ " + Fmt.Money(c.Rate) + " per cent",
+        _ => "Fixed ₹ " + Fmt.Money(c.Rate)
+    };
 
     private static List<SaleLine> Covered(BrokerCommission c, IEnumerable<SaleLine> sales) => c.IsPerCustomer
         ? sales.Where(s => s.LayoutId == c.LayoutId && s.CustomerId == c.CustomerId && s.Active).ToList()

@@ -208,7 +208,7 @@ public static class ReportData
                 return (new[] { T("Agent"), T("Mobile"), T("Customer"), T("Plot"), T("Agreed"), M("Commission"), M("Paid"), M("Pending") },
                     list.OrderBy(c => c.Broker?.Name).ThenBy(c => c.Customer?.Name).ThenBy(c => c.Id).Select(c => new object[]
                     {
-                        c.Broker?.Name, c.Broker?.Mobile, c.Customer?.Name, c.Plot?.Label ?? "All plots", c.CommissionType == BrokerCommission.Percentage ? Fmt.Num(c.Rate) + "%" : "Fixed", c.CommissionAmount, c.PaidAmount, c.PendingAmount
+                        c.Broker?.Name, c.Broker?.Mobile, c.Customer?.Name, c.Plot?.Label ?? "All plots", CommissionLedger.Terms(c), c.CommissionAmount, c.PaidAmount, c.PendingAmount
                     }));
             }
             case "funding":

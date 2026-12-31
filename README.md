@@ -179,7 +179,13 @@ The screens say **Agent**. In the code, database tables, stored role and page ad
   - **Plot** – one plot of the customer; or
   - **Customer** – all plots of the customer in the layout, including plots mapped later. The page also shows each plot's share, split by sale amount.
 
-  Choose Percentage (of the sale amount) or Fixed (for a customer: the total for all plots). The agent is the one set on the customer. A plot can earn commission only once, so a customer has either one customer commission or plot commissions.
+  Choose Percentage (of the sale amount), **₹ per cent** (the plots' cent × the rate; the plot needs its cent in Plot Master) or Fixed
+  (for a customer: the total for all plots). The agent is the one set on the customer unless another agent is chosen.
+  A plot earns commission only once per agent, so for one agent a customer has either one customer commission or plot commissions.
+- **Two agents on one sale:** choose *Shared with another agent* when adding. The rate entered is for both together and is split 50/50:
+  each agent gets their own commission (half the rate), payments, statement and pending amount; the remarks name the other agent.
+  Example: ₹ 30,000 per cent on a 5.5 cent plot = ₹ 1,65,000, so ₹ 82,500 each. Each half can be edited on its own later.
+  A second agent can also be added later: *Add* commission, pick the plot and choose the other agent.
 - Actual commission follows the sale amounts: it is recalculated when a mapping changes, and a cancelled plot earns nothing (money already paid then shows as *Overpaid*).
 - Use **Record Payment** for full or part payments to the agent. Paid is always the total of these payments; receipts from the customer do not change it. The application prevents paying more than the pending amount. A wrong payment can be deleted under *Details*.
 - Agents sign in separately and can see only their customers, those customers' payment details, their commissions and commission payment history.
